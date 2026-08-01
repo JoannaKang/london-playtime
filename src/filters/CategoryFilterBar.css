@@ -1,0 +1,46 @@
+/* 색은 임시입니다. ui 에이전트 검토 후 정합니다. */
+
+.category-filter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* 아이폰 홈 인디케이터에 가리지 않게 합니다. */
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  z-index: 1;
+}
+
+.category-filter__list {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0 12px;
+  list-style: none;
+  /* 칩이 늘어나도 한 줄을 유지합니다. 두 줄이 되면 지도를 잡아먹습니다. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.category-filter__list::-webkit-scrollbar {
+  display: none;
+}
+
+.category-filter__chip {
+  /* 한 손으로 누르는 화면이라 최소 44px을 지킵니다. */
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgb(0 0 0 / 12%);
+  border-radius: 999px;
+  background: #fff;
+  color: #1a1a1a;
+  font: inherit;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 15%);
+  cursor: pointer;
+}
+
+.category-filter__chip[aria-pressed='true'] {
+  border-color: #1a1a1a;
+  background: #1a1a1a;
+  color: #fff;
+}
