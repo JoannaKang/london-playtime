@@ -46,11 +46,35 @@ export const INITIAL_CATEGORIES: Category[] = [
   { slug: 'class', label: '베이비 클래스', iconKey: 'sparkles', colorToken: 'category-class', order: 4, isActive: true },
 ];
 
+/**
+ * categorySlugs가 빈 배열이면 전체 공통, 값이 있으면 그 카테고리에서만 쓰입니다.
+ * 하이체어는 식당·카페에서만, 소요 시간은 뮤지엄·클래스에서만 의미가 있습니다.
+ */
 export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
+  // ---- 전체 공통 ----
   { key: 'strollerAccess', label: '유모차 진입 가능', type: 'boolean', categorySlugs: [], order: 1, isActive: true, showInFilter: true },
   { key: 'changingTable', label: '기저귀 갈이대', type: 'boolean', categorySlugs: [], order: 2, isActive: true, showInFilter: true },
-  { key: 'highChair', label: '하이체어', type: 'boolean', categorySlugs: ['restaurant', 'cafe'], order: 3, isActive: true, showInFilter: true },
-  { key: 'kidsMenu', label: '아이 메뉴', type: 'boolean', categorySlugs: ['restaurant', 'cafe'], order: 4, isActive: true, showInFilter: false },
+  {
+    key: 'ageBands',
+    label: '적합 연령',
+    type: 'multiselect',
+    options: [
+      { value: 'baby', label: '0~12개월' },
+      { value: 'toddler', label: '1~2세' },
+      { value: 'preschool', label: '3~5세' },
+      { value: 'school', label: '6세 이상' },
+    ],
+    categorySlugs: [],
+    order: 3,
+    isActive: true,
+    showInFilter: true,
+  },
+
+  // ---- 식당·카페 ----
+  { key: 'highChair', label: '하이체어', type: 'boolean', categorySlugs: ['restaurant', 'cafe'], order: 4, isActive: true, showInFilter: true },
+  { key: 'kidsMenu', label: '아이 메뉴', type: 'boolean', categorySlugs: ['restaurant', 'cafe'], order: 5, isActive: true, showInFilter: true },
+
+  // ---- 식당·카페·뮤지엄 (클래스는 원래 시끄러운 곳이라 물을 필요가 없습니다) ----
   {
     key: 'noiseTolerance',
     label: '아이가 떠들어도 괜찮은 정도',
@@ -60,10 +84,16 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
       { value: 'moderate', label: '보통' },
       { value: 'quiet', label: '조용히 해야 함' },
     ],
-    categorySlugs: [],
-    order: 5,
+    categorySlugs: ['restaurant', 'cafe', 'museum'],
+    order: 6,
     isActive: true,
     showInFilter: true,
   },
-  { key: 'ageRange', label: '적합 연령', type: 'text', categorySlugs: [], order: 6, isActive: true, showInFilter: false },
+
+  // ---- 뮤지엄·클래스 ----
+  { key: 'durationMinutes', label: '소요 시간(분)', type: 'number', categorySlugs: ['museum', 'class'], order: 7, isActive: true, showInFilter: false },
+  { key: 'freeAdmission', label: '무료 입장', type: 'boolean', categorySlugs: ['museum'], order: 8, isActive: true, showInFilter: true },
+
+  // ---- 베이비 클래스 ----
+  { key: 'bookingRequired', label: '사전 예약 필수', type: 'boolean', categorySlugs: ['class'], order: 9, isActive: true, showInFilter: true },
 ];
