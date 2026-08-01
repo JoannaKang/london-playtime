@@ -15,11 +15,11 @@ afterEach(() => {
 });
 
 describe('createGoogleMapsLoader', () => {
-  it('키가 없으면 무엇을 확인해야 하는지 알려주며 실패한다', async () => {
+  it('키가 없으면 설정 문제로 구분해 실패한다', async () => {
     const load = createGoogleMapsLoader(undefined);
 
+    await expect(load()).rejects.toMatchObject({ reason: 'missing-key' });
     await expect(load()).rejects.toBeInstanceOf(GoogleMapsLoadError);
-    await expect(load()).rejects.toThrow('VITE_GOOGLE_MAPS_API_KEY');
     expect(scriptCount()).toBe(0);
   });
 
@@ -58,13 +58,13 @@ describe('createGoogleMapsLoader', () => {
     expect(scriptCount()).toBe(1);
   });
 
-  it('로드에 실패하면 안내와 함께 거부한다', async () => {
+  it('로드에 실패하면 재시도할 수 있는 문제로 구분해 거부한다', async () => {
     const load = createGoogleMapsLoader('test-key');
 
     const loading = load();
     requireScript().dispatchEvent(new Event('error'));
 
-    await expect(loading).rejects.toBeInstanceOf(GoogleMapsLoadError);
+    await expect(loading).rejects.toMatchObject({ reason: 'load-failed' });
   });
 
   it('실패한 뒤 다시 시도할 수 있다', async () => {

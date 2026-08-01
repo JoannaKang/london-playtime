@@ -8,10 +8,20 @@
 
 const SCRIPT_ID = 'google-maps-sdk';
 
+/**
+ * 실패 원인을 구분합니다. 사용자에게 보여줄 안내가 서로 달라서입니다.
+ * 키가 없는 건 사용자가 할 수 있는 게 없는 설정 문제이고,
+ * 로드 실패는 다시 시도해볼 만한 문제입니다.
+ */
+export type GoogleMapsLoadFailure = 'missing-key' | 'load-failed';
+
 export class GoogleMapsLoadError extends Error {
-  constructor(message: string) {
+  readonly reason: GoogleMapsLoadFailure;
+
+  constructor(reason: GoogleMapsLoadFailure, message: string) {
     super(message);
     this.name = 'GoogleMapsLoadError';
+    this.reason = reason;
   }
 }
 
@@ -23,7 +33,10 @@ export function createGoogleMapsLoader(apiKey: string | undefined): GoogleMapsLo
   return function load(): Promise<void> {
     if (!apiKey) {
       return Promise.reject(
-        new GoogleMapsLoadError('지도 API 키가 없습니다. 환경변수 VITE_GOOGLE_MAPS_API_KEY를 확인해주세요.'),
+        new GoogleMapsLoadError(
+          'missing-key',
+          '지도 API 키가 없습니다. 환경변수 VITE_GOOGLE_MAPS_API_KEY를 확인해주세요.',
+        ),
       );
     }
 
@@ -41,7 +54,7 @@ export function createGoogleMapsLoader(apiKey: string | undefined): GoogleMapsLo
         // 지하철처럼 신호가 끊기는 곳에서 재시도가 막히면 안 됩니다.
         script.remove();
         pending = null;
-        reject(new GoogleMapsLoadError('지도를 불러오지 못했습니다. 네트워크 상태를 확인해주세요.'));
+        reject(new GoogleMapsLoadError('load-failed', '지도를 불러오지 못했습니다. 네트워크 상태를 확인해주세요.'));
       });
 
       document.head.appendChild(script);
