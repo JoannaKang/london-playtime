@@ -42,6 +42,29 @@ describe('useGoogleMapsScript', () => {
     expect(result.current.message).toBe('지도를 불러오지 못했어요.');
   });
 
+  it('스크립트는 받았지만 키가 거부되면 우리 안내를 보여준다', async () => {
+    // 구글은 이 실패를 스크립트 로드 오류로 알려주지 않습니다.
+    // 놓치면 우리 화면 대신 구글이 그린 회색 오류 화면이 그대로 노출됩니다.
+    const { result } = renderHook(() => useGoogleMapsScript(() => Promise.resolve()));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    act(() => window.gm_authFailure?.());
+
+    expect(result.current.status).toBe('error');
+    expect(result.current.message).toContain('지도 키 설정');
+  });
+
+  it('키가 거부된 뒤 다시 시도하면 상태를 되돌린다', async () => {
+    const { result } = renderHook(() => useGoogleMapsScript(() => Promise.resolve()));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    act(() => window.gm_authFailure?.());
+
+    act(() => result.current.retry());
+
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.message).toBeNull();
+  });
+
   it('렌더마다 새 함수를 넘겨도 지도를 한 번만 불러온다', async () => {
     // 호출부가 인라인 함수를 넘기면 로딩과 완료가 서로를 다시 부르는
     // 무한 루프가 되기 쉽습니다. 훅이 스스로 막아야 합니다.
