@@ -1,0 +1,78 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { GoogleMapsLoadError } from './googleMapsLoader';
+import { LONDON_CENTER, MapView } from './MapView';
+
+const mapConstructor = vi.fn();
+
+beforeEach(() => {
+  mapConstructor.mockClear();
+  vi.stubGlobal('google', { maps: { Map: mapConstructor } });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const neverResolves = () => new Promise<void>(() => {});
+const succeeds = () => Promise.resolve();
+const failsWith = (reason: 'missing-key' | 'load-failed') => () =>
+  Promise.reject(new GoogleMapsLoadError(reason, '내부 오류 원문'));
+
+describe('MapView', () => {
+  it('불러오는 동안 진행 중임을 알린다', () => {
+    render(<MapView loadScript={neverResolves} />);
+
+    expect(screen.getByText('지도를 불러오는 중')).toBeInTheDocument();
+  });
+
+  it('준비되면 지도를 그리고 로딩 문구를 지운다', async () => {
+    render(<MapView loadScript={succeeds} />);
+
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('지도를 불러오는 중')).not.toBeInTheDocument();
+  });
+
+  it('기본 위치는 런던이다', async () => {
+    render(<MapView loadScript={succeeds} />);
+
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalled());
+    expect(mapConstructor.mock.calls[0][1]).toMatchObject({ center: LONDON_CENTER });
+  });
+
+  it('넘겨받은 위치와 줌으로 지도를 만든다', async () => {
+    render(<MapView loadScript={succeeds} center={{ lat: 51.5, lng: -0.1 }} zoom={15} />);
+
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalled());
+    expect(mapConstructor.mock.calls[0][1]).toMatchObject({ center: { lat: 51.5, lng: -0.1 }, zoom: 15 });
+  });
+
+  it('실패하면 안내와 다시 시도 버튼을 보여준다', async () => {
+    render(<MapView loadScript={failsWith('load-failed')} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('네트워크');
+    expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
+  });
+
+  it('실패 화면에 내부 오류 원문을 노출하지 않는다', async () => {
+    render(<MapView loadScript={failsWith('missing-key')} />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).not.toHaveTextContent('내부 오류 원문');
+  });
+
+  it('다시 시도를 누르면 지도를 다시 불러온다', async () => {
+    let shouldFail = true;
+    const loadScript = vi.fn(() =>
+      shouldFail ? Promise.reject(new GoogleMapsLoadError('load-failed', '실패')) : Promise.resolve(),
+    );
+    render(<MapView loadScript={loadScript} />);
+    await screen.findByRole('alert');
+
+    shouldFail = false;
+    await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalledTimes(1));
+    expect(loadScript).toHaveBeenCalledTimes(2);
+  });
+});
