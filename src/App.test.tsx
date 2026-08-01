@@ -1,10 +1,27 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
+const neverResolves = () => new Promise<void>(() => {});
+
 describe('App', () => {
   it('서비스 이름을 제목으로 보여준다', () => {
-    render(<App />);
+    render(<App loadScript={neverResolves} />);
 
     expect(screen.getByRole('heading', { name: 'London Playtime' })).toBeInTheDocument();
+  });
+
+  it('첫 화면에 지도를 띄운다', () => {
+    render(<App loadScript={neverResolves} />);
+
+    expect(screen.getByRole('region', { name: '장소 지도' })).toBeInTheDocument();
+  });
+
+  it('지도를 가리는 온보딩 없이 바로 지도를 보여준다', () => {
+    render(<App loadScript={neverResolves} />);
+
+    // 첫 화면의 유일한 목적은 "지금 여기 근처"를 보는 것입니다.
+    // 시작하기 같은 관문을 두면 3초 안에 답을 얻을 수 없습니다.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /시작/ })).not.toBeInTheDocument();
   });
 });
