@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { GoogleMapsLoadError } from './googleMapsLoader';
 import { LONDON_CENTER, MapView } from './MapView';
@@ -59,6 +59,17 @@ describe('MapView', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).not.toHaveTextContent('내부 오류 원문');
+  });
+
+  it('키가 거부되면 접속 주소를 함께 보여준다', async () => {
+    render(<MapView loadScript={succeeds} />);
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalled());
+
+    act(() => window.gm_authFailure?.());
+
+    // 폰에서는 콘솔을 볼 수 없어서, 어느 주소가 막혔는지 화면이 알려줘야
+    // 지도 키에 무엇을 등록해야 할지 알 수 있습니다.
+    expect(await screen.findByRole('alert')).toHaveTextContent(window.location.hostname);
   });
 
   it('지도가 준비되기 전에는 자식을 그리지 않는다', () => {

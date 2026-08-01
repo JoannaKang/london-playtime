@@ -25,7 +25,7 @@ export function MapView({
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<google.maps.Map | null>(null);
-  const { status, message, retry } = useGoogleMapsScript(loadScript);
+  const { status, message, detail, retry } = useGoogleMapsScript(loadScript);
   const { lat, lng } = center;
 
   useEffect(() => {
@@ -52,6 +52,7 @@ export function MapView({
     return (
       <div className="map-view map-view--message" role="alert">
         <p>{message}</p>
+        {detail && <p className="map-view__detail">{detail}</p>}
         <button type="button" onClick={retry}>
           다시 시도
         </button>
