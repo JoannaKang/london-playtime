@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MOCK_PLACES } from './data/mockPlaces';
 import App from './App';
 
@@ -32,6 +33,23 @@ describe('App', () => {
     render(<App loadScript={() => Promise.resolve()} />);
 
     await waitFor(() => expect(markerConstructor).toHaveBeenCalledTimes(MOCK_PLACES.length));
+  });
+
+  it('카테고리 필터를 보여준다', async () => {
+    render(<App loadScript={neverResolves} />);
+
+    expect(await screen.findByRole('button', { name: '카페' })).toBeInTheDocument();
+  });
+
+  it('카테고리를 고르면 그 카테고리 장소만 지도에 남는다', async () => {
+    render(<App loadScript={() => Promise.resolve()} />);
+    await waitFor(() => expect(markerConstructor).toHaveBeenCalledTimes(MOCK_PLACES.length));
+    markerConstructor.mockClear();
+
+    await userEvent.click(await screen.findByRole('button', { name: '카페' }));
+
+    const cafeCount = MOCK_PLACES.filter((place) => place.categorySlug === 'cafe').length;
+    await waitFor(() => expect(markerConstructor).toHaveBeenCalledTimes(cafeCount));
   });
 
   it('지도를 가리는 온보딩 없이 바로 지도를 보여준다', () => {

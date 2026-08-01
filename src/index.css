@@ -34,6 +34,8 @@ body {
 .app {
   flex: 1;
   min-height: 0;
+  /* 필터 칩이 지도 위에 겹쳐 놓이는 기준입니다. */
+  position: relative;
 }
 
 /* 화면에는 안 보이지만 스크린 리더는 읽는 텍스트. */
