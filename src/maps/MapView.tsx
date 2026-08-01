@@ -9,6 +9,21 @@ import './MapView.css';
 export const LONDON_CENTER: Coordinates = { lat: 51.5074, lng: -0.1278 };
 export const DEFAULT_ZOOM = 12;
 
+/**
+ * 구글이 얹어주는 장소 아이콘을 지웁니다.
+ *
+ * 아이콘이 색과 모양을 다 갖추고 있어서 정작 우리가 추천한 핀보다 눈에 띕니다.
+ * 사용자가 "이 앱이 고른 곳"과 "구글이 그냥 표시한 곳"을 구분하지 못하면
+ * 추천 지도라는 목적 자체가 흐려집니다.
+ *
+ * 지명 텍스트는 남깁니다. 어디쯤인지 가늠하는 데 필요합니다.
+ * 지하철역(transit)도 그대로 둡니다. 아이 데리고 갈 곳을 고를 때
+ * 역에서 가까운지가 실제 판단 기준이 됩니다.
+ */
+const MAP_STYLES: google.maps.MapTypeStyle[] = [
+  { featureType: 'poi', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+];
+
 export interface MapViewProps {
   loadScript: GoogleMapsLoader;
   center?: Coordinates;
@@ -43,6 +58,7 @@ export function MapView({
         disableDefaultUI: true,
         // 구글이 얹어주는 장소 아이콘을 누르면 우리 정보 대신 구글 정보창이 뜹니다.
         clickableIcons: false,
+        styles: MAP_STYLES,
       }),
     );
     // center를 객체째로 의존성에 넣으면 렌더마다 지도를 다시 만듭니다.

@@ -61,6 +61,18 @@ describe('MapView', () => {
     expect(alert).not.toHaveTextContent('내부 오류 원문');
   });
 
+  it('구글이 얹는 장소 아이콘을 지워 우리 핀이 묻히지 않게 한다', async () => {
+    render(<MapView loadScript={succeeds} />);
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalled());
+
+    const { styles } = mapConstructor.mock.calls[0][1];
+    expect(styles).toContainEqual({
+      featureType: 'poi',
+      elementType: 'labels.icon',
+      stylers: [{ visibility: 'off' }],
+    });
+  });
+
   it('키가 거부되면 접속 주소를 함께 보여준다', async () => {
     render(<MapView loadScript={succeeds} />);
     await waitFor(() => expect(mapConstructor).toHaveBeenCalled());
