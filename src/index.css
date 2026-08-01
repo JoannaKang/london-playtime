@@ -1,0 +1,37 @@
+/* 전역 기본값. 색과 타이포그래피 체계는 ui 에이전트 검토 후 정합니다. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  /* 지도를 끌 때 브라우저의 당겨서 새로고침이 끼어들지 않게 합니다. */
+  overscroll-behavior: none;
+}
+
+#root {
+  height: 100vh;
+  /* 모바일 브라우저 주소창이 접혔다 펴져도 지도가 잘리지 않습니다. */
+  height: 100dvh;
+}
+
+/* 화면에는 안 보이지만 스크린 리더는 읽는 텍스트. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
