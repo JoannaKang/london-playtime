@@ -1,7 +1,19 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import { MOCK_PLACES } from './data/mockPlaces';
 import App from './App';
 
 const neverResolves = () => new Promise<void>(() => {});
+
+const markerConstructor = vi.fn(() => ({ addListener: vi.fn(), setMap: vi.fn() }));
+
+beforeEach(() => {
+  markerConstructor.mockClear();
+  vi.stubGlobal('google', { maps: { Map: vi.fn(), Marker: markerConstructor } });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('App', () => {
   it('서비스 이름을 제목으로 보여준다', () => {
@@ -14,6 +26,12 @@ describe('App', () => {
     render(<App loadScript={neverResolves} />);
 
     expect(screen.getByRole('region', { name: '장소 지도' })).toBeInTheDocument();
+  });
+
+  it('지도가 준비되면 장소를 핀으로 찍는다', async () => {
+    render(<App loadScript={() => Promise.resolve()} />);
+
+    await waitFor(() => expect(markerConstructor).toHaveBeenCalledTimes(MOCK_PLACES.length));
   });
 
   it('지도를 가리는 온보딩 없이 바로 지도를 보여준다', () => {
