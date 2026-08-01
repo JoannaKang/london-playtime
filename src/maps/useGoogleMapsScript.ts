@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { GoogleMapsLoadError, type GoogleMapsLoader } from './googleMapsLoader';
 
 export type GoogleMapsScriptStatus = 'loading' | 'ready' | 'error';
@@ -24,23 +24,26 @@ const MESSAGES: Record<string, string> = {
 
 const FALLBACK_MESSAGE = '지도를 불러오지 못했어요.';
 
-/**
- * 지도 SDK 로딩 상태를 화면이 쓸 수 있는 형태로 바꿉니다.
- *
- * load는 렌더마다 새로 만들면 안 됩니다. 새 함수가 들어올 때마다 다시 불러오므로
- * 모듈 상수나 useMemo로 고정해서 넘기세요.
- */
+/** 지도 SDK 로딩 상태를 화면이 쓸 수 있는 형태로 바꿉니다. */
 export function useGoogleMapsScript(load: GoogleMapsLoader): GoogleMapsScriptState {
   const [status, setStatus] = useState<GoogleMapsScriptStatus>('loading');
   const [message, setMessage] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+
+  // load를 의존성에 그대로 넣으면, 호출부가 렌더마다 새 함수를 만들 때
+  // 로딩과 완료가 서로를 다시 부르는 무한 루프가 됩니다.
+  // 최신 함수는 ref로 들고 있고, 다시 부르는 건 retry로만 하게 합니다.
+  const loadRef = useRef(load);
+  useEffect(() => {
+    loadRef.current = load;
+  }, [load]);
 
   useEffect(() => {
     let cancelled = false;
     setStatus('loading');
     setMessage(null);
 
-    load().then(
+    loadRef.current().then(
       () => {
         if (!cancelled) setStatus('ready');
       },
@@ -54,7 +57,7 @@ export function useGoogleMapsScript(load: GoogleMapsLoader): GoogleMapsScriptSta
     return () => {
       cancelled = true;
     };
-  }, [load, attempt]);
+  }, [attempt]);
 
   const retry = useCallback(() => setAttempt((count) => count + 1), []);
 
