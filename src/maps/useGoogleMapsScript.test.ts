@@ -1,0 +1,61 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { GoogleMapsLoadError } from './googleMapsLoader';
+import { useGoogleMapsScript } from './useGoogleMapsScript';
+
+describe('useGoogleMapsScript', () => {
+  it('불러오는 동안 loading 상태로 시작한다', () => {
+    const { result } = renderHook(() => useGoogleMapsScript(() => new Promise(() => {})));
+
+    expect(result.current.status).toBe('loading');
+    expect(result.current.message).toBeNull();
+  });
+
+  it('로드가 끝나면 ready가 된다', async () => {
+    const { result } = renderHook(() => useGoogleMapsScript(() => Promise.resolve()));
+
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.message).toBeNull();
+  });
+
+  it('키가 없으면 설정 문제임을 알리되 환경변수 이름은 노출하지 않는다', async () => {
+    const load = () => Promise.reject(new GoogleMapsLoadError('missing-key', '환경변수 VITE_GOOGLE_MAPS_API_KEY 없음'));
+    const { result } = renderHook(() => useGoogleMapsScript(load));
+
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(result.current.message).toContain('설정에 문제가 있습니다');
+    expect(result.current.message).not.toContain('VITE_');
+  });
+
+  it('네트워크 문제면 확인할 것을 알려준다', async () => {
+    const load = () => Promise.reject(new GoogleMapsLoadError('load-failed', '스크립트 로드 실패'));
+    const { result } = renderHook(() => useGoogleMapsScript(load));
+
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(result.current.message).toContain('네트워크');
+  });
+
+  it('예상 못 한 오류의 원문은 사용자에게 보여주지 않는다', async () => {
+    const load = () => Promise.reject(new Error('ApiTargetBlockedMapError at maps.googleapis.com'));
+    const { result } = renderHook(() => useGoogleMapsScript(load));
+
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(result.current.message).toBe('지도를 불러오지 못했어요.');
+  });
+
+  it('다시 시도하면 새로 불러오고 성공하면 ready가 된다', async () => {
+    let shouldFail = true;
+    const load = vi.fn(() =>
+      shouldFail ? Promise.reject(new GoogleMapsLoadError('load-failed', '실패')) : Promise.resolve(),
+    );
+    const { result } = renderHook(() => useGoogleMapsScript(load));
+
+    await waitFor(() => expect(result.current.status).toBe('error'));
+
+    shouldFail = false;
+    act(() => result.current.retry());
+
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(result.current.message).toBeNull();
+  });
+});
