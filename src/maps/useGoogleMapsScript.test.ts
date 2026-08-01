@@ -54,6 +54,25 @@ describe('useGoogleMapsScript', () => {
     expect(result.current.message).toContain('지도 키 설정');
   });
 
+  it('키가 거부되면 어느 주소로 들어왔는지 함께 알려준다', async () => {
+    // 지도 키는 접속 주소별로 허용 목록을 둡니다. 어느 주소가 막힌 건지
+    // 모르면 무엇을 등록해야 할지 알 수 없고, 모바일에서는 콘솔도 못 봅니다.
+    const { result } = renderHook(() => useGoogleMapsScript(() => Promise.resolve()));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    act(() => window.gm_authFailure?.());
+
+    expect(result.current.detail).toContain(window.location.hostname);
+  });
+
+  it('키 문제가 아닌 실패에는 주소를 덧붙이지 않는다', async () => {
+    const load = () => Promise.reject(new GoogleMapsLoadError('load-failed', '실패'));
+    const { result } = renderHook(() => useGoogleMapsScript(load));
+
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(result.current.detail).toBeNull();
+  });
+
   it('키가 거부된 뒤 다시 시도하면 상태를 되돌린다', async () => {
     const { result } = renderHook(() => useGoogleMapsScript(() => Promise.resolve()));
     await waitFor(() => expect(result.current.status).toBe('ready'));

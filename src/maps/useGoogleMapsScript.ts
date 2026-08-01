@@ -9,6 +9,14 @@ export interface GoogleMapsScriptState {
   status: GoogleMapsScriptStatus;
   /** status가 'error'일 때만 채워지는 사용자용 안내 문구. */
   message: string | null;
+  /**
+   * 원인을 좁히는 데 필요한 보조 정보.
+   *
+   * 지도 키는 접속 주소별로 허용 목록을 두는데, 어느 주소로 들어왔는지는
+   * 화면에서 확인할 방법이 없습니다. 모바일에서는 개발자 콘솔도 못 열어서
+   * 키 설정이 틀렸을 때 무엇을 등록해야 하는지 알 길이 없습니다.
+   */
+  detail: string | null;
   retry: () => void;
 }
 
@@ -47,12 +55,18 @@ export function useGoogleMapsScript(load: GoogleMapsLoader): GoogleMapsScriptSta
   // 스크립트는 정상적으로 받아졌는데 키가 거부된 경우입니다.
   // 이걸 놓치면 우리 안내 대신 구글이 그린 회색 오류 화면이 그대로 보입니다.
   if (authFailed) {
-    return { status: 'error', message: AUTH_FAILED_MESSAGE, retry };
+    return {
+      status: 'error',
+      message: AUTH_FAILED_MESSAGE,
+      detail: `현재 주소: ${window.location.hostname}`,
+      retry,
+    };
   }
 
   return {
     status,
     message: status === 'error' ? toMessage(error) : null,
+    detail: null,
     retry,
   };
 }
