@@ -61,6 +61,37 @@ describe('MapView', () => {
     expect(alert).not.toHaveTextContent('내부 오류 원문');
   });
 
+  it('지도가 준비되기 전에는 자식을 그리지 않는다', () => {
+    // 핀은 지도 없이는 얹을 곳이 없습니다. 자식마다 방어 코드를 쓰는 대신
+    // 아예 그리지 않아서 자식이 지도가 있다고 가정할 수 있게 합니다.
+    render(
+      <MapView loadScript={neverResolves}>
+        <p>핀 자리</p>
+      </MapView>,
+    );
+
+    expect(screen.queryByText('핀 자리')).not.toBeInTheDocument();
+  });
+
+  it('지도가 준비되면 자식을 그린다', async () => {
+    render(
+      <MapView loadScript={succeeds}>
+        <p>핀 자리</p>
+      </MapView>,
+    );
+
+    expect(await screen.findByText('핀 자리')).toBeInTheDocument();
+  });
+
+  it('다시 렌더돼도 지도를 다시 만들지 않는다', async () => {
+    const { rerender } = render(<MapView loadScript={succeeds} />);
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalledTimes(1));
+
+    rerender(<MapView loadScript={succeeds} />);
+
+    expect(mapConstructor).toHaveBeenCalledTimes(1);
+  });
+
   it('다시 시도를 누르면 지도를 다시 불러온다', async () => {
     let shouldFail = true;
     const loadScript = vi.fn(() =>

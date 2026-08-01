@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Coordinates } from '../shared/place';
 import type { GoogleMapsLoader } from './googleMapsLoader';
+import { MapContext } from './MapContext';
 import { useGoogleMapsScript } from './useGoogleMapsScript';
 import './MapView.css';
 
@@ -12,28 +13,40 @@ export interface MapViewProps {
   loadScript: GoogleMapsLoader;
   center?: Coordinates;
   zoom?: number;
+  /** 지도가 준비된 뒤에만 그려집니다. 핀이나 오버레이를 넣으세요. */
+  children?: ReactNode;
 }
 
-export function MapView({ loadScript, center = LONDON_CENTER, zoom = DEFAULT_ZOOM }: MapViewProps) {
+export function MapView({
+  loadScript,
+  center = LONDON_CENTER,
+  zoom = DEFAULT_ZOOM,
+  children,
+}: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [map, setMap] = useState<google.maps.Map | null>(null);
   const { status, message, retry } = useGoogleMapsScript(loadScript);
   const { lat, lng } = center;
 
   useEffect(() => {
     const container = containerRef.current;
-    if (status !== 'ready' || !container) return;
+    // 지도는 한 번만 만듭니다. 이후 위치 변경은 지도를 다시 만드는 대신
+    // panTo로 옮겨야 사용자가 보던 화면이 끊기지 않습니다.
+    if (status !== 'ready' || !container || map) return;
 
-    new google.maps.Map(container, {
-      center: { lat, lng },
-      zoom,
-      // 기본 컨트롤은 화면을 잡아먹으면서 한 손 조작에 도움이 되지 않습니다.
-      // 필요한 조작은 우리가 엄지 닿는 위치에 따로 놓습니다.
-      disableDefaultUI: true,
-      // 구글이 얹어주는 장소 아이콘을 누르면 우리 정보 대신 구글 정보창이 뜹니다.
-      clickableIcons: false,
-    });
+    setMap(
+      new google.maps.Map(container, {
+        center: { lat, lng },
+        zoom,
+        // 기본 컨트롤은 화면을 잡아먹으면서 한 손 조작에 도움이 되지 않습니다.
+        // 필요한 조작은 우리가 엄지 닿는 위치에 따로 놓습니다.
+        disableDefaultUI: true,
+        // 구글이 얹어주는 장소 아이콘을 누르면 우리 정보 대신 구글 정보창이 뜹니다.
+        clickableIcons: false,
+      }),
+    );
     // center를 객체째로 의존성에 넣으면 렌더마다 지도를 다시 만듭니다.
-  }, [status, lat, lng, zoom]);
+  }, [status, map, lat, lng, zoom]);
 
   if (status === 'error') {
     return (
@@ -49,6 +62,7 @@ export function MapView({ loadScript, center = LONDON_CENTER, zoom = DEFAULT_ZOO
   return (
     <div className="map-view">
       <div ref={containerRef} className="map-view__canvas" role="region" aria-label="장소 지도" />
+      {map && <MapContext.Provider value={map}>{children}</MapContext.Provider>}
       {status === 'loading' && (
         <p className="map-view__loading" aria-live="polite">
           지도를 불러오는 중
