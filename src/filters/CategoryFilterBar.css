@@ -4,8 +4,12 @@
   position: absolute;
   left: 0;
   right: 0;
-  /* 아이폰 홈 인디케이터에 가리지 않게 합니다. */
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  /*
+   * 지도 아래쪽에는 구글 로고와 저작권 표시가 깔립니다. 이걸 가리면
+   * Google Maps 이용약관 위반이라, 그 위로 올려 띄웁니다.
+   * env()는 아이폰 홈 인디케이터를 피하기 위한 것입니다.
+   */
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 34px);
   z-index: 1;
 }
 
