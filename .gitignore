@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+
+# 환경변수 (API 키, DB 접속 정보) — 절대 커밋 금지
+.env
+.env.*
+!.env.example
+
+.vercel/
+*.log
+.DS_Store
