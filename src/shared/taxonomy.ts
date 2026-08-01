@@ -51,8 +51,42 @@ export const INITIAL_CATEGORIES: Category[] = [
  * 하이체어는 식당·카페에서만, 소요 시간은 뮤지엄·클래스에서만 의미가 있습니다.
  */
 export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
+  /*
+   * 유모차 접근성은 카테고리마다 아예 다른 질문입니다.
+   * 카페·식당에서는 계단과 무관하게 "좁아서 유모차를 못 들어가게 하는가"가 문제이고,
+   * 뮤지엄·클래스에서는 "위층까지 엘리베이터로 갈 수 있는가"가 문제입니다.
+   * 하나의 예/아니오로 합치면 둘 다 제대로 답하지 못합니다.
+   */
+  {
+    key: 'strollerIndoor',
+    label: '유모차 반입',
+    type: 'select',
+    options: [
+      { value: 'welcome', label: '매장 안까지 가능' },
+      { value: 'folded', label: '접어서 두고 이용' },
+      { value: 'outside', label: '밖에 두어야 함' },
+    ],
+    categorySlugs: ['restaurant', 'cafe'],
+    order: 1,
+    isActive: true,
+    showInFilter: true,
+  },
+  {
+    key: 'liftAccess',
+    label: '엘리베이터',
+    type: 'select',
+    options: [
+      { value: 'lift', label: '엘리베이터 있음' },
+      { value: 'groundFloor', label: '1층이라 계단 없음' },
+      { value: 'stairsOnly', label: '계단만 있음' },
+    ],
+    categorySlugs: ['museum', 'class'],
+    order: 1,
+    isActive: true,
+    showInFilter: true,
+  },
+
   // ---- 전체 공통 ----
-  { key: 'strollerAccess', label: '유모차 진입 가능', type: 'boolean', categorySlugs: [], order: 1, isActive: true, showInFilter: true },
   { key: 'changingTable', label: '기저귀 갈이대', type: 'boolean', categorySlugs: [], order: 2, isActive: true, showInFilter: true },
   {
     key: 'ageBands',
@@ -96,4 +130,11 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
 
   // ---- 베이비 클래스 ----
   { key: 'bookingRequired', label: '사전 예약 필수', type: 'boolean', categorySlugs: ['class'], order: 9, isActive: true, showInFilter: true },
+
+  /*
+   * 영국은 어디서든 수유하는 문화라 수유실 유무가 방문을 포기할 이유는 아닙니다.
+   * 있으면 반가운 정보이므로 세부정보에만 표시하고 필터로는 만들지 않습니다.
+   * 필터가 늘어날수록 정작 중요한 필터가 묻힙니다.
+   */
+  { key: 'nursingRoom', label: '수유 공간', type: 'boolean', categorySlugs: [], order: 10, isActive: true, showInFilter: false },
 ];

@@ -71,9 +71,37 @@ describe('카테고리별 속성 구성', () => {
   it('공통 속성은 모든 카테고리에 나타난다', () => {
     for (const category of INITIAL_CATEGORIES) {
       expect(keysFor(category.slug)).toEqual(
-        expect.arrayContaining(['strollerAccess', 'changingTable', 'ageBands']),
+        expect.arrayContaining(['changingTable', 'ageBands', 'nursingRoom']),
       );
     }
+  });
+
+  it('식당·카페에는 유모차 반입을, 뮤지엄·클래스에는 엘리베이터를 묻는다', () => {
+    // 같은 "유모차 접근성"이라도 카페에서는 좁아서 못 들어가는 게 문제고,
+    // 뮤지엄에서는 위층까지 올라갈 수 있느냐가 문제입니다.
+    for (const slug of ['restaurant', 'cafe']) {
+      expect(keysFor(slug)).toContain('strollerIndoor');
+      expect(keysFor(slug)).not.toContain('liftAccess');
+    }
+
+    for (const slug of ['museum', 'class']) {
+      expect(keysFor(slug)).toContain('liftAccess');
+      expect(keysFor(slug)).not.toContain('strollerIndoor');
+    }
+  });
+
+  it('유모차 관련 속성을 각 카테고리에서 가장 먼저 묻는다', () => {
+    // 부모가 갈지 말지 정하는 가장 결정적인 정보라 맨 앞에 옵니다.
+    // 상세 화면 배지도 이 순서를 따르므로 순서가 곧 중요도입니다.
+    for (const category of INITIAL_CATEGORIES) {
+      expect(keysFor(category.slug)[0]).toMatch(/^(strollerIndoor|liftAccess)$/);
+    }
+  });
+
+  it('수유 공간은 세부정보로만 두고 필터로 만들지 않는다', () => {
+    const nursingRoom = INITIAL_ATTRIBUTES.find((attribute) => attribute.key === 'nursingRoom');
+
+    expect(nursingRoom?.showInFilter).toBe(false);
   });
 
   it('모든 카테고리가 최소한 하나의 속성을 갖는다', () => {
