@@ -39,10 +39,10 @@
   min-height: 38px;
   padding: 0 var(--space-4) 0 var(--space-2);
   /*
-   * 흰 칩과 지도 바탕의 대비는 1.08:1이라 테두리가 유일한 경계입니다.
-   * 이 색이 흐리면 칩이 지도에 녹아버립니다.
+   * 테두리를 두지 않습니다. 회색 선은 어떤 카테고리 색과도 어울리지 않아
+   * 화면에서 유일하게 이질적인 요소가 됩니다. 경계는 그림자가 만듭니다.
    */
-  border: 1px solid var(--border-strong);
+  border: 0;
   border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--text-primary);
@@ -79,12 +79,13 @@
  * 안쪽 그림자로 두께를 만들면 레이아웃이 움직이지 않습니다.
  */
 .category-filter__chip[aria-pressed='true'] {
-  border-color: var(--chip-ink);
   background: var(--chip-tint);
   color: var(--chip-ink);
   font-weight: var(--weight-semi);
+  /* 선택된 칩만 자기 카테고리 색으로 윤곽을 두릅니다. 회색이 아니라 */
+  /* 자기 색이라 이질감이 없고, 선택 여부가 형태로도 드러납니다. */
   box-shadow:
-    inset 0 0 0 1px var(--chip-ink),
+    inset 0 0 0 1.5px var(--chip-ink),
     var(--shadow-chip);
 }
 
