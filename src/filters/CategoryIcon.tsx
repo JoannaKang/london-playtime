@@ -8,16 +8,14 @@ export interface CategoryIconProps {
 /**
  * 필터 칩에 붙는 카테고리 배지.
  *
- * 지도 핀과 **같은 그림**을 씁니다. 그래야 "지도의 저 보라색 건물 핀"과
- * "필터의 저 보라색 건물 칩"이 같은 것이라는 연결이 생깁니다.
+ * 지도 핀 머리의 축소판입니다. 같은 색, 같은 그림, 같은 구조라서
+ * "지도의 저 핀"과 "필터의 저 칩"이 같은 것으로 읽힙니다.
  * 필터 바가 곧 지도 범례 역할을 하게 됩니다.
  *
- * 색각 이상에서는 카테고리 색끼리 사실상 구분되지 않으므로, 사용자는
- * 여기서 "어떤 그림이 어떤 카테고리인지" 배우고 지도에서 그 그림을 찾습니다.
- *
- * 색은 부모가 --chip-color로 넘깁니다. 선택되면 배경과 그림이 뒤집힙니다.
+ * 선택 여부와 상관없이 늘 같은 모습입니다. 아이콘은 카테고리의 정체이므로
+ * 상태에 따라 변하면 안 됩니다. 선택 표시는 칩 쪽에서 합니다.
  */
-export function CategoryIcon({ iconKey, size = 22 }: CategoryIconProps) {
+export function CategoryIcon({ iconKey, size = 20 }: CategoryIconProps) {
   return (
     <svg
       className="category-icon"
@@ -28,8 +26,9 @@ export function CategoryIcon({ iconKey, size = 22 }: CategoryIconProps) {
       aria-hidden="true"
       focusable="false"
     >
-      <circle className="category-icon__disc" cx="12" cy="12" r="12" />
-      <g className="category-icon__glyph" transform="translate(4.8 4.8) scale(0.6)">
+      {/* 테두리가 있어야 흰 칩 위에서 옅은 얼룩으로 보이지 않습니다. */}
+      <circle className="category-icon__disc" cx="12" cy="12" r="10.6" strokeWidth="1.5" />
+      <g className="category-icon__glyph" transform="translate(5.5 5.5) scale(0.54)">
         <path d={glyphPath(iconKey)} />
       </g>
     </svg>

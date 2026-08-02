@@ -31,7 +31,7 @@ export function CategoryFilterBar({ categories, selected, onChange }: CategoryFi
         <li>
           <button
             type="button"
-            className="category-filter__chip"
+            className="category-filter__chip category-filter__chip--all"
             aria-pressed={selected.length === 0}
             onClick={() => onChange([])}
           >
@@ -60,7 +60,10 @@ export function CategoryFilterBar({ categories, selected, onChange }: CategoryFi
 
 function chipColor(category: Category): CSSProperties {
   // 정의되지 않은 토큰이면 기본 카테고리 색으로 떨어집니다.
+  const token = category.colorToken;
+
   return {
-    '--chip-color': `var(--${category.colorToken}, var(--category-default))`,
+    '--chip-tint': `var(--${token}-tint, var(--category-default-tint))`,
+    '--chip-ink': `var(--${token}-ink, var(--category-default-ink))`,
   } as CSSProperties;
 }
