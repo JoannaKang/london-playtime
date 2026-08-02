@@ -1,13 +1,23 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IMPORTED_PLACES } from './data/places.generated';
 import App from './App';
 
 const neverResolves = () => new Promise<void>(() => {});
 
-const markerConstructor = vi.fn(() => ({ addListener: vi.fn(), setMap: vi.fn() }));
+/** 핀 클릭 처리기를 붙잡아 두었다가 테스트에서 눌러봅니다. */
+let markerClicks: Array<() => void> = [];
+
+const markerConstructor = vi.fn(() => ({
+  addListener: (event: string, handler: () => void) => {
+    if (event === 'click') markerClicks.push(handler);
+    return { remove: () => {} };
+  },
+  setMap: vi.fn(),
+}));
 
 beforeEach(() => {
+  markerClicks = [];
   markerConstructor.mockClear();
   vi.stubGlobal('google', { maps: { Map: vi.fn(), Marker: markerConstructor } });
 });
@@ -50,6 +60,35 @@ describe('App', () => {
 
     const cafeCount = IMPORTED_PLACES.filter((place) => place.categorySlug === 'cafe').length;
     await waitFor(() => expect(markerConstructor).toHaveBeenCalledTimes(cafeCount));
+  });
+
+  it('핀을 누르면 그 장소의 상세를 보여준다', async () => {
+    render(<App loadScript={() => Promise.resolve()} />);
+    await waitFor(() => expect(markerClicks).toHaveLength(IMPORTED_PLACES.length));
+
+    act(() => markerClicks[0]());
+
+    expect(await screen.findByRole('dialog', { name: IMPORTED_PLACES[0].name })).toBeInTheDocument();
+  });
+
+  it('상세를 여는 동안에는 필터 칩을 감춘다', async () => {
+    render(<App loadScript={() => Promise.resolve()} />);
+    await waitFor(() => expect(markerClicks.length).toBeGreaterThan(0));
+
+    act(() => markerClicks[0]());
+
+    // 시트와 칩이 겹치면 화면 아래쪽이 어지러워집니다.
+    expect(screen.queryByRole('button', { name: '카페' })).not.toBeInTheDocument();
+  });
+
+  it('상세를 닫으면 필터 칩이 돌아온다', async () => {
+    render(<App loadScript={() => Promise.resolve()} />);
+    await waitFor(() => expect(markerClicks.length).toBeGreaterThan(0));
+    act(() => markerClicks[0]());
+
+    await userEvent.click(await screen.findByRole('button', { name: '닫기' }));
+
+    expect(await screen.findByRole('button', { name: '카페' })).toBeInTheDocument();
   });
 
   it('지도를 가리는 온보딩 없이 바로 지도를 보여준다', () => {
