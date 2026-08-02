@@ -1,18 +1,23 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { CATEGORY_GLYPHS } from '../places/categoryGlyphs';
 import type { Category } from '../shared/taxonomy';
 import { CategoryFilterBar } from './CategoryFilterBar';
 
-const category = (slug: string, label: string): Category => ({
+const category = (slug: string, label: string, iconKey = 'cup'): Category => ({
   slug,
   label,
-  iconKey: 'default',
-  colorToken: 'default',
+  iconKey,
+  colorToken: `category-${slug}`,
   order: 1,
   isActive: true,
 });
 
-const categories = [category('cafe', '카페'), category('museum', '뮤지엄'), category('class', '클래스')];
+const categories = [
+  category('cafe', '카페', 'cup'),
+  category('museum', '뮤지엄', 'building-columns'),
+  category('class', '클래스', 'sparkles'),
+];
 
 const setup = (selected: string[] = []) => {
   const onChange = vi.fn();
@@ -84,6 +89,33 @@ describe('CategoryFilterBar', () => {
 
     // 빈 지도는 고장으로 읽힙니다. 아무것도 안 보여주는 상태는 두지 않습니다.
     expect(onChange).toHaveBeenCalledWith([]);
+  });
+
+  it('칩마다 지도 핀과 같은 그림을 붙인다', () => {
+    setup();
+
+    // 색각 이상에서는 카테고리 색이 구분되지 않습니다. 사용자는 여기서
+    // 어떤 그림이 어떤 카테고리인지 배우고 지도에서 그 그림을 찾습니다.
+    const museumChip = chip('뮤지엄');
+    expect(museumChip.querySelector('.category-icon')).not.toBeNull();
+    expect(museumChip.querySelector('.category-icon__glyph path')).toHaveAttribute(
+      'd',
+      CATEGORY_GLYPHS['building-columns'],
+    );
+  });
+
+  it('칩 색을 카테고리 정의에서 가져온다', () => {
+    setup();
+
+    // 색 값을 코드에 적지 않고 어떤 토큰을 쓸지만 가리킵니다.
+    expect(chip('카페').getAttribute('style')).toContain('--category-cafe');
+  });
+
+  it('배지는 화면 낭독에서 빠진다', () => {
+    setup();
+
+    // 옆에 카테고리 이름이 이미 글자로 있어 두 번 읽으면 방해가 됩니다.
+    expect(chip('카페').querySelector('.category-icon')).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('전체를 누르면 선택을 모두 해제한다', async () => {

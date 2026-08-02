@@ -1,4 +1,6 @@
+import type { CSSProperties } from 'react';
 import type { Category } from '../shared/taxonomy';
+import { CategoryIcon } from './CategoryIcon';
 import './CategoryFilterBar.css';
 
 export interface CategoryFilterBarProps {
@@ -14,8 +16,6 @@ export interface CategoryFilterBarProps {
  * 목록은 넘겨받은 그대로 그립니다. 카테고리가 4개든 10개든 코드는 같습니다.
  * 줄바꿈 대신 가로 스크롤을 쓰는 이유도 이것입니다. 칩이 늘어나면
  * 두 줄이 되어 지도를 잡아먹는데, 지도를 잃는 게 더 큰 손해입니다.
- *
- * 색과 아이콘은 아직 넣지 않았습니다. ui 에이전트가 정한 뒤에 붙입니다.
  */
 export function CategoryFilterBar({ categories, selected, onChange }: CategoryFilterBarProps) {
   if (categories.length === 0) return null;
@@ -43,9 +43,12 @@ export function CategoryFilterBar({ categories, selected, onChange }: CategoryFi
             <button
               type="button"
               className="category-filter__chip"
+              // 색 정의는 CSS에만 두고, 여기서는 어떤 토큰을 쓸지만 가리킵니다.
+              style={chipColor(category)}
               aria-pressed={selected.includes(category.slug)}
               onClick={() => toggle(category.slug)}
             >
+              <CategoryIcon iconKey={category.iconKey} />
               {category.label}
             </button>
           </li>
@@ -53,4 +56,11 @@ export function CategoryFilterBar({ categories, selected, onChange }: CategoryFi
       </ul>
     </nav>
   );
+}
+
+function chipColor(category: Category): CSSProperties {
+  // 정의되지 않은 토큰이면 기본 카테고리 색으로 떨어집니다.
+  return {
+    '--chip-color': `var(--${category.colorToken}, var(--category-default))`,
+  } as CSSProperties;
 }
