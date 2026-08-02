@@ -14,12 +14,23 @@ const markerConstructor = vi.fn(() => ({
     return { remove: () => {} };
   },
   setMap: vi.fn(),
+  setIcon: vi.fn(),
+  setZIndex: vi.fn(),
 }));
+
+class FakePoint {
+  constructor(
+    readonly x: number,
+    readonly y: number,
+  ) {}
+}
 
 beforeEach(() => {
   markerClicks = [];
   markerConstructor.mockClear();
-  vi.stubGlobal('google', { maps: { Map: vi.fn(), Marker: markerConstructor } });
+  vi.stubGlobal('google', {
+    maps: { Map: vi.fn(), Marker: markerConstructor, Point: FakePoint },
+  });
 });
 
 afterEach(() => {

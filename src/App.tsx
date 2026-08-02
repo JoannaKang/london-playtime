@@ -42,7 +42,12 @@ export default function App({ loadScript = defaultLoader }: AppProps) {
       */}
       <h1 className="visually-hidden">London Playtime</h1>
       <MapView loadScript={loadScript}>
-        <PlaceMarkers places={visiblePlaces} onSelect={(place) => setSelectedPlaceId(place.id)} />
+        <PlaceMarkers
+          places={visiblePlaces}
+          categories={categories}
+          selectedPlaceId={selectedPlaceId}
+          onSelect={(place) => setSelectedPlaceId(place.id)}
+        />
       </MapView>
 
       {selectedPlace ? (
