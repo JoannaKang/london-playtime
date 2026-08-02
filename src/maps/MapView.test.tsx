@@ -73,6 +73,19 @@ describe('MapView', () => {
     });
   });
 
+  it('지도 채도를 낮춰 우리가 얹은 것이 떠 보이게 한다', async () => {
+    render(<MapView loadScript={succeeds} />);
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalled());
+
+    // 지도와 UI가 같은 채도대에서 경쟁하면 둘 다 탁해집니다.
+    const { styles } = mapConstructor.mock.calls[0][1];
+    const geometry = styles.find(
+      (style: google.maps.MapTypeStyle) =>
+        style.elementType === 'geometry' && style.featureType === undefined,
+    );
+    expect(geometry.stylers).toContainEqual({ saturation: -35 });
+  });
+
   it('키가 거부되면 접속 주소를 함께 보여준다', async () => {
     render(<MapView loadScript={succeeds} />);
     await waitFor(() => expect(mapConstructor).toHaveBeenCalled());

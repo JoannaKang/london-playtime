@@ -22,6 +22,15 @@ export const DEFAULT_ZOOM = 12;
  */
 const MAP_STYLES: google.maps.MapTypeStyle[] = [
   { featureType: 'poi', elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+  /*
+   * 지도의 채도를 낮춥니다.
+   *
+   * 우리가 얹는 핀과 칩은 지도와 같은 채도대에서 서로 경쟁하고 있었습니다.
+   * 정보를 얹는 앱에서는 바탕이 되는 지도를 물리고 얹은 것을 띄우는 쪽이
+   * 맞습니다. 지도를 살리려고 UI 채도를 죽이면 둘 다 탁해집니다.
+   */
+  { elementType: 'geometry', stylers: [{ saturation: -35 }, { lightness: 8 }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ saturation: -25 }] },
 ];
 
 export interface MapViewProps {
