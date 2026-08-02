@@ -1,7 +1,7 @@
 import type { Category } from '../shared/taxonomy';
 import { CATEGORY_GLYPHS, GLYPH_FALLBACK } from './categoryGlyphs';
 import { markerIcon } from './markerIcon';
-import { PIN_TIP, PIN_VIEWBOX } from './pinShapes';
+import { PIN_BODY_PATH, PIN_TIP, PIN_VIEWBOX } from './pinShapes';
 
 const category = (overrides: Partial<Category> = {}): Category => ({
   slug: 'cafe',
@@ -36,8 +36,9 @@ const anchorOf = (icon: google.maps.Icon) => icon.anchor as unknown as FakePoint
 
 beforeEach(() => {
   vi.stubGlobal('google', { maps: { Point: FakePoint, Size: FakeSize } });
-  document.documentElement.style.setProperty('--category-cafe', '#86541F');
-  document.documentElement.style.setProperty('--category-default', '#566270');
+  document.documentElement.style.setProperty('--category-cafe-tint', '#FFF0C7');
+  document.documentElement.style.setProperty('--category-cafe-tint-hi', '#FFF8E2');
+  document.documentElement.style.setProperty('--category-cafe-ink', '#7A4708');
 });
 
 afterEach(() => {
@@ -55,8 +56,8 @@ describe('markerIcon', () => {
     const cafe = svgOf(markerIcon(category({ iconKey: 'cup' }), false));
     const museum = svgOf(markerIcon(category({ iconKey: 'building-columns' }), false));
 
-    expect(cafe).toContain('M18 48.5');
-    expect(museum).toContain('M18 48.5');
+    expect(cafe).toContain(PIN_BODY_PATH);
+    expect(museum).toContain(PIN_BODY_PATH);
   });
 
   it('화면이 모르는 아이콘이면 점으로 떨어진다', () => {
@@ -71,13 +72,47 @@ describe('markerIcon', () => {
 
   it('색은 CSS 토큰에서 읽는다', () => {
     // hex를 코드에 복제하면 색을 바꿀 때 두 곳을 고쳐야 합니다.
-    expect(svgOf(markerIcon(category(), false)).toLowerCase()).toContain('#86541f');
+    const svg = svgOf(markerIcon(category(), false)).toUpperCase();
+
+    expect(svg).toContain('#FFF0C7');
+    expect(svg).toContain('#7A4708');
   });
 
-  it('정의되지 않은 색 토큰이면 기본 카테고리 색을 쓴다', () => {
-    const svg = svgOf(markerIcon(category({ colorToken: 'category-unknown' }), false));
+  it('정의되지 않은 색 토큰이면 기본 카테고리 색으로 떨어진다', () => {
+    const svg = svgOf(markerIcon(category({ colorToken: 'category-unknown' }), false)).toUpperCase();
 
-    expect(svg).toContain('#566270');
+    expect(svg).toContain('#3A4353');
+  });
+
+  it('연한 바탕에 깊은 글씨를 얹는다', () => {
+    // 이전에는 어두운 바탕에 흰 글씨였습니다. 그러려면 바탕이 어두워야 해서
+    // 모든 카테고리 색이 같은 명도에 몰렸고 화면이 진흙이 됐습니다.
+    const svg = svgOf(markerIcon(category(), false)).toUpperCase();
+
+    expect(svg).not.toContain('FILL="#FFFFFF"');
+  });
+
+  it('지도 위에 서 있어 보이도록 그림자를 넣는다', () => {
+    const svg = svgOf(markerIcon(category(), false));
+
+    expect(svg).toContain('feDropShadow');
+    // 발밑 접지 그림자가 있어야 지도에 붙어 있지 않고 서 있게 보입니다.
+    expect(svg).toContain('ellipse');
+  });
+
+  it('선택되면 명암을 뒤집는다', () => {
+    // 새 색을 들이지 않고 가장 강한 상태 변화를 얻습니다.
+    const svg = svgOf(markerIcon(category(), true)).toUpperCase();
+
+    expect(svg).toContain('FILL="#7A4708"');
+  });
+
+  it('터치 대상이 44px 아래로 내려가지 않는다', () => {
+    // 아이 안고 유모차 미는 손으로 누르는 화면입니다.
+    const { width, height } = sizeOf(markerIcon(category(), false));
+
+    expect(width).toBeGreaterThanOrEqual(44);
+    expect(height).toBeGreaterThanOrEqual(44);
   });
 
   it('선택된 핀을 더 크게 그린다', () => {
