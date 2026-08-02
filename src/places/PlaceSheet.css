@@ -1,0 +1,103 @@
+/* 색은 임시입니다. ui 에이전트 검토 후 정합니다. */
+
+.place-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  /* 지도를 완전히 덮지 않습니다. 어디쯤인지 보이는 게 판단의 절반입니다. */
+  max-height: 70%;
+  overflow-y: auto;
+  padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  border-radius: 16px 16px 0 0;
+  background: #fff;
+  box-shadow: 0 -2px 16px rgb(0 0 0 / 20%);
+}
+
+.place-sheet__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.place-sheet__name {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.place-sheet__meta {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: #5a5a5a;
+}
+
+.place-sheet__close {
+  flex-shrink: 0;
+  /* 한 손으로 누르는 화면이라 최소 44px을 지킵니다. */
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: #f0f0f0;
+  color: #1a1a1a;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.place-sheet__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.place-sheet__badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef2f7;
+  color: #1a3a5a;
+  font-size: 0.8125rem;
+}
+
+.place-sheet__summary {
+  margin: 12px 0 0;
+  line-height: 1.6;
+}
+
+.place-sheet__address {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: #5a5a5a;
+}
+
+.place-sheet__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.place-sheet__action {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgb(0 0 0 / 12%);
+  border-radius: 8px;
+  color: #1a1a1a;
+  font-size: 0.9375rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.place-sheet__action--primary {
+  border-color: #1a1a1a;
+  background: #1a1a1a;
+  color: #fff;
+}

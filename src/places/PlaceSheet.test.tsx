@@ -1,0 +1,94 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { CURRENT_PLACE_SCHEMA_VERSION, type Place } from '../shared/place';
+import { INITIAL_ATTRIBUTES } from '../shared/taxonomy';
+import { PlaceSheet } from './PlaceSheet';
+
+const museum: Place = {
+  id: 'young-va',
+  schemaVersion: CURRENT_PLACE_SCHEMA_VERSION,
+  name: 'Young V&A',
+  address: 'Cambridge Heath Road, London E2 9PA',
+  location: { lat: 51.5296, lng: -0.0553 },
+  categorySlug: 'museum',
+  summary: '아이가 직접 만지고 놀 수 있는 전시가 많아요.',
+  attributes: { liftAccess: 'lift', changingTable: true, freeAdmission: true, highChair: true },
+  tags: [],
+  photos: [],
+  status: 'approved',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+};
+
+const setup = (place: Place = museum) => {
+  const onClose = vi.fn();
+  render(
+    <PlaceSheet place={place} categoryLabel="뮤지엄·갤러리" attributes={INITIAL_ATTRIBUTES} onClose={onClose} />,
+  );
+  return onClose;
+};
+
+describe('PlaceSheet', () => {
+  it('장소 이름과 추천 이유를 보여준다', () => {
+    setup();
+
+    expect(screen.getByRole('heading', { name: 'Young V&A' })).toBeInTheDocument();
+    expect(screen.getByText('아이가 직접 만지고 놀 수 있는 전시가 많아요.')).toBeInTheDocument();
+  });
+
+  it('카테고리와 주소를 보여준다', () => {
+    setup();
+
+    expect(screen.getByText('뮤지엄·갤러리')).toBeInTheDocument();
+    expect(screen.getByText('Cambridge Heath Road, London E2 9PA')).toBeInTheDocument();
+  });
+
+  it('해당 카테고리의 속성만 배지로 보여준다', () => {
+    setup();
+
+    expect(screen.getByText('엘리베이터 있음')).toBeInTheDocument();
+    expect(screen.getByText('기저귀 갈이대')).toBeInTheDocument();
+    // 하이체어는 식당·카페 속성이라 뮤지엄에는 값이 있어도 보여주지 않습니다.
+    expect(screen.queryByText('하이체어')).not.toBeInTheDocument();
+  });
+
+  it('길찾기는 이름과 주소를 함께 넘긴다', () => {
+    setup();
+
+    // 이름만 넘기면 같은 이름의 다른 지점으로 갈 수 있습니다.
+    const link = screen.getByRole('link', { name: '길찾기' });
+    expect(link).toHaveAttribute('href', expect.stringContaining(encodeURIComponent('Young V&A')));
+    expect(link).toHaveAttribute('href', expect.stringContaining(encodeURIComponent('Cambridge Heath Road')));
+  });
+
+  it('영업시간은 담지 않고 구글 지도로 넘긴다', () => {
+    setup();
+
+    // 우리가 저장해두면 금방 낡습니다. 문 닫힌 곳에 아이를 데려가게 됩니다.
+    const link = screen.getByRole('link', { name: '영업시간·리뷰 보기' });
+    expect(link).toHaveAttribute('href', expect.stringContaining('google.com/maps/search'));
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('닫기 버튼을 누르면 닫는다', async () => {
+    const onClose = setup();
+
+    await userEvent.click(screen.getByRole('button', { name: '닫기' }));
+
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('Esc로도 닫는다', async () => {
+    const onClose = setup();
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('채워진 정보가 없으면 배지를 아예 그리지 않는다', () => {
+    setup({ ...museum, attributes: {} });
+
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+});
