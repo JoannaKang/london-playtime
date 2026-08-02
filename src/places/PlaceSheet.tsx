@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { attributesForCategory } from '../shared/attributesForCategory';
 import type { Place } from '../shared/place';
 import type { AttributeDefinition } from '../shared/taxonomy';
@@ -10,6 +10,8 @@ export interface PlaceSheetProps {
   categoryLabel: string;
   attributes: AttributeDefinition[];
   onClose: () => void;
+  /** 지도가 이 시트에 가린 만큼을 계산할 수 있도록 실제 높이를 알려줍니다. */
+  onHeightChange?: (height: number) => void;
 }
 
 /**
@@ -21,7 +23,23 @@ export interface PlaceSheetProps {
  * 영업시간과 리뷰는 담지 않고 구글 지도로 넘깁니다. 우리가 저장해두면
  * 금방 낡는데, 아이 데리고 갔더니 문이 닫혀 있는 경험은 되돌릴 수 없습니다.
  */
-export function PlaceSheet({ place, categoryLabel, attributes, onClose }: PlaceSheetProps) {
+export function PlaceSheet({
+  place,
+  categoryLabel,
+  attributes,
+  onClose,
+  onHeightChange,
+}: PlaceSheetProps) {
+  // 부모가 인라인 함수를 넘겨도 ref가 떼었다 붙었다 하지 않게 고정합니다.
+  const onHeightRef = useRef(onHeightChange);
+  useEffect(() => {
+    onHeightRef.current = onHeightChange;
+  }, [onHeightChange]);
+
+  const measure = useCallback((node: HTMLElement | null) => {
+    if (node) onHeightRef.current?.(node.getBoundingClientRect().height);
+  }, []);
+
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -39,7 +57,7 @@ export function PlaceSheet({ place, categoryLabel, attributes, onClose }: PlaceS
   const query = encodeURIComponent(`${place.name} ${place.address}`);
 
   return (
-    <aside className="place-sheet" role="dialog" aria-label={place.name}>
+    <aside className="place-sheet" role="dialog" aria-label={place.name} ref={measure}>
       <header className="place-sheet__header">
         <div>
           <h2 className="place-sheet__name">{place.name}</h2>

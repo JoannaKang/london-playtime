@@ -24,6 +24,8 @@ export default function App({ loadScript = defaultLoader }: AppProps) {
   // 장소 자체가 아니라 id를 들고 있습니다. 그래야 목록이 다시 오거나
   // 필터에서 빠졌을 때 열려 있던 시트가 저절로 닫힙니다.
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
+  // 시트를 그린 뒤에야 높이를 알 수 있어서 상태로 들고 있습니다.
+  const [sheetHeight, setSheetHeight] = useState(0);
 
   const visiblePlaces = useMemo(
     () =>
@@ -49,7 +51,7 @@ export default function App({ loadScript = defaultLoader }: AppProps) {
           selectedPlaceId={selectedPlaceId}
           onSelect={(place) => setSelectedPlaceId(place.id)}
         />
-        <MapFocus target={selectedPlace?.location ?? null} />
+        <MapFocus target={selectedPlace?.location ?? null} bottomInset={sheetHeight} />
       </MapView>
 
       {selectedPlace ? (
@@ -58,6 +60,7 @@ export default function App({ loadScript = defaultLoader }: AppProps) {
           categoryLabel={labelOf(selectedPlace.categorySlug, categories)}
           attributes={attributes}
           onClose={() => setSelectedPlaceId(null)}
+          onHeightChange={setSheetHeight}
         />
       ) : (
         <CategoryFilterBar

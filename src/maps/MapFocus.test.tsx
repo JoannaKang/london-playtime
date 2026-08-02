@@ -1,82 +1,85 @@
-import { render } from '@testing-library/react';
+import { render, waitFor } from '@testing-library/react';
 import { MapContext } from './MapContext';
 import { MapFocus } from './MapFocus';
 
 const panTo = vi.fn();
 const panBy = vi.fn();
-let viewportHeight = 800;
 
-const fakeMap = {
-  panTo,
-  panBy,
-  getDiv: () => ({ offsetHeight: viewportHeight }),
-} as unknown as google.maps.Map;
+const fakeMap = { panTo, panBy } as unknown as google.maps.Map;
 
-const focus = (target: { lat: number; lng: number } | null) => (
+const focus = (target: { lat: number; lng: number } | null, bottomInset?: number) => (
   <MapContext.Provider value={fakeMap}>
-    <MapFocus target={target} />
+    <MapFocus target={target} bottomInset={bottomInset} />
   </MapContext.Provider>
 );
 
 beforeEach(() => {
   panTo.mockClear();
   panBy.mockClear();
-  viewportHeight = 800;
 });
 
 describe('MapFocus', () => {
-  it('아무것도 고르지 않았으면 지도를 건드리지 않는다', () => {
-    render(focus(null));
+  it('아무것도 고르지 않았으면 지도를 건드리지 않는다', async () => {
+    render(focus(null, 400));
 
     // 사용자가 보던 위치를 마음대로 옮기면 안 됩니다.
+    await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(panTo).not.toHaveBeenCalled();
-    expect(panBy).not.toHaveBeenCalled();
   });
 
-  it('고른 지점으로 지도를 옮긴다', () => {
+  it('고른 지점으로 지도를 옮긴다', async () => {
     render(focus({ lat: 51.5074, lng: -0.1278 }));
 
-    expect(panTo).toHaveBeenCalledWith({ lat: 51.5074, lng: -0.1278 });
+    await waitFor(() => expect(panTo).toHaveBeenCalledWith({ lat: 51.5074, lng: -0.1278 }));
   });
 
-  it('시트에 가리지 않도록 핀을 위로 끌어올린다', () => {
-    render(focus({ lat: 51.5, lng: -0.1 }));
+  it('시트 높이의 절반만큼 핀을 끌어올린다', async () => {
+    render(focus({ lat: 51.5, lng: -0.1 }, 400));
 
-    // 지도를 아래로 미는 만큼 핀이 위로 올라옵니다.
-    expect(panBy).toHaveBeenCalledWith(0, 800 * 0.35);
+    // 가려지지 않은 영역의 한가운데는 화면 중앙보다 시트 높이의 절반 위입니다.
+    await waitFor(() => expect(panBy).toHaveBeenCalledWith(0, 200));
   });
 
-  it('화면 높이에 비례해서 끌어올린다', () => {
-    viewportHeight = 400;
+  it('시트가 짧으면 조금만 끌어올린다', async () => {
+    render(focus({ lat: 51.5, lng: -0.1 }, 200));
 
-    render(focus({ lat: 51.5, lng: -0.1 }));
-
-    expect(panBy).toHaveBeenCalledWith(0, 400 * 0.35);
+    // 고정 비율로 올리면 시트가 짧을 때 핀과 시트 사이가 휑하게 벌어집니다.
+    await waitFor(() => expect(panBy).toHaveBeenCalledWith(0, 100));
   });
 
-  it('화면 높이를 알 수 없으면 옮기기만 한다', () => {
-    viewportHeight = 0;
+  it('가리는 것이 없으면 옮기기만 한다', async () => {
+    render(focus({ lat: 51.5, lng: -0.1 }, 0));
 
-    render(focus({ lat: 51.5, lng: -0.1 }));
-
-    expect(panTo).toHaveBeenCalled();
+    await waitFor(() => expect(panTo).toHaveBeenCalled());
     expect(panBy).not.toHaveBeenCalled();
   });
 
-  it('같은 지점이면 다시 움직이지 않는다', () => {
-    const { rerender } = render(focus({ lat: 51.5, lng: -0.1 }));
+  it('같은 지점이면 다시 움직이지 않는다', async () => {
+    const { rerender } = render(focus({ lat: 51.5, lng: -0.1 }, 400));
+    await waitFor(() => expect(panTo).toHaveBeenCalled());
 
-    rerender(focus({ lat: 51.5, lng: -0.1 }));
+    rerender(focus({ lat: 51.5, lng: -0.1 }, 400));
 
     // 렌더마다 지도가 움직이면 사용자가 지도를 조작할 수 없습니다.
+    await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(panTo).toHaveBeenCalledTimes(1);
   });
 
-  it('다른 장소를 고르면 그쪽으로 옮긴다', () => {
-    const { rerender } = render(focus({ lat: 51.5, lng: -0.1 }));
+  it('시트 높이를 재기 전후로 지도가 두 번 튀지 않는다', async () => {
+    // 시트를 그린 뒤에야 높이를 알 수 있어서 값이 두 번 들어옵니다.
+    const { rerender } = render(focus({ lat: 51.5, lng: -0.1 }, 0));
+    rerender(focus({ lat: 51.5, lng: -0.1 }, 400));
 
-    rerender(focus({ lat: 51.55, lng: -0.18 }));
+    await waitFor(() => expect(panBy).toHaveBeenCalledWith(0, 200));
+    expect(panTo).toHaveBeenCalledTimes(1);
+  });
 
-    expect(panTo).toHaveBeenLastCalledWith({ lat: 51.55, lng: -0.18 });
+  it('다른 장소를 고르면 그쪽으로 옮긴다', async () => {
+    const { rerender } = render(focus({ lat: 51.5, lng: -0.1 }, 400));
+    await waitFor(() => expect(panTo).toHaveBeenCalled());
+
+    rerender(focus({ lat: 51.55, lng: -0.18 }, 400));
+
+    await waitFor(() => expect(panTo).toHaveBeenLastCalledWith({ lat: 51.55, lng: -0.18 }));
   });
 });
