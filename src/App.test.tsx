@@ -36,7 +36,12 @@ beforeEach(() => {
   markerClicks = [];
   markerConstructor.mockClear();
   vi.stubGlobal('google', {
-    maps: { Map: vi.fn(), Marker: markerConstructor, Point: FakePoint, Size: FakeSize },
+    maps: {
+      Map: vi.fn(() => ({ panTo: vi.fn(), panBy: vi.fn(), getDiv: () => ({ offsetHeight: 800 }) })),
+      Marker: markerConstructor,
+      Point: FakePoint,
+      Size: FakeSize,
+    },
   });
 });
 

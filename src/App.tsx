@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CategoryFilterBar } from './filters/CategoryFilterBar';
 import { createGoogleMapsLoader, type GoogleMapsLoader } from './maps/googleMapsLoader';
+import { MapFocus } from './maps/MapFocus';
 import { MapView } from './maps/MapView';
 import { PlaceMarkers } from './places/PlaceMarkers';
 import { PlaceSheet } from './places/PlaceSheet';
@@ -48,6 +49,7 @@ export default function App({ loadScript = defaultLoader }: AppProps) {
           selectedPlaceId={selectedPlaceId}
           onSelect={(place) => setSelectedPlaceId(place.id)}
         />
+        <MapFocus target={selectedPlace?.location ?? null} />
       </MapView>
 
       {selectedPlace ? (
