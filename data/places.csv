@@ -1,0 +1,6 @@
+name,address,lat,lng,category,summary,tags,photoUrl,photoAlt,id,strollerIndoor,liftAccess,changingTable,ageBands,highChair,kidsMenu,noiseTolerance,durationMinutes,freeAdmission,bookingRequired,nursingRoom
+Dishoom Covent Garden,"12 Upper St Martin's Lane, London WC2H 9FB",51.5113,-0.1273,레스토랑,(예시) 아이와 함께 가기 좋은 인도 식당입니다.,브런치,,,dishoom-covent-garden,접어서 두고 이용,,Y,,Y,Y
+Gail's Bakery Hampstead,"64 Hampstead High Street, London NW3 1QH",51.5561,-0.1781,카페,(예시) 유모차를 세워둘 자리가 있는 동네 베이커리 카페입니다.,,,,gails-hampstead,매장 안까지 가능,,N,,,,전혀 눈치 안 보임
+Young V&A,"Cambridge Heath Road, London E2 9PA",51.5296,-0.0553,뮤지엄·갤러리,(예시) 아이가 직접 만지고 놀 수 있는 전시가 많습니다.,,,,young-va,,엘리베이터 있음,Y,0~12개월|1~2세|3~5세,,,,120,Y,,Y
+Horniman Museum and Gardens,"100 London Road, Forest Hill, London SE23 3PQ",51.441,-0.0611,뮤지엄·갤러리,(예시) 정원이 넓어 아이가 뛰어놀기 좋습니다.,야외,,,horniman-museum,,엘리베이터 있음,Y,,,,,180,Y
+Barbican Centre,"Silk Street, London EC2Y 8DS",51.52,-0.0937,베이비 클래스,(예시) 영유아 대상 음악·미술 워크숍이 정기적으로 열립니다.,,,,barbican-centre,,엘리베이터 있음,,1~2세|3~5세,,,,60,,Y

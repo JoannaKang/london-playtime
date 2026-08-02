@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MOCK_PLACES } from './data/mockPlaces';
+import { IMPORTED_PLACES } from './data/places.generated';
 import App from './App';
 
 const neverResolves = () => new Promise<void>(() => {});
@@ -32,7 +32,7 @@ describe('App', () => {
   it('지도가 준비되면 장소를 핀으로 찍는다', async () => {
     render(<App loadScript={() => Promise.resolve()} />);
 
-    await waitFor(() => expect(markerConstructor).toHaveBeenCalledTimes(MOCK_PLACES.length));
+    await waitFor(() => expect(markerConstructor).toHaveBeenCalledTimes(IMPORTED_PLACES.length));
   });
 
   it('카테고리 필터를 보여준다', async () => {
@@ -43,12 +43,12 @@ describe('App', () => {
 
   it('카테고리를 고르면 그 카테고리 장소만 지도에 남는다', async () => {
     render(<App loadScript={() => Promise.resolve()} />);
-    await waitFor(() => expect(markerConstructor).toHaveBeenCalledTimes(MOCK_PLACES.length));
+    await waitFor(() => expect(markerConstructor).toHaveBeenCalledTimes(IMPORTED_PLACES.length));
     markerConstructor.mockClear();
 
     await userEvent.click(await screen.findByRole('button', { name: '카페' }));
 
-    const cafeCount = MOCK_PLACES.filter((place) => place.categorySlug === 'cafe').length;
+    const cafeCount = IMPORTED_PLACES.filter((place) => place.categorySlug === 'cafe').length;
     await waitFor(() => expect(markerConstructor).toHaveBeenCalledTimes(cafeCount));
   });
 

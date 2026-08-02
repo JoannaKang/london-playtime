@@ -1,5 +1,5 @@
 import { renderHook, waitFor } from '@testing-library/react';
-import { MOCK_PLACES } from '../data/mockPlaces';
+import { IMPORTED_PLACES } from '../data/places.generated';
 import { CURRENT_PLACE_SCHEMA_VERSION, type Place, type PlaceStatus } from '../shared/place';
 import { usePlaces } from './usePlaces';
 
@@ -27,11 +27,11 @@ describe('usePlaces', () => {
     expect(result.current.places).toEqual([]);
   });
 
-  it('기본값으로 목 장소를 준다', async () => {
+  it('기본값으로 가져온 장소를 준다', async () => {
     const { result } = renderHook(() => usePlaces());
 
     await waitFor(() => expect(result.current.status).toBe('ready'));
-    expect(result.current.places).toHaveLength(MOCK_PLACES.length);
+    expect(result.current.places).toHaveLength(IMPORTED_PLACES.length);
   });
 
   it('승인되지 않은 장소는 지도에 내보내지 않는다', async () => {

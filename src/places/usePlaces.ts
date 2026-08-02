@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { MOCK_PLACES } from '../data/mockPlaces';
+import { IMPORTED_PLACES } from '../data/places.generated';
 import { useAsyncResource, type AsyncStatus } from '../data/useAsyncResource';
 import type { Place } from '../shared/place';
 
@@ -7,9 +7,10 @@ export type PlacesFetcher = () => Promise<Place[]>;
 
 /**
  * DB를 붙이기 전까지 쓰는 임시 공급원입니다.
+ * data/places.csv에서 가져온 데이터를 그대로 돌려줍니다.
  * 나중에 GET /api/places를 부르는 함수로 바꾸면 화면 코드는 그대로입니다.
  */
-export const fetchMockPlaces: PlacesFetcher = () => Promise.resolve(MOCK_PLACES);
+export const fetchImportedPlaces: PlacesFetcher = () => Promise.resolve(IMPORTED_PLACES);
 
 export interface PlacesState {
   status: AsyncStatus;
@@ -20,7 +21,7 @@ export interface PlacesState {
 
 const NO_PLACES: Place[] = [];
 
-export function usePlaces(fetchPlaces: PlacesFetcher = fetchMockPlaces): PlacesState {
+export function usePlaces(fetchPlaces: PlacesFetcher = fetchImportedPlaces): PlacesState {
   const { status, data, retry } = useAsyncResource(fetchPlaces);
 
   const places = useMemo(() => {
