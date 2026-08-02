@@ -6,7 +6,6 @@ import { MapView } from './maps/MapView';
 import { PlaceMarkers } from './places/PlaceMarkers';
 import { PlaceSheet } from './places/PlaceSheet';
 import { usePlaces } from './places/usePlaces';
-import type { Category } from './shared/taxonomy';
 import { useTaxonomy } from './taxonomy/useTaxonomy';
 
 // 모듈 스코프에서 한 번만 만듭니다. 렌더마다 새로 만들면 지도를 다시 불러옵니다.
@@ -57,7 +56,7 @@ export default function App({ loadScript = defaultLoader }: AppProps) {
       {selectedPlace ? (
         <PlaceSheet
           place={selectedPlace}
-          categoryLabel={labelOf(selectedPlace.categorySlug, categories)}
+          category={categories.find((c) => c.slug === selectedPlace.categorySlug)}
           attributes={attributes}
           onClose={() => setSelectedPlaceId(null)}
           onHeightChange={setSheetHeight}
@@ -71,9 +70,4 @@ export default function App({ loadScript = defaultLoader }: AppProps) {
       )}
     </main>
   );
-}
-
-/** 카테고리가 운영 중 내려갔더라도 장소는 그대로 보여줍니다. */
-function labelOf(slug: string, categories: Category[]): string {
-  return categories.find((category) => category.slug === slug)?.label ?? slug;
 }

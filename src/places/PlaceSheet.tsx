@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
 import { attributesForCategory } from '../shared/attributesForCategory';
 import type { Place } from '../shared/place';
-import type { AttributeDefinition } from '../shared/taxonomy';
+import type { AttributeDefinition, Category } from '../shared/taxonomy';
 import { describeAttribute } from './describeAttribute';
 import './PlaceSheet.css';
 
 export interface PlaceSheetProps {
   place: Place;
-  categoryLabel: string;
+  /** 운영 중 카테고리가 내려갔을 수 있어 없을 수도 있습니다. */
+  category?: Category;
   attributes: AttributeDefinition[];
   onClose: () => void;
   /** 지도가 이 시트에 가린 만큼을 계산할 수 있도록 실제 높이를 알려줍니다. */
@@ -25,7 +26,7 @@ export interface PlaceSheetProps {
  */
 export function PlaceSheet({
   place,
-  categoryLabel,
+  category,
   attributes,
   onClose,
   onHeightChange,
@@ -57,14 +58,33 @@ export function PlaceSheet({
   const query = encodeURIComponent(`${place.name} ${place.address}`);
 
   return (
-    <aside className="place-sheet" role="dialog" aria-label={place.name} ref={measure}>
+    <aside
+      className="place-sheet"
+      role="dialog"
+      aria-label={place.name}
+      ref={measure}
+      style={sheetColor(category)}
+    >
+      {/* 바텀시트에 손잡이가 없으면 미완성처럼 보입니다. */}
+      <div className="place-sheet__grabber" aria-hidden="true" />
+
       <header className="place-sheet__header">
-        <div>
+        <div className="place-sheet__heading">
           <h2 className="place-sheet__name">{place.name}</h2>
-          <p className="place-sheet__meta">{categoryLabel}</p>
+          {/* 방금 누른 핀과 같은 색이라 "이 핀 = 이 카드"가 바로 읽힙니다. */}
+          <p className="place-sheet__meta">{category?.label ?? place.categorySlug}</p>
         </div>
         <button type="button" className="place-sheet__close" onClick={onClose} aria-label="닫기">
-          ✕
+          {/* 문자 ✕는 기기마다 다르게 그려져 아마추어처럼 보입니다. */}
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+            <path
+              d="M6 6 L18 18 M18 6 L6 18"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </svg>
         </button>
       </header>
 
@@ -101,4 +121,13 @@ export function PlaceSheet({
       </div>
     </aside>
   );
+}
+
+function sheetColor(category: Category | undefined): CSSProperties {
+  const token = category?.colorToken ?? 'category-default';
+
+  return {
+    '--chip-tint': `var(--${token}-tint, var(--category-default-tint))`,
+    '--chip-ink': `var(--${token}-ink, var(--category-default-ink))`,
+  } as CSSProperties;
 }

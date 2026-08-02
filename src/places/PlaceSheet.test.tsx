@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CURRENT_PLACE_SCHEMA_VERSION, type Place } from '../shared/place';
-import { INITIAL_ATTRIBUTES } from '../shared/taxonomy';
+import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from '../shared/taxonomy';
 import { PlaceSheet } from './PlaceSheet';
 
 const museum: Place = {
@@ -20,10 +20,17 @@ const museum: Place = {
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
+const museumCategory = INITIAL_CATEGORIES.find((c) => c.slug === 'museum');
+
 const setup = (place: Place = museum) => {
   const onClose = vi.fn();
   render(
-    <PlaceSheet place={place} categoryLabel="뮤지엄·갤러리" attributes={INITIAL_ATTRIBUTES} onClose={onClose} />,
+    <PlaceSheet
+      place={place}
+      category={museumCategory}
+      attributes={INITIAL_ATTRIBUTES}
+      onClose={onClose}
+    />,
   );
   return onClose;
 };
@@ -84,6 +91,15 @@ describe('PlaceSheet', () => {
     await userEvent.keyboard('{Escape}');
 
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('카테고리 정의가 내려갔어도 장소를 보여준다', () => {
+    const onClose = vi.fn();
+    render(<PlaceSheet place={museum} attributes={INITIAL_ATTRIBUTES} onClose={onClose} />);
+
+    // 운영자가 분류를 손봤다는 이유로 장소가 안 보이면 안 됩니다.
+    expect(screen.getByRole('heading', { name: 'Young V&A' })).toBeInTheDocument();
+    expect(screen.getByText('museum')).toBeInTheDocument();
   });
 
   it('채워진 정보가 없으면 배지를 아예 그리지 않는다', () => {
