@@ -2,8 +2,8 @@ import { render } from '@testing-library/react';
 import { MapContext } from '../maps/MapContext';
 import { CURRENT_PLACE_SCHEMA_VERSION, type Place } from '../shared/place';
 import type { Category } from '../shared/taxonomy';
+import { CATEGORY_GLYPHS } from './categoryGlyphs';
 import { PlaceMarkers } from './PlaceMarkers';
-import { PIN_PATHS } from './pinShapes';
 
 class FakeMarker {
   static instances: FakeMarker[] = [];
@@ -31,7 +31,20 @@ class FakePoint {
   ) {}
 }
 
+class FakeSize {
+  constructor(
+    readonly width: number,
+    readonly height: number,
+  ) {}
+}
+
+/** data URI 안에 들어 있는 SVG 원문을 꺼냅니다. */
+const svgOf = (icon: unknown): string =>
+  decodeURIComponent(String((icon as google.maps.Icon).url).replace(/^data:[^,]+,/, ''));
+
 const fakeMap = {} as google.maps.Map;
+
+const sizeOf = (icon: google.maps.Icon) => icon.scaledSize as unknown as FakeSize;
 
 const categories: Category[] = [
   { slug: 'cafe', label: '카페', iconKey: 'cup', colorToken: 'category-cafe', order: 1, isActive: true },
@@ -74,7 +87,7 @@ const markers = (places: Place[], selectedPlaceId?: string | null, onSelect?: (p
 
 beforeEach(() => {
   FakeMarker.instances = [];
-  vi.stubGlobal('google', { maps: { Marker: FakeMarker, Point: FakePoint } });
+  vi.stubGlobal('google', { maps: { Marker: FakeMarker, Point: FakePoint, Size: FakeSize } });
   document.documentElement.style.setProperty('--category-cafe', '#86541F');
   document.documentElement.style.setProperty('--category-default', '#566270');
 });
@@ -100,12 +113,12 @@ describe('PlaceMarkers', () => {
     });
   });
 
-  it('카테고리마다 다른 모양으로 그린다', () => {
+  it('카테고리마다 다른 아이콘을 핀 안에 그린다', () => {
     render(markers([place('a', 'cafe'), place('b', 'museum')]));
 
-    const [cafe, museum] = FakeMarker.instances.map((marker) => marker.options.icon);
-    expect(cafe).toMatchObject({ path: PIN_PATHS.cup });
-    expect(museum).toMatchObject({ path: PIN_PATHS['building-columns'] });
+    const [cafe, museum] = FakeMarker.instances.map((marker) => svgOf(marker.options.icon));
+    expect(cafe).toContain(CATEGORY_GLYPHS.cup);
+    expect(museum).toContain(CATEGORY_GLYPHS['building-columns']);
   });
 
   it('핀을 누르면 그 장소를 알려준다', () => {
@@ -122,9 +135,9 @@ describe('PlaceMarkers', () => {
     render(markers([place('a'), place('b')], 'a'));
 
     const [selected, other] = FakeMarker.instances.map(
-      (marker) => marker.setIcon.mock.calls.at(-1)?.[0],
+      (marker) => marker.setIcon.mock.calls.at(-1)?.[0] as google.maps.Icon,
     );
-    expect(selected.scale).toBeGreaterThan(other.scale);
+    expect(sizeOf(selected).height).toBeGreaterThan(sizeOf(other).height);
   });
 
   it('선택된 핀을 다른 핀 위에 올린다', () => {

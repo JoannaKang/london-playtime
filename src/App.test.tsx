@@ -25,11 +25,18 @@ class FakePoint {
   ) {}
 }
 
+class FakeSize {
+  constructor(
+    readonly width: number,
+    readonly height: number,
+  ) {}
+}
+
 beforeEach(() => {
   markerClicks = [];
   markerConstructor.mockClear();
   vi.stubGlobal('google', {
-    maps: { Map: vi.fn(), Marker: markerConstructor, Point: FakePoint },
+    maps: { Map: vi.fn(), Marker: markerConstructor, Point: FakePoint, Size: FakeSize },
   });
 });
 
