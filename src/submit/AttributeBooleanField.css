@@ -66,9 +66,17 @@
 /*
  * "모름"이 눌려 있을 때는 덜 떠오르게 둡니다. 눌린 것은 보여야 하지만,
  * 답한 것과 같은 무게로 보이면 다 채운 것처럼 착각하게 됩니다.
+ *
+ * 세 단계로 세웁니다: 트랙(바닥) < 모름(가볍게 뜸) < 답(확실히 뜸).
+ *
+ * 굵기를 500으로 되돌리는 것이 이 규칙의 핵심입니다. 위 규칙이 이미 600으로
+ * 올려놨는데 여기서 되돌리지 않아서, "모름"이 실제 답들보다 굵게 보였습니다.
+ * 배경도 --surface-sunken이었는데 트랙과 1.04:1이라 아무 일도 하지 않았고,
+ * 결국 글자만 굵어져서 "모름"이 확정된 답처럼 읽혔습니다. 의도와 정반대입니다.
  */
 .bool-field__choice[data-choice='unknown'][aria-checked='true'] {
-  background: var(--surface-sunken);
-  color: var(--text-muted);
-  box-shadow: none;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-weight: var(--weight-medium);
+  box-shadow: var(--shadow-chip-low);
 }

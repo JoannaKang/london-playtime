@@ -23,7 +23,8 @@
 
 .choice-field__option {
   border: 0;
-  background: var(--surface-inset);
+  /* 바닥은 변형이 정합니다. 세로 목록은 트랙 안이라 투명, 칩은 자기 바닥을 깝니다. */
+  background: transparent;
   color: var(--text-secondary);
   font: inherit;
   font-size: var(--text-base);
@@ -73,14 +74,12 @@
   text-align: left;
 }
 
-/*
- * 눌린 "모름"은 덜 떠오르게 둡니다. 눌린 것은 보여야 하지만 답한 것과 같은
- * 무게로 보이면 다 채운 것처럼 착각하게 됩니다.
- */
+/* 이유는 AttributeBooleanField.css의 같은 규칙에 적었습니다. */
 .choice-field__option--unknown[aria-checked='true'] {
-  background: var(--surface-sunken);
-  color: var(--text-muted);
-  box-shadow: none;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-weight: var(--weight-medium);
+  box-shadow: var(--shadow-chip-low);
 }
 
 /* 여러 개 고르는 칸. 답이 짧아서 칩으로 흐르게 둡니다. */
@@ -94,4 +93,6 @@
   min-height: 44px;
   padding: 0 var(--space-4);
   border-radius: var(--radius-pill);
+  /* 흰 종이 위에는 흰 칩이 떠오를 바닥이 없습니다. 칩이 자기 바닥을 만듭니다. */
+  background: var(--surface-trough);
 }
