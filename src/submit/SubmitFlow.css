@@ -18,14 +18,27 @@
   -webkit-overflow-scrolling: touch;
 }
 
+/*
+ * 아래 여백은 여기서 한 번만 겁니다. 안내문과 버튼이 각자 걸면 아이폰에서
+ * 34px짜리 홈 인디케이터 여백이 두 번 들어가 하단이 100px 넘게 빕니다.
+ * 헤드리스 스크린샷에서는 이 값이 0이라 멀쩡해 보였습니다.
+ */
+.submit-flow__footer {
+  padding: var(--space-3) var(--space-4)
+    calc(env(safe-area-inset-bottom, 0px) + var(--space-3));
+  background: var(--surface);
+  /*
+   * 머리카락 같은 선 하나로는 밝은 야외에서 사라집니다. 선을 진하게 하는
+   * 대신 띄웁니다. 시트가 지도 위에 떠 보이는 것과 같은 방식입니다.
+   */
+  box-shadow:
+    0 -1px 0 var(--border-hairline),
+    0 -6px 16px rgb(34 27 38 / 6%);
+}
+
 .submit-flow__actions {
   display: flex;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4)
-    calc(env(safe-area-inset-bottom, 0px) + var(--space-3));
-  /* 스크롤되는 내용과 버튼이 붙어 보이지 않게 경계를 만듭니다. */
-  box-shadow: 0 -1px 0 var(--border-hairline);
-  background: var(--surface);
 }
 
 .submit-flow__back,
@@ -34,7 +47,8 @@
   border: 0;
   border-radius: var(--radius-pill);
   font: inherit;
-  font-size: var(--text-body);
+  /* 상세 시트의 행동 버튼과 같은 크기입니다. 사용자는 둘을 연달아 봅니다. */
+  font-size: var(--text-lg);
   font-weight: var(--weight-semi);
   letter-spacing: var(--tracking-tight);
   word-break: keep-all;
@@ -47,9 +61,19 @@
  */
 .submit-flow__back {
   flex: none;
+  /*
+   * 단계마다 "그만두기"와 "이전"으로 글자 수가 달라집니다. 폭을 안 잡아두면
+   * 옆의 주 버튼이 단계를 넘길 때마다 30px씩 좌우로 튑니다.
+   */
+  min-width: 96px;
   padding: 0 var(--space-4);
-  background: var(--surface-inset);
-  color: var(--text-secondary);
+  /*
+   * --surface-inset은 흰 종이와 1.16:1이라 바탕이 있는 줄 모릅니다.
+   * 글자만 회색으로 떠 있어서 버튼으로 안 읽혔습니다. 되돌릴 방법이
+   * 안 보이는 폼은 시작하기가 무섭습니다.
+   */
+  background: var(--surface-trough);
+  color: var(--text-primary);
 }
 
 .submit-flow__next {
@@ -127,12 +151,11 @@
 }
 
 /*
- * 즉시 올라가지 않는다는 사실을 보내기 직전에 알려줍니다. 보낸 뒤에 알려주면
+ * 즉시 올라가지 않는다는 사실을 누르기 전에 알려줍니다. 보낸 뒤에 알려주면
  * 지도에서 자기 장소를 찾다가 실패한 줄 알고 다시 보냅니다.
  */
 .submit-flow__note {
-  margin: 0;
-  padding: 0 var(--space-4) calc(env(safe-area-inset-bottom, 0px) + var(--space-3));
+  margin: 0 0 var(--space-2);
   font-size: var(--text-sm);
   color: var(--text-secondary);
   text-align: center;

@@ -207,30 +207,38 @@ export function SubmitFlow({
         </p>
       )}
 
-      <div className="submit-flow__actions">
-        <button
-          type="button"
-          className="submit-flow__back"
-          onClick={goBack}
-          // 보내는 도중에 뒤로 가면 요청은 살아 있는데 화면만 물러납니다.
-          disabled={sending}
-        >
-          {step === 'location' ? '그만두기' : '이전'}
-        </button>
-        <button
-          type="button"
-          className="submit-flow__next"
-          onClick={goNext}
-          disabled={sending}
-          aria-busy={sending}
-        >
-          {nextLabel(step, submitState)}
-        </button>
-      </div>
+      {/*
+        안내문과 버튼을 한 틀에 넣습니다. 따로 두면 아래 여백(safe-area)이
+        두 번 들어가서, 아이폰에서 화면 아래 1/8이 빈칸이 됩니다.
+        순서도 뒤집혀 있었습니다. "관리자 확인 후"는 누르기 전에 읽어야 하는
+        말인데 버튼 아래 있었습니다.
+      */}
+      <div className="submit-flow__footer">
+        {step === 'attributes' && (
+          <p className="submit-flow__note">관리자 확인 후 지도에 올라가요.</p>
+        )}
 
-      {step === 'attributes' && (
-        <p className="submit-flow__note">관리자 확인 후 지도에 올라가요.</p>
-      )}
+        <div className="submit-flow__actions">
+          <button
+            type="button"
+            className="submit-flow__back"
+            onClick={goBack}
+            // 보내는 도중에 뒤로 가면 요청은 살아 있는데 화면만 물러납니다.
+            disabled={sending}
+          >
+            {step === 'location' ? '그만두기' : '이전'}
+          </button>
+          <button
+            type="button"
+            className="submit-flow__next"
+            onClick={goNext}
+            disabled={sending}
+            aria-busy={sending}
+          >
+            {nextLabel(step, submitState)}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

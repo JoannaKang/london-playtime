@@ -192,7 +192,12 @@ describe('SubmitFlow', () => {
     await next();
 
     // 보낸 뒤에 알려주면 지도에서 자기 장소를 찾다가 실패한 줄 알고 다시 보냅니다.
-    expect(screen.getByText('관리자 확인 후 지도에 올라가요.')).toBeInTheDocument();
+    const note = screen.getByText('관리자 확인 후 지도에 올라가요.');
+    expect(note).toBeInTheDocument();
+
+    // 누르기 전에 읽어야 하는 말이므로 버튼보다 앞에 있어야 합니다.
+    const send = screen.getByRole('button', { name: '보내기' });
+    expect(note.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('보내는 동안 다시 누르지 못하게 한다', async () => {
