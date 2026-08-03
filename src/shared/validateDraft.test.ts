@@ -47,7 +47,7 @@ describe('validateDraft', () => {
 
   it('좌표가 없으면 막는다', () => {
     // 좌표 없는 장소는 지도에 찍을 수 없습니다. 저장하면 조용히 사라집니다.
-    expect(check({ location: null }).fieldErrors.location).toBe('지도에서 위치를 먼저 정해주세요.');
+    expect(check({ location: null }).fieldErrors.location).toBe('지도를 움직여 핀을 장소에 맞춰주세요.');
   });
 
   it('등록 범위 밖 좌표를 막는다', () => {

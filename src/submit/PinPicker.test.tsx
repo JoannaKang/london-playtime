@@ -52,6 +52,20 @@ describe('PinPicker', () => {
     expect(pin).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('아직 정하지 않았으면 핀을 흐리게 그린다', () => {
+    setup();
+
+    // 진하게 그리면 이미 놓인 것으로 읽힙니다. 그 상태로 다음을 누르면
+    // "위치를 먼저 정해주세요"가 떠서 화면과 말이 어긋납니다.
+    expect(document.querySelector('.pin-picker')).toHaveClass('pin-picker--waiting');
+  });
+
+  it('정해진 뒤에는 핀을 진하게 그린다', () => {
+    setup(YOUNG_VA);
+
+    expect(document.querySelector('.pin-picker')).not.toHaveClass('pin-picker--waiting');
+  });
+
   it('사용자가 건드리기 전에는 좌표를 올리지 않는다', () => {
     const { onChange } = setup();
 

@@ -127,7 +127,7 @@ describe('SubmitFlow', () => {
     await next();
 
     // 이름만 알고 어디인지 모르는 장소는 지도에 찍을 수 없습니다.
-    expect(screen.getByText('지도에서 위치를 먼저 정해주세요.')).toBeInTheDocument();
+    expect(screen.getByText('지도를 움직여 핀을 장소에 맞춰주세요.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '어떤 곳이에요?' })).toBeInTheDocument();
   });
 

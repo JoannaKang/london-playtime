@@ -32,6 +32,29 @@
   stroke: var(--surface);
 }
 
+/*
+ * 아직 정하지 않은 핀.
+ *
+ * 지우지 않고 흐리게 둡니다. 아예 없으면 어디를 겨냥하는지 모르고,
+ * 진하면 이미 놓인 것으로 읽힙니다. 색을 빼면 "여기가 될 자리"로 읽힙니다.
+ */
+.pin-picker--waiting .pin-picker__body {
+  fill: var(--surface-trough);
+  stroke: var(--text-secondary);
+}
+
+.pin-picker--waiting .pin-picker__eye {
+  fill: var(--text-secondary);
+}
+
+.pin-picker--waiting .pin-picker__pin {
+  filter: none;
+}
+
+.pin-picker--waiting .pin-picker__contact {
+  fill: rgb(var(--shadow-pin-rgb) / 12%);
+}
+
 .pin-picker__eye {
   fill: var(--surface);
 }

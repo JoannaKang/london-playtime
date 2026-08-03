@@ -64,7 +64,10 @@ export function validateDraft(
   const address = draft.address.trim();
   const summary = draft.summary.trim();
 
-  if (!draft.location) fieldErrors.location = '지도에서 위치를 먼저 정해주세요.';
+  // "위치를 먼저 정해주세요"라고만 하면, 화면에 흐린 핀이 이미 보이는 사람은
+  // 무엇을 더 해야 하는지 모릅니다. 지도를 조금만 움직이면 정해진다는 사실을
+  // 알 방법이 없습니다.
+  if (!draft.location) fieldErrors.location = '지도를 움직여 핀을 장소에 맞춰주세요.';
   else if (!isInsideServiceArea(draft.location))
     fieldErrors.location = `런던에서 ${SERVICE_RADIUS_KM}km 안의 장소만 등록할 수 있어요.`;
 

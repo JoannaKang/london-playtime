@@ -64,8 +64,17 @@ export function PinPicker({ center, onChange }: PinPickerProps) {
     map.panTo({ lat, lng });
   }, [map, lat, lng]);
 
+  /*
+   * 아직 아무 데도 정하지 않았으면 핀을 흐리게 그립니다.
+   *
+   * 진하게 그리면 사용자 눈에는 핀이 이미 놓여 있습니다. 그 상태로 다음을
+   * 누르면 "위치를 먼저 정해주세요"가 뜨는데, 화면이 보여주는 것과 말이
+   * 정면으로 어긋납니다. 지도를 1px만 밀면 해결된다는 걸 알 방법이 없습니다.
+   */
+  const placed = center !== null;
+
   return (
-    <div className="pin-picker" aria-hidden="true">
+    <div className={`pin-picker${placed ? '' : ' pin-picker--waiting'}`} aria-hidden="true">
       <svg className="pin-picker__pin" viewBox="0 0 44 52" width="44" height="52">
         <ellipse className="pin-picker__contact" cx="22" cy="48" rx="7" ry="2.5" />
         <path
