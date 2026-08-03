@@ -16,7 +16,19 @@ import { installMapStub } from './browserMapStub';
 
 const PORT = 5198;
 const URL = `http://localhost:${PORT}/preview.html`;
-const OUT = 'screenshots/04-submit-fields.png';
+
+/**
+ * 지금 받침대에 올라와 있는 조각의 상태들.
+ *
+ * 카드는 화면 높이를 꽉 채우고 안쪽만 스크롤합니다. 이어붙인 긴 그림을 찍으면
+ * 하단 고정 버튼이 맨 아래로 밀려서, 정작 확인하고 싶은 "판정 줄이 항상
+ * 엄지에 닿는가"가 그림에서 사라집니다. 그래서 화면 한 장씩만 찍습니다.
+ */
+const SHOTS = [
+  { query: '', out: 'screenshots/08-review-card.png' },
+  { query: '?state=mismatch', out: 'screenshots/09-review-card-mismatch.png' },
+  { query: '', out: 'screenshots/10-review-card-reject.png', clickReject: true },
+];
 
 /** 아이폰 13 기준. 이 서비스는 사실상 모바일 전용입니다. */
 const VIEWPORT = { width: 390, height: 844 };
@@ -31,7 +43,7 @@ async function main() {
   try {
     await waitForServer();
     await capture();
-    console.log(`\n${OUT} 에 저장했습니다.`);
+    console.log(`\n${SHOTS.length}장을 저장했습니다.`);
   } finally {
     server.kill();
   }
@@ -71,11 +83,16 @@ async function capture() {
     content: `globalThis.__name = globalThis.__name || ((value) => value);\n(${installMapStub.toString()})();`,
   });
 
-  await page.goto(URL, { waitUntil: 'networkidle' });
-  // 첫 칸이 그려질 때까지 기다립니다. 안 그러면 빈 화면을 찍습니다.
-  await page.waitForSelector('.basics-step');
-  // 칸이 화면보다 길어서 잘립니다. 전체를 이어붙여 한 장으로 만듭니다.
-  await page.screenshot({ path: OUT, fullPage: true });
+  for (const shot of SHOTS) {
+    // 상태를 해시가 아니라 쿼리로 넘깁니다. 해시는 문서를 다시 읽지 않아서
+    // 두 상태가 같은 그림으로 나옵니다.
+    await page.goto(`${URL}${shot.query}`, { waitUntil: 'networkidle' });
+    // 조각이 그려질 때까지 기다립니다. 안 그러면 빈 화면을 찍습니다.
+    await page.waitForSelector('.review-card');
+    if (shot.clickReject) await page.getByRole('button', { name: '거절' }).click();
+    await page.screenshot({ path: shot.out });
+    console.log(`  ${shot.out}`);
+  }
 
   await browser.close();
 }
