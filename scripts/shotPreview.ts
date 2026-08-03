@@ -47,6 +47,20 @@ async function capture() {
   });
   const page = await context.newPage();
 
+  /*
+   * 지도 SDK 요청을 밖으로 내보내지 않습니다.
+   *
+   * 지금 미리보기에는 지도가 없지만, 앞으로 지도를 쓰는 조각(위치 고르는 핀)이
+   * 여기 올라옵니다. 그때 요청이 나가면 스크린샷 한 번이 지도 로드 한 번으로
+   * 세어집니다. 사람이 보려고 찍는 그림에 그 값을 치를 이유가 없습니다.
+   *
+   * 차단을 조각을 올린 다음에 붙이면, 그 사이에 이미 나간 요청은 되돌릴 수
+   * 없습니다. 필요해지기 전에 막아둡니다.
+   */
+  await page.route('https://maps.googleapis.com/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }),
+  );
+
   await page.goto(URL, { waitUntil: 'networkidle' });
   // 첫 칸이 그려질 때까지 기다립니다. 안 그러면 빈 화면을 찍습니다.
   await page.waitForSelector('.bool-field');
@@ -60,7 +74,11 @@ function startDevServer(): ChildProcess {
   // npx를 거치면 종료할 때 껍데기만 죽고 실제 서버가 남아 포트를 붙잡습니다.
   return spawn('node_modules/.bin/vite', ['--port', String(PORT), '--strictPort'], {
     stdio: 'ignore',
-    // 미리보기는 지도를 쓰지 않지만, 키가 없으면 앱 모듈이 뜨다 멈춥니다.
+    /*
+     * 일부러 가짜 키를 덮어씁니다. .env.local에 진짜 키를 두신 분이 이 도구를
+     * 돌려도 그 키가 브라우저로 넘어가지 않습니다. 위의 요청 차단과 함께
+     * 두 겹입니다. 하나는 값을 없애고 하나는 길을 막습니다.
+     */
     env: { ...process.env, VITE_GOOGLE_MAPS_API_KEY: 'preview-stub' },
   });
 }
