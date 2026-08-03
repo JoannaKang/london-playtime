@@ -20,24 +20,19 @@ const MAX_ADDRESS = 200;
 const MIN_SUMMARY = 10;
 const MAX_SUMMARY = 300;
 
-/** 광고 제출은 거의 항상 링크나 연락처를 달고 옵니다. */
-const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|co\.uk|net|org|kr|io|shop)\b)/i;
-/** 숫자 사이에 끼어도 번호로 읽히는 문자들. `+44 (0)20 7946-0958`을 한 덩어리로 봅니다. */
-const NUMBER_RUN = /\d[\d\s\-().+]*\d/g;
-/** 영국 전화번호는 지역번호를 빼도 열 자리가 넘습니다. */
-const MIN_PHONE_DIGITS = 9;
-
 /**
- * 연락처로 볼 만한 숫자 덩어리가 있는지 봅니다.
+ * 광고 제출의 본체는 링크입니다.
  *
- * 자릿수를 세는 이유는 `2024 12 25` 같은 날짜를 번호로 오해하지 않기 위해서입니다.
- * 걸러내다 진짜 제출을 막으면 검사가 없느니만 못합니다.
+ * 한국어 추천 문장에 `https://`나 `mycafe.co.uk`가 우연히 들어갈 일은 없어서
+ * 오탐 비용이 사실상 0입니다. 그래서 이것만 막습니다.
+ *
+ * 연락처는 일부러 검사하지 않습니다. 자유로운 한국어 문장에 숫자 패턴을 대면
+ * "0207로 시작하는 번호로 미리 전화해두면 자리 잡아줘요" 같은 진짜 도움이 되는
+ * 제출이 막히는데, 그분은 영문을 모른 채 포기하고 그 정보는 영영 안 들어옵니다.
+ * 반면 스팸은 관리자 승인에서 어차피 걸리고, 번호만 지우고 다시 보내면 그만이라
+ * 막아도 광고 자체는 막히지 않습니다. 손해가 한쪽으로만 큽니다.
  */
-function hasPhoneNumber(text: string): boolean {
-  return text
-    .match(NUMBER_RUN)
-    ?.some((run) => run.replace(/\D/g, '').length >= MIN_PHONE_DIGITS) ?? false;
-}
+const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|co\.uk|net|org|kr|io|shop)\b)/i;
 
 export type DraftField = 'location' | 'name' | 'address' | 'categorySlug' | 'summary';
 
@@ -91,7 +86,6 @@ export function validateDraft(
   else if (summary.length > MAX_SUMMARY)
     fieldErrors.summary = `너무 길어요. ${MAX_SUMMARY}자까지 돼요.`;
   else if (LINK.test(summary)) fieldErrors.summary = '추천 이유에는 링크를 넣을 수 없어요.';
-  else if (hasPhoneNumber(summary)) fieldErrors.summary = '추천 이유에는 연락처를 넣을 수 없어요.';
 
   // 카테고리를 모르면 어떤 속성이 허용되는지도 모릅니다.
   // 이때 속성을 검사하면 전부 "이 카테고리에 쓸 수 없다"가 되어,
