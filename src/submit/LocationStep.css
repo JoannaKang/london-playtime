@@ -175,6 +175,13 @@
   box-shadow: inset 0 0 0 1.5px var(--brand);
 }
 
+/* 이유는 BasicsStep.css의 같은 규칙에 적었습니다. */
+.location-step__input[aria-invalid='true']:focus {
+  box-shadow:
+    inset 0 0 0 1.5px var(--brand),
+    var(--focus-ring);
+}
+
 .location-step__error {
   margin: 0;
   font-size: var(--text-sm);

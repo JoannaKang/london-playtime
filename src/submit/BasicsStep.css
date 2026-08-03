@@ -72,6 +72,18 @@
   box-shadow: inset 0 0 0 1.5px var(--brand);
 }
 
+/*
+ * 이 규칙이 없으면 오류가 난 칸에서 포커스 표시가 통째로 사라집니다.
+ * 위 두 규칙은 특이도가 같고 aria-invalid가 뒤에 있어 box-shadow를 이기는데,
+ * outline: none은 앞 규칙에 남아 지워지지 않기 때문입니다.
+ * 하필 사용자가 반드시 되돌아가야 하는 칸에서 사라집니다.
+ */
+.basics-step__input[aria-invalid='true']:focus {
+  box-shadow:
+    inset 0 0 0 1.5px var(--brand),
+    var(--focus-ring);
+}
+
 .basics-step__count {
   margin: 0;
   font-size: var(--text-sm);
