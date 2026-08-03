@@ -92,6 +92,27 @@ describe('AttributeBooleanField', () => {
     expect(screen.getByRole('radio', { name: '아니오' })).toBeInTheDocument();
   });
 
+  it('고른 답만 Tab을 받는다', async () => {
+    setup(changingTable, undefined);
+
+    await userEvent.tab();
+
+    // 셋이 각자 Tab을 먹으면, 속성이 여럿인 폼에서 아래까지 내려가는 데
+    // 수십 번이 걸립니다.
+    expect(screen.getByRole('radio', { name: '모름' })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: '있음' })).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('방향키로 답을 옮긴다', async () => {
+    const onChange = setup(changingTable, undefined);
+    await userEvent.tab();
+
+    await userEvent.keyboard('{ArrowRight}');
+
+    // 모름에서 오른쪽으로 돌면 첫 답인 "있음"입니다.
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
   it('속성 이름을 묶음에 연결해 읽어준다', () => {
     setup(changingTable, undefined);
 

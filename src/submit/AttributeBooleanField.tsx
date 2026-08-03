@@ -1,4 +1,5 @@
 import type { AttributeDefinition } from '../shared/taxonomy';
+import { useRadioKeys } from './useRadioKeys';
 import './AttributeBooleanField.css';
 
 /**
@@ -41,26 +42,39 @@ export function AttributeBooleanField({
     { key: 'false', label: display?.false.text ?? FALLBACK.false, value: false },
     { key: 'unknown', label: UNKNOWN_LABEL, value: undefined },
   ];
+  const { ref, onKeyDown } = useRadioKeys((index) => onChange(choices[index].value));
 
   return (
     <div className="bool-field">
       <span className="bool-field__label" id={`${definition.key}-label`}>
         {definition.label}
       </span>
-      <div className="bool-field__choices" role="radiogroup" aria-labelledby={`${definition.key}-label`}>
-        {choices.map((choice) => (
-          <button
-            key={choice.key}
-            type="button"
-            role="radio"
-            aria-checked={value === choice.value}
-            className="bool-field__choice"
-            data-choice={choice.key}
-            onClick={() => onChange(choice.value)}
-          >
-            {choice.label}
-          </button>
-        ))}
+      <div
+        ref={ref}
+        className="bool-field__choices"
+        role="radiogroup"
+        aria-labelledby={`${definition.key}-label`}
+        onKeyDown={onKeyDown}
+      >
+        {choices.map((choice) => {
+          const checked = value === choice.value;
+
+          return (
+            <button
+              key={choice.key}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              // 고른 답만 Tab을 받습니다. 셋이 각자 Tab을 먹으면 폼이 길어집니다.
+              tabIndex={checked ? 0 : -1}
+              className="bool-field__choice"
+              data-choice={choice.key}
+              onClick={() => onChange(choice.value)}
+            >
+              {choice.label}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
