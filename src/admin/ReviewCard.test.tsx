@@ -86,20 +86,36 @@ describe('ReviewCard', () => {
     expect(filled[0]).toHaveTextContent(/하이체어/);
   });
 
-  it('구글 지도 링크에 이름과 주소를 함께 넘긴다', () => {
+  it('가게를 찾는 링크는 이름과 주소로 연다', () => {
     setup();
 
-    // 어떤 자동 검사도 "여기가 진짜 그 가게인가"를 대신하지 못합니다.
-    const link = screen.getByRole('link', { name: '구글 지도에서 열기' });
+    const link = screen.getByRole('link', { name: /이 가게 찾기/ });
     expect(link).toHaveAttribute('href', expect.stringContaining('Dishoom'));
     expect(link).toHaveAttribute('href', expect.stringContaining('WC2H'));
   });
 
-  it('핀 자리 주소를 아직 모르면 그 줄을 그리지 않는다', () => {
+  it('핀을 확인하는 링크는 좌표로 연다', () => {
     setup();
 
-    expect(screen.getByText('적은 주소')).toBeInTheDocument();
+    // 이름 검색은 "핀이 거기 맞나"를 영영 답하지 못합니다. 게다가 폼이
+    // 우편번호만 적어도 된다고 안내해서, 이름과 우편번호가 어긋난 바로 그
+    // 상황에서 이름 검색은 엉뚱한 곳을 엽니다.
+    const link = screen.getByRole('link', { name: /핀 자리 열기/ });
+    expect(link).toHaveAttribute('href', expect.stringContaining('51.5128,-0.1274'));
+  });
+
+  it('새 창에서 열린다고 미리 알려준다', () => {
+    setup();
+
+    expect(screen.getByRole('link', { name: '이 가게 찾기 (새 창에서 열림)' })).toBeInTheDocument();
+  });
+
+  it('핀 자리를 아직 모르면 대조하지 못했다고 말한다', () => {
+    setup();
+
+    // 침묵하면 관리자가 "기계가 확인해서 통과시켰다"로 읽습니다.
     expect(screen.queryByText('핀 자리')).not.toBeInTheDocument();
+    expect(screen.getByText(/아직 대조하지 못했어요/)).toBeInTheDocument();
   });
 
   it('적은 주소와 핀 자리를 나란히 보여준다', () => {
@@ -117,17 +133,38 @@ describe('ReviewCard', () => {
     expect(screen.getByText(/우편번호 앞자리가 서로 달라요/)).toBeInTheDocument();
   });
 
+  it('어느 줄이 문제인지 색 말고 글자로도 말한다', () => {
+    setup({ geocodedAddress: '25 Downham Road, London N1 5AA, UK' });
+
+    // 칠한 색과 상자 바탕의 휘도 차가 1.02:1이라 햇빛 아래에서도,
+    // 흑백에서도, 화면 낭독에서도 사라집니다.
+    expect(screen.getByText('확인 필요')).toBeInTheDocument();
+  });
+
+  it('문제가 있는 줄과 그 설명을 이어준다', () => {
+    setup({ geocodedAddress: '25 Downham Road, London N1 5AA, UK' });
+
+    // 낭독에서 "핀 자리: 25 Downham Road… 우편번호 앞자리가…"로 이어져야
+    // 그 문단이 어느 줄을 가리키는지 알 수 있습니다.
+    const value = screen.getByText(/25 Downham Road/);
+    expect(value).toHaveAccessibleDescription(/우편번호 앞자리가 서로 달라요/);
+  });
+
   it('우편번호가 같으면 아무 말도 하지 않는다', () => {
     setup({ geocodedAddress: '12 Upper St Martins Ln, London WC2H 9FB, UK' });
 
-    expect(screen.queryByText(/우편번호 앞자리가 서로 달라요/)).not.toBeInTheDocument();
+    // 대조가 통과했을 때만 침묵합니다.
+    expect(screen.getByText('핀 자리')).toBeInTheDocument();
+    expect(screen.queryByText(/확인해주세요/)).not.toBeInTheDocument();
+    expect(screen.queryByText('확인 필요')).not.toBeInTheDocument();
   });
 
-  it('우편번호를 못 읽으면 경고하지 않는다', () => {
+  it('우편번호를 못 읽으면 통과가 아니라 대조 실패라고 말한다', () => {
     setup({ geocodedAddress: 'Somewhere in London' });
 
-    // 근거 없는 경고를 한 번 띄우면 다음부터는 진짜 경고도 안 읽힙니다.
-    expect(screen.queryByText(/우편번호 앞자리가 서로 달라요/)).not.toBeInTheDocument();
+    // 근거 없는 경고를 띄우지는 않되, 검사했다고 착각하게 두지도 않습니다.
+    expect(screen.getByText(/읽지 못해 대조하지 못했어요/)).toBeInTheDocument();
+    expect(screen.queryByText('확인 필요')).not.toBeInTheDocument();
   });
 
   it('승인은 한 번에 눌린다', async () => {

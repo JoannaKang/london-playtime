@@ -57,19 +57,48 @@
   background: var(--surface-sunken);
 }
 
+/*
+ * 상자 폭을 꽉 채웁니다.
+ *
+ * 예전에는 8px만 당겨서 상자 안쪽 4px에 멈췄는데, 줄과 상자가 둘 다
+ * --radius-md라 4px 간격을 두고 같은 반경 두 개가 겹쳐 모서리가 어긋났습니다.
+ * 풀블리드로 두면 상자의 세로 패딩이 위아래 라운드와의 간격을 만들어 줍니다.
+ */
 .review-card__address-row {
   display: grid;
   grid-template-columns: 4.5rem 1fr;
   gap: var(--space-2);
   align-items: baseline;
-  padding: var(--space-1) var(--space-2);
-  margin: 0 calc(var(--space-2) * -1);
-  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+  margin: 0 calc(var(--space-3) * -1);
 }
 
-/* 어긋난 줄만 칠합니다. 둘 다 칠하면 어느 쪽이 문제인지 안 보입니다. */
+/*
+ * 어긋난 줄만 칠합니다. 둘 다 칠하면 어느 쪽이 문제인지 안 보입니다.
+ *
+ * 카테고리 색을 쓰지 않습니다. --category-*-tint는 이 제품에서 이미 "어느
+ * 카테고리인가"를 뜻하는 토큰이라, 카페 제출에 경고가 뜨면 그 띠가 카드의
+ * 카테고리 색과 같아져서 배경 장식으로 흡수됩니다. 경고가 가장 조용해지는
+ * 순간이 하필 카페일 때가 됩니다.
+ *
+ * 그리고 이 칠은 신호가 아니라 거듭 말하기입니다. 중립 표면끼리는 3:1을
+ * 만들 수 없어서(이 쌍은 1.22:1), 진짜 신호는 아래 배지의 글자가 집니다.
+ */
 .review-card__address-row[data-mismatch='true'] {
-  background: var(--category-cafe-tint);
+  background: var(--surface-trough);
+}
+
+/* 색이 사라져도 남는 신호. 흑백에서도, 화면 낭독에서도 읽힙니다. */
+.review-card__badge {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semi);
+  color: var(--text-primary);
+  white-space: nowrap;
 }
 
 .review-card__address-label {
@@ -86,12 +115,19 @@
   overflow-wrap: anywhere;
 }
 
+/*
+ * 붉은색이 아닙니다. 오류가 아니라 눈여겨보라는 신호입니다.
+ *
+ * 카테고리 색도 아닙니다. 어느 색을 골라도 네 카테고리 중 하나와 이웃하는
+ * 팔레트라, "경고 전용 색"을 만들려는 시도 자체가 막다른 길입니다.
+ * 강조는 색이 아니라 굵기로 냅니다. 어느 줄이 문제인지는 배지가 말합니다.
+ */
 .review-card__warning {
   margin: 0;
   font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
   line-height: 1.5;
-  /* 붉은색이 아닙니다. 오류가 아니라 눈여겨보라는 신호입니다. */
-  color: var(--category-cafe-ink);
+  color: var(--text-primary);
   word-break: keep-all;
 }
 
@@ -147,18 +183,35 @@
   color: var(--category-restaurant-ink);
 }
 
+/*
+ * 읽는 것과 하는 것 사이를 벌립니다. 본문의 다른 간격보다 넓어야 합니다.
+ */
+.review-card__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+}
+
+/*
+ * 링크는 링크처럼 그립니다.
+ *
+ * 알약으로 채우면 하단 판정 버튼과 레시피가 거의 같아져서, 화면에 판정처럼
+ * 보이는 것이 넷이 됩니다. 실제로 눈이 이름 → 주소 → 알약 순으로 돌다가
+ * 회색 알약 버튼에서 멈추고, 정작 이 카드의 존재 이유인 추천 이유가 그
+ * 사이에서 가장 평평해집니다.
+ *
+ * 밑줄은 색에만 의존하지 않는 링크 구분이기도 합니다.
+ */
 .review-card__external {
-  align-self: flex-start;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-pill);
-  background: var(--surface-trough);
   color: var(--text-primary);
   font-size: var(--text-base);
   font-weight: var(--weight-semi);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /*

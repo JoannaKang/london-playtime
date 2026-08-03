@@ -115,9 +115,12 @@ export function ReviewCard({
     // 관리자에게 "엘리베이터 모름"은 판단 재료가 아니라 소음입니다.
     .filter((display) => display.state === 'known');
 
+  const check = checkPostcode(place.address, geocodedAddress);
+  const note = CHECK_NOTE[check];
+
   // 이름과 주소를 함께 넘겨야 같은 이름의 다른 지점으로 가지 않습니다.
-  const query = encodeURIComponent(`${place.name} ${place.address}`);
-  const mismatch = postcodeMismatch(place.address, geocodedAddress);
+  const nameQuery = encodeURIComponent(`${place.name} ${place.address}`);
+  const pinQuery = `${place.location.lat},${place.location.lng}`;
 
   return (
     <article className="review-card" aria-label={place.name}>
@@ -139,16 +142,34 @@ export function ReviewCard({
             <dd className="review-card__address-value">{place.address}</dd>
           </div>
           {geocodedAddress && (
-            <div className="review-card__address-row" data-mismatch={mismatch ? 'true' : undefined}>
+            <div
+              className="review-card__address-row"
+              data-mismatch={check === 'mismatch' ? 'true' : undefined}
+            >
               <dt className="review-card__address-label">핀 자리</dt>
-              <dd className="review-card__address-value">{geocodedAddress}</dd>
+              <dd
+                className="review-card__address-value"
+                aria-describedby={note ? NOTE_ID : undefined}
+              >
+                {geocodedAddress}
+                {/*
+                  색만으로는 이 줄이 문제라는 걸 말할 수 없습니다. 칠한 색과
+                  상자 바탕의 휘도 차가 1.02:1이라 햇빛 아래에서도, 흑백에서도,
+                  화면 낭독에서도 사라집니다. 글자가 대신 말합니다.
+                */}
+                {check === 'mismatch' && <span className="review-card__badge">확인 필요</span>}
+              </dd>
             </div>
           )}
         </dl>
 
-        {mismatch && (
-          <p className="review-card__warning">
-            우편번호 앞자리가 서로 달라요. 핀이 맞는 자리인지 확인해주세요.
+        {/*
+          대조하지 못한 것과 대조해서 통과한 것이 화면에서 같아 보이면
+          안 됩니다. 관리자는 침묵을 "기계가 확인했다"로 읽습니다.
+        */}
+        {note && (
+          <p className="review-card__warning" id={NOTE_ID}>
+            {note}
           </p>
         )}
 
@@ -169,18 +190,37 @@ export function ReviewCard({
         )}
 
         {/*
-          어떤 자동 검사도 "여기가 진짜 그 가게인가"를 대신하지 못합니다.
-          애매하면 관리자는 실제 지도를 봅니다. 영업 여부와 정문 위치까지
-          이 링크 하나로 확인합니다.
+          두 개인 이유가 있습니다. 이 카드는 서로 다른 두 질문에 답해야 합니다.
+
+          "이 가게가 실제로 있나" — 이름으로 찾습니다. 영업 여부와 리뷰까지
+          한 번에 봅니다.
+
+          "제출자가 찍은 핀이 거기 맞나" — 좌표로 엽니다. 이름 검색은 이걸
+          영영 답하지 못합니다. 게다가 제출 폼이 우편번호만 적어도 된다고
+          안내하기 때문에, 이름과 우편번호가 다른 동네를 가리키는 바로 그
+          상황에서 이름 검색은 엉뚱한 곳을 엽니다. 경고가 뜬 카드에서 확인
+          도구가 가장 못 쓰게 되는 셈이었습니다.
         */}
-        <a
-          className="review-card__external"
-          href={`https://www.google.com/maps/search/?api=1&query=${query}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          구글 지도에서 열기
-        </a>
+        <div className="review-card__links">
+          <a
+            className="review-card__external"
+            href={`https://www.google.com/maps/search/?api=1&query=${nameQuery}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            이 가게 찾기
+            <span className="visually-hidden">(새 창에서 열림)</span>
+          </a>
+          <a
+            className="review-card__external"
+            href={`https://www.google.com/maps/search/?api=1&query=${pinQuery}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            핀 자리 열기
+            <span className="visually-hidden">(새 창에서 열림)</span>
+          </a>
+        </div>
       </div>
 
       {/*
@@ -283,23 +323,35 @@ export function ReviewCard({
 const POSTCODE = /\b([A-Z]{1,2}\d[A-Z\d]?)\s+\d[A-Z]{2}\b/i;
 
 /**
- * 적은 주소와 핀 자리의 우편번호 앞 구역이 서로 다른지.
+ * 적은 주소와 핀 자리의 우편번호 앞 구역을 대조한 결과.
  *
- * 자동으로 거르지 않고 눈에 띄게만 둡니다. 큰 건물은 입구마다 우편번호가
- * 다르기도 해서, 다르다는 사실이 곧 틀렸다는 뜻은 아닙니다. 판단은 사람이
- * 합니다.
+ * 네 갈래를 구분하는 것이 핵심입니다. 예전에는 "다르다"와 "다르지 않다" 둘로만
+ * 나눴는데, 그러면 대조에 실패한 경우가 통과한 경우와 화면에서 똑같아집니다.
+ * 관리자는 그 침묵을 "기계가 확인해서 통과시켰다"로 읽습니다.
+ *
+ * 자동으로 거르지는 않습니다. 큰 건물은 입구마다 우편번호가 다르기도 해서,
+ * 다르다는 사실이 곧 틀렸다는 뜻은 아닙니다. 판단은 사람이 합니다.
  */
-function postcodeMismatch(written: string, geocoded: string | undefined): boolean {
-  if (!geocoded) return false;
+type PostcodeCheck = 'match' | 'mismatch' | 'unreadable' | 'missing';
+
+function checkPostcode(written: string, geocoded: string | undefined): PostcodeCheck {
+  if (!geocoded) return 'missing';
 
   const a = outwardCode(written);
   const b = outwardCode(geocoded);
-  // 둘 중 하나라도 못 읽으면 아무 말도 하지 않습니다. 근거 없는 경고를
-  // 한 번 띄우면 다음부터는 진짜 경고도 안 읽힙니다.
-  if (!a || !b) return false;
+  if (!a || !b) return 'unreadable';
 
-  return a !== b;
+  return a === b ? 'match' : 'mismatch';
 }
+
+/** 대조가 통과했을 때만 아무 말도 하지 않습니다. */
+const CHECK_NOTE: Partial<Record<PostcodeCheck, string>> = {
+  missing: '핀 자리를 아직 대조하지 못했어요. 지도에서 직접 확인해주세요.',
+  unreadable: '우편번호를 읽지 못해 대조하지 못했어요. 지도에서 직접 확인해주세요.',
+  mismatch: '우편번호 앞자리가 서로 달라요. 핀이 맞는 자리인지 확인해주세요.',
+};
+
+const NOTE_ID = 'review-card-postcode-note';
 
 function outwardCode(address: string): string | null {
   const match = POSTCODE.exec(address);
