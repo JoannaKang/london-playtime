@@ -1,0 +1,128 @@
+.location-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.location-step__title {
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
+  word-break: keep-all;
+}
+
+/*
+ * 지도가 화면을 크게 씁니다. 폼 안의 작은 지도로는 런던 골목의 가게 입구를
+ * 찍을 수 없습니다. 이 단계를 따로 뗀 이유가 바로 이것입니다.
+ */
+.location-step__map {
+  position: relative;
+  height: 46vh;
+  min-height: 240px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface-inset);
+}
+
+.location-step__fallback {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  margin: 0;
+  padding: var(--space-5);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--text-secondary);
+  text-align: center;
+  word-break: keep-all;
+}
+
+.location-step__guide {
+  margin: 0;
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+/*
+ * 현재 위치는 이 단계의 주 경로지만 유일한 경로는 아닙니다. 제출 버튼처럼
+ * 강하게 칠하면 지도를 움직이는 길이 안 보이고, 권한을 거부한 사람은
+ * 막혔다고 느낍니다. 테두리만 두른 보조 버튼으로 둡니다.
+ */
+.location-step__locate {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-trough);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+  letter-spacing: var(--tracking-tight);
+  cursor: pointer;
+}
+
+.location-step__locate:disabled {
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.location-step__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.location-step__label {
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  word-break: keep-all;
+}
+
+.location-step__hint {
+  margin: calc(var(--space-2) * -1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+.location-step__input {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-body);
+  letter-spacing: var(--tracking-tight);
+}
+
+.location-step__input::placeholder {
+  color: var(--text-secondary);
+}
+
+.location-step__input:focus {
+  outline: none;
+  background: var(--surface);
+  box-shadow: var(--focus-ring);
+}
+
+.location-step__input[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+
+.location-step__error {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--brand);
+  word-break: keep-all;
+}
