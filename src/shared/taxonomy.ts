@@ -84,6 +84,17 @@ export interface NumberFormat {
    * "2시간"은 정확해 보이고 "2시간쯤"은 정직합니다.
    */
   approximate?: boolean;
+  /**
+   * 받아들일 값의 범위. 둘 다 그 값을 포함합니다.
+   *
+   * 여기 두는 이유는 속성마다 말이 되는 범위가 다르기 때문입니다. 머무는 시간의
+   * 600분과 층수의 600은 전혀 다른 이야기입니다. 화면 코드에 숫자를 박으면
+   * 속성 하나 늘 때마다 배포해야 하고, 결국 아무 검사도 없는 쪽으로 흘러갑니다.
+   *
+   * 없으면 유한한 숫자면 다 받습니다.
+   */
+  min?: number;
+  max?: number;
 }
 
 export interface AttributeDefinition {
@@ -321,7 +332,15 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     showInFilter: false,
     groupSlug: 'plan',
     importance: 'secondary',
-    numberFormat: { storedUnit: 'minute', style: 'duration', approximate: true },
+    // 5분은 들렀다 나온 것이고 600분(10시간)이면 하루를 다 쓴 것입니다.
+    // 그 밖은 분과 시간을 헷갈려 적은 값일 가능성이 높습니다.
+    numberFormat: {
+      storedUnit: 'minute',
+      style: 'duration',
+      approximate: true,
+      min: 5,
+      max: 600,
+    },
   },
   {
     key: 'freeAdmission',

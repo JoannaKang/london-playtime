@@ -19,6 +19,25 @@ const definitions: AttributeDefinition[] = [
   },
   { key: 'ageRange', label: '적합 연령', type: 'text', categorySlugs: [], order: 4, isActive: true, showInFilter: false },
   { key: 'retired', label: '폐기된 속성', type: 'boolean', categorySlugs: [], order: 5, isActive: false, showInFilter: false },
+  {
+    key: 'stayMinutes',
+    label: '머무는 시간',
+    type: 'number',
+    categorySlugs: [],
+    order: 6,
+    isActive: true,
+    showInFilter: false,
+    numberFormat: { storedUnit: 'minute', min: 5, max: 600 },
+  },
+  {
+    key: 'floors',
+    label: '층수',
+    type: 'number',
+    categorySlugs: [],
+    order: 7,
+    isActive: true,
+    showInFilter: false,
+  },
 ];
 
 const validate = (input: Record<string, unknown>, categorySlug = 'restaurant') =>
@@ -84,5 +103,24 @@ describe('validateAttributes', () => {
 
     expect(result.values).toEqual({});
     expect(result.errors).toHaveLength(1);
+  });
+
+  it('정의가 정한 범위 밖의 숫자를 거부한다', () => {
+    // 분과 시간을 헷갈려 2를 적거나, 600분을 60000으로 적는 실수를 잡습니다.
+    expect(validate({ stayMinutes: 4 }).errors).toHaveLength(1);
+    expect(validate({ stayMinutes: 601 }).errors).toHaveLength(1);
+    expect(validate({ stayMinutes: -30 }).errors).toHaveLength(1);
+  });
+
+  it('범위의 양 끝값은 받는다', () => {
+    expect(validate({ stayMinutes: 5 }).values).toEqual({ stayMinutes: 5 });
+    expect(validate({ stayMinutes: 600 }).values).toEqual({ stayMinutes: 600 });
+  });
+
+  it('범위를 정하지 않은 숫자는 유한하기만 하면 받는다', () => {
+    // 속성마다 말이 되는 범위가 다릅니다. 정의가 말하지 않으면 검사도 없습니다.
+    expect(validate({ floors: 99999 }).values).toEqual({ floors: 99999 });
+    expect(validate({ floors: Number.NaN }).errors).toHaveLength(1);
+    expect(validate({ floors: Number.POSITIVE_INFINITY }).errors).toHaveLength(1);
   });
 });

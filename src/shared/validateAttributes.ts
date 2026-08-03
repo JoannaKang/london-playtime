@@ -58,8 +58,15 @@ function parseValue(raw: unknown, definition: AttributeDefinition): AttributeVal
     case 'boolean':
       return typeof raw === 'boolean' ? raw : undefined;
 
-    case 'number':
-      return typeof raw === 'number' && Number.isFinite(raw) ? raw : undefined;
+    case 'number': {
+      if (typeof raw !== 'number' || !Number.isFinite(raw)) return undefined;
+      // 범위는 속성마다 다르므로 정의가 정합니다. 머무는 시간의 600분과
+      // 층수의 600은 전혀 다른 이야기입니다.
+      const { min, max } = definition.numberFormat ?? {};
+      if (min !== undefined && raw < min) return undefined;
+      if (max !== undefined && raw > max) return undefined;
+      return raw;
+    }
 
     case 'text':
       if (typeof raw !== 'string') return undefined;
