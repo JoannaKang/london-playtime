@@ -20,9 +20,70 @@ export interface Category {
 
 export type AttributeType = 'boolean' | 'text' | 'number' | 'select' | 'multiselect';
 
+/**
+ * 이 값이 방문 결정에 어떻게 작용하는지.
+ *
+ * 색을 지정하는 값이 아니라 무게를 지정하는 값입니다. 어떻게 그릴지는
+ * 화면이 정하되, "계단만 있음"이 나쁜 소식이라는 사실은 정의가 압니다.
+ */
+export type AttributeTone = 'positive' | 'caution' | 'negative' | 'neutral';
+
+/**
+ * 속성 묶음. Category와 같은 급의 정의 문서입니다.
+ *
+ * 묶음을 코드 상수로 두면 "어느 속성이 어느 묶음인지"를 바꿀 때마다 배포해야
+ * 합니다. 정의를 데이터로 두면 운영 중에 묶음과 순서를 바꿀 수 있습니다.
+ */
+export interface AttributeGroup {
+  slug: string;
+  /** 화면에 나갈 제목. 명사보다 동사가 낫습니다. "접근성"보다 "들어가기". */
+  label: string;
+  /** 이 묶음이 답하는 질문. 화면 낭독과 운영 문서에 씁니다. */
+  question?: string;
+  iconKey?: string;
+  order: number;
+  isActive: boolean;
+}
+
 export interface AttributeOption {
   value: string;
+  /**
+   * 그 자체로 뜻이 통하는 문장. 요약 줄과 필터 칩에 씁니다.
+   *
+   * CSV 가져오기가 이 문구로 값을 찾으므로, 바꾸면 이미 채워둔 시트가
+   * 통째로 오류가 됩니다. 짧은 표현이 필요하면 shortLabel을 쓰세요.
+   */
   label: string;
+  /** 라벨이 이미 옆에 있을 때 쓸 짧은 말. 없으면 label을 씁니다. */
+  shortLabel?: string;
+  tone?: AttributeTone;
+}
+
+export interface BooleanDisplayValue {
+  text: string;
+  tone?: AttributeTone;
+}
+
+/** 예/아니오를 사람 말로 바꾸는 규칙. "무료 입장 / 없음"은 말이 아닙니다. */
+export interface BooleanDisplay {
+  true: BooleanDisplayValue;
+  false: BooleanDisplayValue;
+}
+
+/** 숫자를 사람 말로 바꾸는 규칙. */
+export interface NumberFormat {
+  /** 저장된 값의 단위. 'minute', 'gbp' 등 문자열로 열어둡니다. */
+  storedUnit: string;
+  /** 화면이 아는 표현 방식. 모르는 값이 오면 suffix 방식으로 내려앉습니다. */
+  style?: 'duration' | 'currency' | 'count';
+  /** style이 없거나 화면이 모를 때 값 뒤에 붙일 말. 예: '명', '층' */
+  suffix?: string;
+  /**
+   * 어림값으로 읽히게 "쯤"을 붙일지.
+   * 크라우드소싱 데이터의 120분은 측정값이 아니라 짐작입니다.
+   * "2시간"은 정확해 보이고 "2시간쯤"은 정직합니다.
+   */
+  approximate?: boolean;
 }
 
 export interface AttributeDefinition {
@@ -37,7 +98,57 @@ export interface AttributeDefinition {
   isActive: boolean;
   /** 필터로 노출할지 여부. 상세 화면에서만 보여줄 속성은 false. */
   showInFilter: boolean;
+
+  /** 어느 묶음에 속하는지. AttributeGroup.slug를 가리킵니다. */
+  groupSlug?: string;
+  /**
+   * 상세 시트 맨 위 요약 줄에 올릴 후보인지.
+   * 필터 바 노출 여부인 showInFilter와는 별개입니다. 값이 서로 달라도 됩니다.
+   */
+  importance?: 'primary' | 'secondary';
+  booleanDisplay?: BooleanDisplay;
+  numberFormat?: NumberFormat;
+  /**
+   * 아직 아무도 확인하지 않았을 때도 회색 줄로 노출할지.
+   * 모른다는 사실 자체가 위험 신호인 속성에만 켭니다.
+   */
+  showWhenUnknown?: boolean;
+  /** 상세 격자에서 한 칸을 쓸지 한 줄을 다 쓸지. 없으면 타입에서 유도합니다. */
+  displaySpan?: 'half' | 'full';
 }
+
+/**
+ * 부모가 시트를 열었을 때 머릿속에서 실제로 도는 순서입니다.
+ *
+ * 못 들어가면 나머지가 전부 무의미하므로 "들어가기"가 먼저입니다.
+ * "가기 전에"는 이미 가기로 마음먹은 다음의 정보라 마지막입니다.
+ */
+export const INITIAL_ATTRIBUTE_GROUPS: AttributeGroup[] = [
+  {
+    slug: 'access',
+    label: '들어가기',
+    question: '유모차를 끌고 들어갈 수 있나요?',
+    iconKey: 'door',
+    order: 1,
+    isActive: true,
+  },
+  {
+    slug: 'care',
+    label: '아이 돌보기',
+    question: '안에서 기저귀 갈고 먹일 수 있나요?',
+    iconKey: 'baby',
+    order: 2,
+    isActive: true,
+  },
+  {
+    slug: 'plan',
+    label: '가기 전에',
+    question: '준비할 게 있나요, 얼마나 걸리나요?',
+    iconKey: 'clock',
+    order: 3,
+    isActive: true,
+  },
+];
 
 export const INITIAL_CATEGORIES: Category[] = [
   { slug: 'restaurant', label: '레스토랑', iconKey: 'utensils', colorToken: 'category-restaurant', order: 1, isActive: true },
