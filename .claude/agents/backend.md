@@ -37,7 +37,7 @@ tools: Read, Write, Edit, Glob, Grep, Bash
 - 공개 조회 API는 `status: 'approved'`만 반환합니다
 - 관리자 전용 엔드포인트는 환경변수 기반 비밀키로 보호합니다
 
-**비밀 정보**: `SUPABASE_SERVICE_ROLE_KEY`는 모든 접근 규칙을 무시하는 마스터 키입니다. 절대 코드나 로그에 넣지 말고 `VITE_` 접두사도 붙이지 마세요. `process.env`로만 읽고, 없으면 명확한 에러로 실패시키세요.
+**비밀 정보**: `SUPABASE_SECRET_KEY`는 모든 접근 규칙을 무시하는 마스터 키입니다. 절대 코드나 로그에 넣지 말고 `VITE_` 접두사도 붙이지 마세요. `process.env`로만 읽고, 없으면 명확한 에러로 실패시키세요.
 
 **타입 공유**: 프론트와 주고받는 데이터 타입은 `src/shared/`에 두고 양쪽에서 import 합니다. 같은 모양을 두 곳에 각각 정의하지 마세요.
 
