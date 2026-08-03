@@ -1,0 +1,64 @@
+.bool-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.bool-field__label {
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  /* 한국어는 단어 중간에서 끊기면 읽는 속도가 눈에 띄게 떨어집니다. */
+  word-break: keep-all;
+}
+
+.bool-field__choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+}
+
+.bool-field__choice {
+  /*
+   * 48px입니다. 44px 기준을 넘겨 잡은 이유는 이 칸을 유모차를 한 손으로 잡고
+   * 서서 누르기 때문입니다. 셋이 나란히 붙어 있어 잘못 누르면 뜻이 뒤집힙니다.
+   */
+  min-height: 48px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: calc(var(--radius-md) - var(--space-1));
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-tight);
+  word-break: keep-all;
+  cursor: pointer;
+}
+
+/*
+ * 고른 답만 흰 칸으로 떠오릅니다. 색으로 구분하지 않는 이유는, 폼에서
+ * "없음"이 빨갛게 보이면 고르면 안 되는 답으로 읽혀 데이터가 왜곡되기
+ * 때문입니다. 확인해서 없다고 적는 것은 좋은 제출이지 나쁜 제출이 아닙니다.
+ * tone으로 색을 칠하는 것은 조회 화면의 일입니다.
+ */
+.bool-field__choice[aria-checked='true'] {
+  background: var(--surface);
+  color: var(--text-primary);
+  font-weight: var(--weight-semi);
+  box-shadow: var(--shadow-chip);
+}
+
+/*
+ * "모름"이 눌려 있을 때는 덜 떠오르게 둡니다. 눌린 것은 보여야 하지만,
+ * 답한 것과 같은 무게로 보이면 다 채운 것처럼 착각하게 됩니다.
+ */
+.bool-field__choice[data-choice='unknown'][aria-checked='true'] {
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  box-shadow: none;
+}
