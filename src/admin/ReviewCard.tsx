@@ -149,7 +149,7 @@ export function ReviewCard({
               <button
                 key={code}
                 type="button"
-                className="review-card__reason"
+                className="review-card__action review-card__reason"
                 onClick={() => onReject(code)}
               >
                 {label}
@@ -157,7 +157,7 @@ export function ReviewCard({
             ))}
             <button
               type="button"
-              className="review-card__cancel"
+              className="review-card__action review-card__cancel"
               onClick={() => setRejecting(false)}
             >
               취소
@@ -173,7 +173,11 @@ export function ReviewCard({
               대신 파괴적인 쪽에만 마찰이 생깁니다. 승인은 한 번, 거절은
               사유를 고르는 두 번입니다.
             */}
-            <button type="button" className="review-card__reject" onClick={() => setRejecting(true)}>
+            <button
+              type="button"
+              className="review-card__action review-card__reject"
+              onClick={() => setRejecting(true)}
+            >
               거절
             </button>
             {/*
@@ -181,10 +185,18 @@ export function ReviewCard({
               검색해봐야겠다" 같은. 승인과 거절만 있으면 그때 잘못된 판단을
               강요당합니다.
             */}
-            <button type="button" className="review-card__skip" onClick={onSkip}>
+            <button
+              type="button"
+              className="review-card__action review-card__skip"
+              onClick={onSkip}
+            >
               나중에
             </button>
-            <button type="button" className="review-card__approve" onClick={onApprove}>
+            <button
+              type="button"
+              className="review-card__action review-card__approve"
+              onClick={onApprove}
+            >
               승인
             </button>
           </div>

@@ -171,8 +171,17 @@
   flex-wrap: wrap;
 }
 
-.review-card__decisions button,
-.review-card__reasons button {
+/*
+ * 버튼 공통.
+ *
+ * 원래 이 규칙을 `.review-card__decisions button`으로 썼습니다. 그러면
+ * 클래스+요소라 특정도가 (0,1,1)이 되어, 색을 바꾸는 `.review-card__approve`
+ * (0,1,0)를 이겨버립니다. 승인 버튼이 조용히 회색으로 그려졌고 테스트는
+ * 전부 통과했습니다 — 색은 테스트가 보지 않습니다.
+ *
+ * 공용 클래스로 두면 변형 규칙과 특정도가 같아져서 나중에 쓴 쪽이 이깁니다.
+ */
+.review-card__action {
   min-height: 48px;
   padding: 0 var(--space-4);
   border: 0;
@@ -215,8 +224,7 @@
   color: var(--text-secondary);
 }
 
-.review-card__decisions button:focus-visible,
-.review-card__reasons button:focus-visible,
+.review-card__action:focus-visible,
 .review-card__external:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
