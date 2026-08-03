@@ -25,6 +25,16 @@ export function installMapStub(): void {
     getDiv() {
       return this.div;
     }
+
+    // 위치를 고르는 핀이 이 둘을 씁니다. 없으면 그 화면이 통째로 예외로 죽어서
+    // 정작 보려던 핀 그림을 못 봅니다.
+    addListener() {
+      return { remove() {} };
+    }
+
+    getCenter() {
+      return { lat: () => 51.5074, lng: () => -0.1278 };
+    }
   }
 
   class StubMarker {

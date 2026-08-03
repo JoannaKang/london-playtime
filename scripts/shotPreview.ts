@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
+import { installMapStub } from './browserMapStub';
 
 /**
  * 아직 앱에 붙지 않은 조각을 폰 화면 크기로 그려서 그림으로 남깁니다.
@@ -60,6 +61,15 @@ async function capture() {
   await page.route('https://maps.googleapis.com/**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }),
   );
+  /*
+   * 요청을 빈 응답으로 막았으니 google.maps는 아무도 만들어주지 않습니다.
+   * 대역을 미리 심어야 지도를 쓰는 조각이 예외로 죽지 않고 그려집니다.
+   * TypeScript가 클래스 이름을 보존하려고 넣는 __name 헬퍼는 브라우저 쪽에
+   * 없어서, 아무것도 하지 않는 대역을 먼저 깔아둡니다.
+   */
+  await page.addInitScript({
+    content: `globalThis.__name = globalThis.__name || ((value) => value);\n(${installMapStub.toString()})();`,
+  });
 
   await page.goto(URL, { waitUntil: 'networkidle' });
   // 첫 칸이 그려질 때까지 기다립니다. 안 그러면 빈 화면을 찍습니다.
