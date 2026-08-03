@@ -1,0 +1,92 @@
+.basics-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-4);
+}
+
+.basics-step__title {
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
+  word-break: keep-all;
+}
+
+.basics-step__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.basics-step__label {
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  word-break: keep-all;
+}
+
+/*
+ * 안내를 칸 위에 둡니다. 아래 두면 다 적고 나서야 읽게 되는데, 그때는
+ * 이미 한글로 적었거나 한 단어만 적은 뒤입니다. 고치라는 말이 되어버립니다.
+ */
+.basics-step__hint {
+  margin: calc(var(--space-2) * -1) 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+.basics-step__input {
+  min-height: 44px;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-body);
+  letter-spacing: var(--tracking-tight);
+}
+
+.basics-step__input--long {
+  /* 세 줄이면 두세 문장이 들어갑니다. 한 줄짜리 칸은 한 줄만 적게 만듭니다. */
+  line-height: 1.5;
+  resize: none;
+}
+
+.basics-step__input::placeholder {
+  color: var(--text-secondary);
+}
+
+/* 적고 있는 칸이 흰색으로 떠오릅니다. 고른 답이 떠오르는 것과 같은 규칙입니다. */
+.basics-step__input:focus {
+  outline: none;
+  background: var(--surface);
+  box-shadow: var(--focus-ring);
+}
+
+.basics-step__input[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+
+.basics-step__count {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * 오류는 칸 바로 아래 붙습니다. 화면 맨 위에 모아두면 어느 칸을 고쳐야 하는지
+ * 다시 찾아야 하고, 폰에서는 그 둘이 한 화면에 같이 있지도 않습니다.
+ */
+.basics-step__error {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--brand);
+  word-break: keep-all;
+}

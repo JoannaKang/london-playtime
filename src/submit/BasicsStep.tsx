@@ -1,0 +1,114 @@
+import type { PlaceDraft } from '../shared/placeDraft';
+import type { Category } from '../shared/taxonomy';
+import type { DraftField } from '../shared/validateDraft';
+import { CategoryChoice } from './CategoryChoice';
+import './BasicsStep.css';
+
+/**
+ * 이게 뭐고 왜 좋았는지 묻는 단계.
+ *
+ * 셋을 한 화면에 둔 이유는 같은 질문의 세 조각이기 때문입니다. 셋 다 짧고,
+ * 셋 다 필수이고, 답하는 사람 머릿속에서 나뉘지 않습니다.
+ *
+ * 이름을 영문으로 받는 이유는 이 값이 구글 지도 딥링크의 열쇠이기 때문입니다.
+ * 시트의 "길찾기"와 "영업시간·리뷰 보기"가 이 이름으로 검색을 엽니다.
+ * 다만 한글로 적었다고 막지는 않습니다. 런던에도 한글 간판을 단 가게가 있고,
+ * 진짜 제출을 막는 쪽이 검색이 한 번 빗나가는 것보다 손해가 큽니다.
+ */
+
+/** 이 길이는 validateDraft와 맞춰 둡니다. 폼이 통과시킨 값을 서버가 거절하면 안 됩니다. */
+const MAX_NAME = 120;
+const MAX_SUMMARY = 300;
+/** 남은 여유가 이만큼 아래로 떨어지면 셈을 보여줍니다. */
+const COUNT_FROM = MAX_SUMMARY - 40;
+
+export type BasicsDraft = Pick<PlaceDraft, 'name' | 'categorySlug' | 'summary'>;
+
+export interface BasicsStepProps {
+  categories: Category[];
+  draft: BasicsDraft;
+  onChange: (patch: Partial<BasicsDraft>) => void;
+  /** 다음으로 넘어가려 할 때 채워집니다. 적는 도중에는 비어 있습니다. */
+  errors?: Partial<Record<DraftField, string>>;
+}
+
+export function BasicsStep({ categories, draft, onChange, errors = {} }: BasicsStepProps) {
+  const showCount = draft.summary.length >= COUNT_FROM;
+
+  return (
+    <section className="basics-step">
+      <h2 className="basics-step__title">어떤 곳이에요?</h2>
+
+      <div className="basics-step__field">
+        <label className="basics-step__label" htmlFor="place-name">
+          장소 이름
+        </label>
+        <p className="basics-step__hint" id="place-name-hint">
+          구글 지도에 나오는 영문 이름으로 적어주세요. 길찾기가 이 이름으로 열려요.
+        </p>
+        <input
+          id="place-name"
+          className="basics-step__input"
+          type="text"
+          value={draft.name}
+          maxLength={MAX_NAME}
+          placeholder="Dishoom Covent Garden"
+          onChange={(event) => onChange({ name: event.target.value })}
+          aria-describedby={describe('place-name-hint', errors.name && 'place-name-error')}
+          aria-invalid={errors.name ? true : undefined}
+        />
+        {errors.name && (
+          <p className="basics-step__error" id="place-name-error">
+            {errors.name}
+          </p>
+        )}
+      </div>
+
+      <CategoryChoice
+        categories={categories}
+        value={draft.categorySlug}
+        onChange={(categorySlug) => onChange({ categorySlug })}
+        error={errors.categorySlug}
+      />
+
+      <div className="basics-step__field">
+        <label className="basics-step__label" htmlFor="place-summary">
+          왜 좋았나요
+        </label>
+        <p className="basics-step__hint" id="place-summary-hint">
+          이게 이 지도의 전부예요. 다른 부모가 갈지 말지 정하는 근거가 돼요.
+        </p>
+        <textarea
+          id="place-summary"
+          className="basics-step__input basics-step__input--long"
+          value={draft.summary}
+          maxLength={MAX_SUMMARY}
+          rows={3}
+          placeholder="유모차를 끌고 들어가도 자리를 옮겨주고, 아이 의자가 넉넉해요."
+          onChange={(event) => onChange({ summary: event.target.value })}
+          aria-describedby={describe(
+            'place-summary-hint',
+            showCount && 'place-summary-count',
+            errors.summary && 'place-summary-error',
+          )}
+          aria-invalid={errors.summary ? true : undefined}
+        />
+        {showCount && (
+          <p className="basics-step__count" id="place-summary-count" aria-live="polite">
+            {draft.summary.length} / {MAX_SUMMARY}자
+          </p>
+        )}
+        {errors.summary && (
+          <p className="basics-step__error" id="place-summary-error">
+            {errors.summary}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** 안 그린 곳을 가리키면 스크린 리더가 빈 설명을 읽습니다. */
+function describe(...ids: (string | false | undefined)[]): string {
+  return ids.filter(Boolean).join(' ');
+}
