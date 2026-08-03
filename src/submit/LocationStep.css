@@ -47,13 +47,23 @@
   word-break: keep-all;
 }
 
+/* 두 가지 길을 나란히 둡니다. 좁으면 줄바꿈합니다. */
+.location-step__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 /*
- * 현재 위치는 이 단계의 주 경로지만 유일한 경로는 아닙니다. 제출 버튼처럼
- * 강하게 칠하면 지도를 움직이는 길이 안 보이고, 권한을 거부한 사람은
- * 막혔다고 느낍니다. 테두리만 두른 보조 버튼으로 둡니다.
+ * 이름으로 찾기와 현재 위치는 둘 다 보조 경로입니다. 제출 버튼처럼 강하게
+ * 칠하면 지도를 직접 움직이는 길이 안 보이고, 권한을 거부했거나 못 찾은
+ * 사람은 막혔다고 느낍니다.
+ *
+ * 둘의 생김새를 같게 둡니다. 어느 쪽이 빠른지는 지금 그 자리에 있는지에
+ * 달렸고, 그건 화면이 알 수 없습니다.
  */
+.location-step__find,
 .location-step__locate {
-  align-self: flex-start;
   min-height: 44px;
   padding: 0 var(--space-4);
   border: 0;
@@ -67,6 +77,7 @@
   cursor: pointer;
 }
 
+.location-step__find:disabled,
 .location-step__locate:disabled {
   color: var(--text-secondary);
   cursor: default;

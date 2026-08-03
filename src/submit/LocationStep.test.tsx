@@ -154,6 +154,57 @@ describe('LocationStep', () => {
     expect(onLocation).not.toHaveBeenCalled();
   });
 
+  it('이름을 적었으면 그 이름으로 찾을 수 있다', async () => {
+    const findPlace = vi.fn(async () => ({
+      ok: true as const,
+      place: { name: 'Young V&A', address: 'E2 9PA', location: YOUNG_VA },
+    }));
+    const { onLocation, onAddress } = setup({ placeName: 'Young V&A', findPlace });
+
+    await userEvent.click(screen.getByRole('button', { name: '이 이름으로 찾기' }));
+
+    // 지금 있는 곳과 등록하려는 곳이 멀면 지도를 밀어 찾기가 사실상 불가능합니다.
+    expect(findPlace).toHaveBeenCalledWith('Young V&A');
+    expect(onLocation).toHaveBeenCalledWith(YOUNG_VA);
+    expect(onAddress).toHaveBeenCalledWith('E2 9PA');
+  });
+
+  it('이름을 안 적었으면 찾기를 누를 수 없다', () => {
+    setup({ placeName: '  ', findPlace: vi.fn() });
+
+    // 부르면 그대로 요금이 나갑니다. 결과가 뻔한 요청은 보내지 않습니다.
+    expect(screen.getByRole('button', { name: '이 이름으로 찾기' })).toBeDisabled();
+  });
+
+  it('손으로 적어둔 주소를 덮지 않는다', async () => {
+    const findPlace = vi.fn(async () => ({
+      ok: true as const,
+      place: { name: 'Young V&A', address: '구글이 아는 주소', location: YOUNG_VA },
+    }));
+    const { onAddress } = setup({ placeName: 'Young V&A', address: 'E2 9PA', findPlace });
+
+    await userEvent.click(screen.getByRole('button', { name: '이 이름으로 찾기' }));
+
+    expect(onAddress).not.toHaveBeenCalled();
+  });
+
+  it('못 찾으면 직접 놓으라고 알려준다', async () => {
+    const findPlace = vi.fn(async () => ({ ok: false as const, message: '못 찾았어요.' }));
+    const { onLocation } = setup({ placeName: '없는 가게', findPlace });
+
+    await userEvent.click(screen.getByRole('button', { name: '이 이름으로 찾기' }));
+
+    // 편의 기능이지 필수 경로가 아닙니다. 여기서 막히면 안 됩니다.
+    expect(await screen.findByText('못 찾았어요.')).toBeInTheDocument();
+    expect(onLocation).not.toHaveBeenCalled();
+  });
+
+  it('찾는 함수가 없으면 버튼을 그리지 않는다', () => {
+    setup({ placeName: 'Young V&A' });
+
+    expect(screen.queryByRole('button', { name: '이 이름으로 찾기' })).not.toBeInTheDocument();
+  });
+
   it('근처에 이미 있는 장소를 알려준다', () => {
     setup({ location: YOUNG_VA, places: [nearbyPlace, farPlace] });
 

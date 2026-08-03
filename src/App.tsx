@@ -6,6 +6,7 @@ import { MapView } from './maps/MapView';
 import { PlaceMarkers } from './places/PlaceMarkers';
 import { PlaceSheet } from './places/PlaceSheet';
 import { usePlaces } from './places/usePlaces';
+import { createPlaceFinder, type PlaceFinder } from './submit/findPlaceByName';
 import { PinPicker } from './submit/PinPicker';
 import { SubmitButton } from './submit/SubmitButton';
 import { SubmitFlow } from './submit/SubmitFlow';
@@ -14,17 +15,22 @@ import { useTaxonomy } from './taxonomy/useTaxonomy';
 
 // 모듈 스코프에서 한 번만 만듭니다. 렌더마다 새로 만들면 지도를 다시 불러옵니다.
 const defaultLoader = createGoogleMapsLoader(import.meta.env.VITE_GOOGLE_MAPS_API_KEY);
+// 지도와 같은 키를 씁니다. 콘솔에서 이 키에 Places API를 함께 열어두었습니다.
+const defaultFinder = createPlaceFinder(import.meta.env.VITE_GOOGLE_MAPS_API_KEY);
 
 export interface AppProps {
   /** 테스트에서 SDK 로딩을 대신하기 위한 주입 지점입니다. */
   loadScript?: GoogleMapsLoader;
   /** 서버 함수가 붙기 전까지는 콘솔에 적기만 합니다. */
   submitPlace?: PlaceSubmitter;
+  /** 이름으로 장소를 찾는 함수. 테스트에서 갈아끼웁니다. */
+  findPlace?: PlaceFinder;
 }
 
 export default function App({
   loadScript = defaultLoader,
   submitPlace = logSubmission,
+  findPlace = defaultFinder,
 }: AppProps) {
   const { places } = usePlaces();
   const { categories, attributes, groups } = useTaxonomy();
@@ -68,6 +74,7 @@ export default function App({
           categories={categories}
           definitions={attributes}
           places={places}
+          findPlace={findPlace}
           /*
            * 위치를 고르는 지도는 따로 만듭니다. 지도 인스턴스가 하나 더
            * 생기므로 지도 로드도 한 번 더 세어집니다. 뒤에 있는 지도를 옮겨

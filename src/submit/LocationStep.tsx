@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useGeolocation } from '../maps/useGeolocation';
 import type { Coordinates, Place } from '../shared/place';
 import type { DraftField } from '../shared/validateDraft';
 import { nearbyPlaces } from './nearbyPlaces';
+import type { PlaceFinder } from './findPlaceByName';
 import './LocationStep.css';
 
 /**
@@ -34,6 +35,10 @@ export interface LocationStepProps {
   errors?: Partial<Record<DraftField, string>>;
   /** 이미 지도에 있는 승인된 장소. 중복 제출을 그 자리에서 막기 위해 봅니다. */
   places?: Place[];
+  /** 앞 단계에서 적은 이름. 이 이름으로 지도에서 찾아줍니다. */
+  placeName?: string;
+  /** 없으면 이름으로 찾기 버튼을 그리지 않습니다. */
+  findPlace?: PlaceFinder;
 }
 
 export function LocationStep({
@@ -44,14 +49,35 @@ export function LocationStep({
   children,
   errors = {},
   places = [],
+  placeName = '',
+  findPlace,
 }: LocationStepProps) {
   const { status, position, message, locate } = useGeolocation();
+  const [finding, setFinding] = useState(false);
+  const [findMessage, setFindMessage] = useState<string | null>(null);
   // 부모가 새 함수를 넘겨줄 때마다 위치를 다시 밀어넣지 않도록 붙잡아 둡니다.
   const report = useRef(onLocation);
   report.current = onLocation;
 
   // 지도를 미는 동안 좌표가 계속 바뀝니다. 그때마다 전체 목록을 훑지 않습니다.
   const nearby = useMemo(() => nearbyPlaces(places, location), [places, location]);
+
+  const search = async () => {
+    if (!findPlace || finding) return;
+
+    setFinding(true);
+    setFindMessage(null);
+    const result = await findPlace(placeName);
+    setFinding(false);
+
+    if (!result.ok) return setFindMessage(result.message);
+
+    // 찾아준 자리를 그대로 확정하지 않습니다. 구글이 아는 좌표가 가게 정문이
+    // 아닐 수 있어서, 지도를 옮겨두고 확인은 사람이 합니다.
+    onLocation(result.place.location);
+    // 주소는 비어 있을 때만 채웁니다. 손으로 적어둔 것을 덮으면 안 됩니다.
+    if (result.place.address && !address.trim()) onAddress(result.place.address);
+  };
 
   useEffect(() => {
     if (!position) return;
@@ -80,14 +106,34 @@ export function LocationStep({
           : '지도를 움직여 핀을 그 자리에 맞춰주세요. 지금 그곳에 계시면 아래 버튼이 빠릅니다.'}
       </p>
 
-      <button
-        type="button"
-        className="location-step__locate"
-        onClick={locate}
-        disabled={status === 'locating'}
-      >
-        {status === 'locating' ? '위치를 찾는 중…' : '현재 위치로 놓기'}
-      </button>
+      <div className="location-step__actions">
+        {findPlace && (
+          <button
+            type="button"
+            className="location-step__find"
+            onClick={search}
+            // 이름을 아직 안 적었으면 찾을 것이 없습니다. 부르면 그대로
+            // 요금이 나가므로 결과가 뻔한 요청은 보내지 않습니다.
+            disabled={finding || placeName.trim() === ''}
+          >
+            {finding ? '찾는 중…' : '이 이름으로 찾기'}
+          </button>
+        )}
+        <button
+          type="button"
+          className="location-step__locate"
+          onClick={locate}
+          disabled={status === 'locating'}
+        >
+          {status === 'locating' ? '위치를 찾는 중…' : '현재 위치로 놓기'}
+        </button>
+      </div>
+
+      {findMessage && (
+        <p className="location-step__error" role="status">
+          {findMessage}
+        </p>
+      )}
 
       {message && (
         <p className="location-step__error" role="status">

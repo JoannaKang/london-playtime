@@ -3,6 +3,7 @@ import type { Coordinates, Place } from '../shared/place';
 import type { PlaceDraft } from '../shared/placeDraft';
 import type { AttributeDefinition, Category } from '../shared/taxonomy';
 import { validateDraft, type DraftField, type ValidatedDraft } from '../shared/validateDraft';
+import type { PlaceFinder } from './findPlaceByName';
 import type { SubmitResult } from './submitPlace';
 import { AttributeStep } from './AttributeStep';
 import { BasicsStep } from './BasicsStep';
@@ -71,6 +72,8 @@ export interface SubmitFlowProps {
   definitions: AttributeDefinition[];
   /** 이미 지도에 있는 장소. 근처 중복을 알려주는 데 씁니다. */
   places?: Place[];
+  /** 없으면 이름으로 찾기 버튼을 그리지 않습니다. */
+  findPlace?: PlaceFinder;
   /**
    * 지도 자리. 위치 단계에서만 부릅니다.
    *
@@ -93,6 +96,7 @@ export function SubmitFlow({
   categories,
   definitions,
   places = [],
+  findPlace,
   renderMap,
   onSubmit,
   onCancel,
@@ -273,6 +277,8 @@ export function SubmitFlow({
               onAddress={(address) => patch({ address })}
               errors={errors}
               places={places}
+              placeName={draft.name}
+              findPlace={findPlace}
             >
               {renderMap?.({ center: draft.location, onChange: (location) => patch({ location }) })}
             </LocationStep>
