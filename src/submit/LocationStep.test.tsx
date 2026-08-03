@@ -1,9 +1,30 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { Coordinates } from '../shared/place';
+import { CURRENT_PLACE_SCHEMA_VERSION, type Coordinates, type Place } from '../shared/place';
 import { LocationStep } from './LocationStep';
 
 const YOUNG_VA: Coordinates = { lat: 51.5296, lng: -0.0553 };
+
+const place = (name: string, location: Coordinates): Place => ({
+  id: name,
+  schemaVersion: CURRENT_PLACE_SCHEMA_VERSION,
+  name,
+  address: 'London',
+  location,
+  categorySlug: 'cafe',
+  summary: '',
+  attributes: {},
+  tags: [],
+  photos: [],
+  status: 'approved',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+});
+
+/** 30m 남짓. 같은 건물이나 바로 옆입니다. */
+const nearbyPlace = place('Towpath Café', { lat: YOUNG_VA.lat + 0.0003, lng: YOUNG_VA.lng });
+/** 1km 넘게. 다른 동네입니다. */
+const farPlace = place('먼 카페', { lat: YOUNG_VA.lat + 0.02, lng: YOUNG_VA.lng });
 
 const getCurrentPosition = vi.fn();
 
@@ -129,6 +150,44 @@ describe('LocationStep', () => {
     // 주소를 좌표로 바꾸면 오타가 조용히 엉뚱한 좌표가 됩니다.
     // 좌표는 사람이 눈으로 본 지도에서만 나옵니다.
     expect(onLocation).not.toHaveBeenCalled();
+  });
+
+  it('근처에 이미 있는 장소를 알려준다', () => {
+    setup({ location: YOUNG_VA, places: [nearbyPlace, farPlace] });
+
+    // 익명 제출에서 가장 흔한 나쁜 제출은 악의가 아니라 중복입니다.
+    expect(screen.getByText('이 근처에 이미 있어요')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Towpath Café' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '먼 카페' })).not.toBeInTheDocument();
+  });
+
+  it('중복이어도 막지 않고 이어갈 수 있다고 말한다', () => {
+    setup({ location: YOUNG_VA, places: [nearbyPlace] });
+
+    // 한 건물에 카페와 베이비 클래스가 같이 있을 수 있고 옆 가게는 다른
+    // 장소입니다. 판단은 제출하는 사람이 합니다.
+    expect(screen.getByText(/다른 곳이면 그대로 이어가세요/)).toBeInTheDocument();
+  });
+
+  it('아직 위치를 안 정했으면 근처 안내를 그리지 않는다', () => {
+    setup({ places: [nearbyPlace] });
+
+    expect(screen.queryByText('이 근처에 이미 있어요')).not.toBeInTheDocument();
+  });
+
+  it('근처 장소를 누르면 그 장소를 넘긴다', async () => {
+    const onPick = vi.fn();
+    setup({ location: YOUNG_VA, places: [nearbyPlace], onPick });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Towpath Café' }));
+
+    expect(onPick).toHaveBeenCalledWith(nearbyPlace);
+  });
+
+  it('볼 곳이 없으면 누를 수 있는 것처럼 보이지 않는다', () => {
+    setup({ location: YOUNG_VA, places: [nearbyPlace] });
+
+    expect(screen.getByRole('button', { name: 'Towpath Café' })).toBeDisabled();
   });
 
   it('오류를 해당 칸에 붙여 읽어준다', () => {

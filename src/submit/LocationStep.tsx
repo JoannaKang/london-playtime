@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useGeolocation } from '../maps/useGeolocation';
-import type { Coordinates } from '../shared/place';
+import type { Coordinates, Place } from '../shared/place';
 import type { DraftField } from '../shared/validateDraft';
+import { nearbyPlaces } from './nearbyPlaces';
 import './LocationStep.css';
 
 /**
@@ -31,6 +32,10 @@ export interface LocationStepProps {
   /** 지도 자리. 없으면 지도를 못 불러온 상황으로 보고 안내합니다. */
   children?: ReactNode;
   errors?: Partial<Record<DraftField, string>>;
+  /** 이미 지도에 있는 승인된 장소. 중복 제출을 그 자리에서 막기 위해 봅니다. */
+  places?: Place[];
+  /** 근처 장소를 눌렀을 때. 없으면 안내만 하고 넘어갈 곳을 주지 않습니다. */
+  onPick?: (place: Place) => void;
 }
 
 export function LocationStep({
@@ -40,11 +45,16 @@ export function LocationStep({
   onAddress,
   children,
   errors = {},
+  places = [],
+  onPick,
 }: LocationStepProps) {
   const { status, position, message, locate } = useGeolocation();
   // 부모가 새 함수를 넘겨줄 때마다 위치를 다시 밀어넣지 않도록 붙잡아 둡니다.
   const report = useRef(onLocation);
   report.current = onLocation;
+
+  // 지도를 미는 동안 좌표가 계속 바뀝니다. 그때마다 전체 목록을 훑지 않습니다.
+  const nearby = useMemo(() => nearbyPlaces(places, location), [places, location]);
 
   useEffect(() => {
     if (!position) return;
@@ -88,6 +98,30 @@ export function LocationStep({
         </p>
       )}
       {errors.location && <p className="location-step__error">{errors.location}</p>}
+
+      {nearby.length > 0 && (
+        <div className="location-step__nearby">
+          <p className="location-step__nearby-title">이 근처에 이미 있어요</p>
+          <ul className="location-step__nearby-list">
+            {nearby.map(({ place }) => (
+              <li key={place.id}>
+                <button
+                  type="button"
+                  className="location-step__nearby-item"
+                  onClick={() => onPick?.(place)}
+                  // 볼 곳이 없으면 누를 수 있는 것처럼 보이면 안 됩니다.
+                  disabled={!onPick}
+                >
+                  {place.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="location-step__nearby-hint">
+            같은 곳이면 그만 두셔도 돼요. 다른 곳이면 그대로 이어가세요.
+          </p>
+        </div>
+      )}
 
       <div className="location-step__field">
         <label className="location-step__label" htmlFor="place-address">
