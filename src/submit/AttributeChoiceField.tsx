@@ -1,4 +1,5 @@
 import type { AttributeDefinition } from '../shared/taxonomy';
+import { useRadioKeys } from './useRadioKeys';
 import './AttributeChoiceField.css';
 
 /**
@@ -40,6 +41,13 @@ export function AttributeChoiceField({ definition, value, onChange }: AttributeC
   const multi = definition.type === 'multiselect';
   const selected = multi ? (Array.isArray(value) ? value : []) : [];
 
+  /*
+   * 화면에 그리는 순서가 곧 순번입니다. 정의된 답 다음에 "모름"이 하나 더
+   * 붙으므로, 마지막 순번은 답이 아니라 undefined입니다.
+   * 여러 개 고르는 칸에는 라디오가 없어서 이 훅이 아무 일도 하지 않습니다.
+   */
+  const { ref, onKeyDown } = useRadioKeys((index) => onChange(options[index]?.value));
+
   const toggle = (optionValue: string) => {
     const next = selected.includes(optionValue)
       ? selected.filter((item) => item !== optionValue)
@@ -57,9 +65,11 @@ export function AttributeChoiceField({ definition, value, onChange }: AttributeC
       </span>
 
       <div
+        ref={ref}
         className="choice-field__options"
         role={multi ? 'group' : 'radiogroup'}
         aria-labelledby={labelId}
+        onKeyDown={onKeyDown}
       >
         {options.map((option) => {
           const on = multi ? selected.includes(option.value) : value === option.value;
@@ -72,7 +82,8 @@ export function AttributeChoiceField({ definition, value, onChange }: AttributeC
               // 여러 개 고르는 칸에 radio를 쓰면 하나만 고를 수 있다고 안내됩니다.
               {...(multi
                 ? { 'aria-pressed': on }
-                : { role: 'radio' as const, 'aria-checked': on })}
+                : // 고른 답만 Tab을 받습니다. 답이 다섯 개인 칸도 Tab 한 번입니다.
+                  { role: 'radio' as const, 'aria-checked': on, tabIndex: on ? 0 : -1 })}
               onClick={() => (multi ? toggle(option.value) : onChange(option.value))}
             >
               {option.label}
@@ -86,6 +97,7 @@ export function AttributeChoiceField({ definition, value, onChange }: AttributeC
             role="radio"
             className="choice-field__option choice-field__option--unknown"
             aria-checked={value === undefined}
+            tabIndex={value === undefined ? 0 : -1}
             onClick={() => onChange(undefined)}
           >
             {UNKNOWN_LABEL}

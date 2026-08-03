@@ -73,6 +73,42 @@ describe('AttributeChoiceField — 하나만 고르기', () => {
 
     expect(screen.getByRole('radiogroup', { name: /엘리베이터/ })).toBeInTheDocument();
   });
+
+  it('답이 넷이어도 Tab 한 번으로 들어가고 나간다', async () => {
+    render(
+      <>
+        <AttributeChoiceField definition={liftAccess} value={undefined} onChange={vi.fn()} />
+        <button type="button">다음 칸</button>
+      </>,
+    );
+
+    await userEvent.tab();
+    expect(screen.getByRole('radio', { name: '모름' })).toHaveFocus();
+
+    await userEvent.tab();
+    expect(screen.getByRole('button', { name: '다음 칸' })).toHaveFocus();
+  });
+
+  it('방향키로 답을 옮긴다', async () => {
+    const onChange = setup(liftAccess, undefined);
+    await userEvent.tab();
+
+    await userEvent.keyboard('{ArrowDown}');
+
+    // 맨 아래 "모름"에서 아래로 돌면 첫 답입니다.
+    expect(onChange).toHaveBeenCalledWith('lift');
+  });
+
+  it('마지막 답에서 아래로 가면 모름으로 돌아온다', async () => {
+    const onChange = setup(liftAccess, 'stairsOnly');
+    await userEvent.tab();
+
+    await userEvent.keyboard('{ArrowDown}');
+
+    // "모름"은 정의된 답 뒤에 하나 더 붙습니다. 순번이 답 목록을 넘어가면
+    // 답이 아니라 undefined여야 합니다.
+    expect(onChange).toHaveBeenCalledWith(undefined);
+  });
 });
 
 describe('AttributeChoiceField — 여러 개 고르기', () => {
@@ -97,6 +133,17 @@ describe('AttributeChoiceField — 여러 개 고르기', () => {
 
     await userEvent.click(screen.getByRole('button', { name: '1~2세' }));
     expect(onChange).toHaveBeenCalledWith(['baby', 'toddler']);
+  });
+
+  it('방향키가 칩을 건드리지 않는다', async () => {
+    const onChange = setup(ageBands, ['baby']);
+    await userEvent.tab();
+
+    await userEvent.keyboard('{ArrowRight}{ArrowDown}');
+
+    // 여러 개 고르는 칸은 라디오가 아닙니다. 방향키로 선택이 옮겨 다니면
+    // 고른 것이 풀리고 다른 것이 켜집니다.
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('고른 것을 다시 누르면 뺀다', async () => {
