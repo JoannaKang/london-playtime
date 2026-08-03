@@ -80,10 +80,8 @@ export default function App({
               <PinPicker center={center} onChange={onChange} />
             </MapView>
           )}
-          onSubmit={async (draft) => {
-            await submitPlace(draft);
-            setSubmitting(false);
-          }}
+          // 결과를 그대로 흘려보냅니다. 여기서 삼키면 실패가 성공처럼 보입니다.
+          onSubmit={submitPlace}
           onCancel={() => setSubmitting(false)}
         />
       )}

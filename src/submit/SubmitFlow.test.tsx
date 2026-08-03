@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from '../shared/taxonomy';
+import type { ValidatedDraft } from '../shared/validateDraft';
 import { SubmitFlow } from './SubmitFlow';
+import type { SubmitResult } from './submitPlace';
 import { readDraft, writeDraft } from './draftStorage';
 
 const fakeStorage = (): Storage => {
@@ -18,8 +20,15 @@ const fakeStorage = (): Storage => {
   };
 };
 
-const setup = (storage: Storage = fakeStorage()) => {
-  const onSubmit = vi.fn();
+/** 기본은 성공입니다. 실패나 지연은 테스트가 따로 넘깁니다. */
+const succeeds = async (): Promise<SubmitResult> => ({ ok: true });
+
+const setup = (
+  storage: Storage = fakeStorage(),
+  send: (draft: ValidatedDraft) => Promise<SubmitResult> = succeeds,
+) => {
+  // 무엇을 넘겨받든 감싸 둡니다. 그래야 몇 번 불렸는지도 함께 볼 수 있습니다.
+  const onSubmit = vi.fn(send);
   const onCancel = vi.fn();
   render(
     <SubmitFlow
@@ -34,7 +43,14 @@ const setup = (storage: Storage = fakeStorage()) => {
   return { onSubmit, onCancel, storage };
 };
 
-const next = () => userEvent.click(screen.getByRole('button', { name: /다음|보내기/ }));
+const next = () => userEvent.click(screen.getByRole('button', { name: /다음|보내기|다시 보내기/ }));
+
+/** 2단계를 통과할 만큼 채웁니다. */
+const fillBasics = async () => {
+  await userEvent.type(screen.getByLabelText('장소 이름'), 'Young V&A');
+  await userEvent.click(screen.getByRole('radio', { name: /뮤지엄·갤러리/ }));
+  await userEvent.type(screen.getByLabelText('왜 좋았나요'), '전시가 아이 눈높이에 맞아요.');
+};
 const back = () => userEvent.click(screen.getByRole('button', { name: /이전|그만두기/ }));
 
 /** 위치 단계를 통과한 상태로 시작하기 위한 초안입니다. */
@@ -177,6 +193,79 @@ describe('SubmitFlow', () => {
 
     // 보낸 뒤에 알려주면 지도에서 자기 장소를 찾다가 실패한 줄 알고 다시 보냅니다.
     expect(screen.getByText('관리자 확인 후 지도에 올라가요.')).toBeInTheDocument();
+  });
+
+  it('보내는 동안 다시 누르지 못하게 한다', async () => {
+    let release = () => {};
+    const slow = vi.fn(
+      (): Promise<SubmitResult> =>
+        new Promise((resolve) => {
+          release = () => resolve({ ok: true });
+        }),
+    );
+    const { onSubmit: sent } = setup(withLocation(), slow);
+    await next();
+    await fillBasics();
+    await next();
+
+    await next();
+
+    // 아무 반응이 없는 버튼은 반드시 다시 눌립니다. 그러면 같은 장소가
+    // 승인 대기 줄에 두 번 쌓이는데, 근처 중복 안내로도 못 막습니다.
+    const button = screen.getByRole('button', { name: '보내는 중…' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-busy', 'true');
+    await userEvent.click(button);
+    expect(sent).toHaveBeenCalledTimes(1);
+
+    release();
+  });
+
+  it('보내고 나면 무엇이 접수됐는지 알려준다', async () => {
+    setup(withLocation());
+    await next();
+    await fillBasics();
+    await next();
+
+    await next();
+
+    // 성공과 실패가 화면에서 똑같으면(둘 다 폼이 닫힘) 못 보낸 사람이
+    // 등록됐다고 믿고 돌아갑니다.
+    expect(await screen.findByText('고마워요. 잘 받았어요.')).toBeInTheDocument();
+    expect(screen.getByText('Young V&A')).toBeInTheDocument();
+    expect(screen.getByText(/보통 하루 안에요/)).toBeInTheDocument();
+  });
+
+  it('실패하면 적은 것을 지우지 않고 그대로 둔다', async () => {
+    const storage = withLocation();
+    const failing = async (): Promise<SubmitResult> => ({ ok: false, message: '연결이 끊겼어요.' });
+    setup(storage, failing);
+    await next();
+    await fillBasics();
+    await next();
+
+    await next();
+
+    // 못 보냈는데 적은 것만 사라지면 그 사람은 다시 쓰지 않습니다.
+    expect(await screen.findByRole('alert')).toHaveTextContent('연결이 끊겼어요.');
+    expect(readDraft(storage).name).toBe('Young V&A');
+    expect(screen.getByRole('button', { name: '다시 보내기' })).toBeInTheDocument();
+  });
+
+  it('실패한 뒤 다시 보낼 수 있다', async () => {
+    let succeed = false;
+    const flaky = async (): Promise<SubmitResult> =>
+      succeed ? { ok: true } : { ok: false, message: '연결이 끊겼어요.' };
+    setup(withLocation(), flaky);
+    await next();
+    await fillBasics();
+    await next();
+    await next();
+
+    succeed = true;
+    await userEvent.click(screen.getByRole('button', { name: '다시 보내기' }));
+
+    expect(await screen.findByText('고마워요. 잘 받았어요.')).toBeInTheDocument();
   });
 
   it('앞 단계 값이 무너져 있으면 마지막에 잡아낸다', async () => {

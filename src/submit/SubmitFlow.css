@@ -62,6 +62,62 @@
   background: var(--brand-pressed);
 }
 
+/*
+ * 보내는 동안입니다. 색을 죽이되 글자는 읽히게 둡니다. "보내는 중…"이
+ * 안 읽히면 멈춘 것으로 보이고, 멈춘 것으로 보이면 다시 누릅니다.
+ */
+.submit-flow__back:disabled,
+.submit-flow__next:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+/* 보낸 뒤 화면. 여기까지 온 사람에게 더 시킬 일이 없으므로 한가운데 놓습니다. */
+.submit-flow__done {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-5)
+    calc(env(safe-area-inset-bottom, 0px) + var(--space-6));
+  text-align: center;
+}
+
+.submit-flow__done-title {
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
+  word-break: keep-all;
+}
+
+/* 보낸 것이 무엇이었는지 그대로 되돌려줍니다. */
+.submit-flow__done-name {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--surface-inset);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semi);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.submit-flow__done-note {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+.submit-flow__done .submit-flow__next {
+  align-self: stretch;
+}
+
 .submit-flow__error {
   margin: 0;
   padding: 0 var(--space-4) var(--space-2);

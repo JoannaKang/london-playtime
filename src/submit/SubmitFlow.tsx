@@ -3,6 +3,7 @@ import type { Coordinates, Place } from '../shared/place';
 import type { PlaceDraft } from '../shared/placeDraft';
 import type { AttributeDefinition, Category } from '../shared/taxonomy';
 import { validateDraft, type DraftField, type ValidatedDraft } from '../shared/validateDraft';
+import type { SubmitResult } from './submitPlace';
 import { AttributeStep } from './AttributeStep';
 import { BasicsStep } from './BasicsStep';
 import { LocationStep } from './LocationStep';
@@ -33,6 +34,20 @@ const REQUIRED: Record<StepName, DraftField[]> = {
 
 const ORDER: StepName[] = ['location', 'basics', 'attributes'];
 
+/**
+ * 보내는 동안의 상태.
+ *
+ * 이 넷을 한 곳에 두는 이유가 있습니다. 따로 두면 "성공"과 "실패"가 화면에서
+ * 똑같아집니다. 둘 다 그냥 폼이 닫히는 것이죠. 그러면 연결이 끊겨 못 보낸
+ * 사람이 등록됐다고 믿고 돌아갔다가, 며칠 뒤 지도에 없는 것을 보고
+ * 처음부터 다시 씁니다. 대부분은 다시 쓰지 않습니다.
+ */
+type SubmitState =
+  | { phase: 'idle' }
+  | { phase: 'sending' }
+  | { phase: 'failed'; message: string }
+  | { phase: 'done'; name: string };
+
 export interface SubmitFlowProps {
   categories: Category[];
   definitions: AttributeDefinition[];
@@ -49,7 +64,8 @@ export interface SubmitFlowProps {
     center: Coordinates | null;
     onChange: (location: Coordinates) => void;
   }) => ReactNode;
-  onSubmit: (draft: ValidatedDraft) => void;
+  /** 결과를 돌려줘야 합니다. 실패했는데 성공처럼 닫으면 적은 것이 사라집니다. */
+  onSubmit: (draft: ValidatedDraft) => Promise<SubmitResult>;
   onCancel: () => void;
   /** 테스트와 미리보기에서 갈아끼웁니다. */
   storage?: Storage;
@@ -67,6 +83,7 @@ export function SubmitFlow({
   const [step, setStep] = useState<StepName>('location');
   const [draft, setDraft] = useState<PlaceDraft>(() => readDraft(storage));
   const [errors, setErrors] = useState<Partial<Record<DraftField, string>>>({});
+  const [submitState, setSubmitState] = useState<SubmitState>({ phase: 'idle' });
 
   useEffect(() => {
     writeDraft(storage, draft);
@@ -85,7 +102,12 @@ export function SubmitFlow({
 
   const result = validateDraft(draft, categories, definitions);
 
-  const goNext = () => {
+  const goNext = async () => {
+    // 이미 보내는 중입니다. 아무 반응이 없는 버튼은 반드시 다시 눌리는데,
+    // 그러면 같은 장소가 승인 대기 줄에 두 번 쌓입니다. 근처 중복 안내로도
+    // 못 막습니다. 둘 다 아직 지도에 없으니까요.
+    if (submitState.phase === 'sending') return;
+
     const blocking = REQUIRED[step].filter((field) => result.fieldErrors[field]);
     if (blocking.length > 0) {
       setErrors(Object.fromEntries(blocking.map((field) => [field, result.fieldErrors[field]!])));
@@ -99,8 +121,18 @@ export function SubmitFlow({
     // 값이 바뀌었을 수 있고, 속성 오류는 어느 단계에도 속하지 않습니다.
     if (!result.value) return setErrors(result.fieldErrors);
 
+    setSubmitState({ phase: 'sending' });
+    const outcome = await onSubmit(result.value);
+
+    if (!outcome.ok) {
+      // 초안을 그대로 둡니다. 실패했을 때 폼이 비면 그 사람은 다시 쓰지 않습니다.
+      return setSubmitState({ phase: 'failed', message: outcome.message });
+    }
+
+    // 보관은 여기서 끝냅니다. 보내기 전에 지우면, 못 보냈는데 적은 것만
+    // 사라진 상태가 됩니다.
     clearDraft(storage);
-    onSubmit(result.value);
+    setSubmitState({ phase: 'done', name: result.value.name });
   };
 
   const goBack = () => {
@@ -110,6 +142,28 @@ export function SubmitFlow({
     if (index === 0) return onCancel();
     setStep(ORDER[index - 1]);
   };
+
+  if (submitState.phase === 'done') {
+    return (
+      <div className="submit-flow" role="dialog" aria-modal="true" aria-label="장소 등록">
+        <div className="submit-flow__done">
+          <h2 className="submit-flow__done-title">고마워요. 잘 받았어요.</h2>
+          {/* 무엇이 접수됐는지 그대로 되돌려줍니다. 이름이 보여야 보낸 것이 맞다고 압니다. */}
+          <p className="submit-flow__done-name">{submitState.name}</p>
+          <p className="submit-flow__done-note">
+            확인하고 지도에 올릴게요. 보통 하루 안에요.
+            <br />
+            그때까지는 지도에서 안 보여요.
+          </p>
+          <button type="button" className="submit-flow__next" onClick={onCancel}>
+            지도로 돌아가기
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const sending = submitState.phase === 'sending';
 
   return (
     <div className="submit-flow" role="dialog" aria-modal="true" aria-label="장소 등록">
@@ -147,12 +201,30 @@ export function SubmitFlow({
         </p>
       )}
 
+      {submitState.phase === 'failed' && (
+        <p className="submit-flow__error" role="alert">
+          {submitState.message}
+        </p>
+      )}
+
       <div className="submit-flow__actions">
-        <button type="button" className="submit-flow__back" onClick={goBack}>
+        <button
+          type="button"
+          className="submit-flow__back"
+          onClick={goBack}
+          // 보내는 도중에 뒤로 가면 요청은 살아 있는데 화면만 물러납니다.
+          disabled={sending}
+        >
           {step === 'location' ? '그만두기' : '이전'}
         </button>
-        <button type="button" className="submit-flow__next" onClick={goNext}>
-          {step === 'attributes' ? '보내기' : '다음'}
+        <button
+          type="button"
+          className="submit-flow__next"
+          onClick={goNext}
+          disabled={sending}
+          aria-busy={sending}
+        >
+          {nextLabel(step, submitState)}
         </button>
       </div>
 
@@ -161,4 +233,17 @@ export function SubmitFlow({
       )}
     </div>
   );
+}
+
+/**
+ * 버튼 안에서 라벨만 바꿉니다.
+ *
+ * 전체를 덮는 스피너를 띄우지 않는 이유는, 기다리는 대상이 "불러올 내용"이
+ * 아니라 "내가 방금 한 일의 결과"이기 때문입니다. 내용이 사라지면 보낸 것이
+ * 무엇이었는지도 같이 사라집니다.
+ */
+function nextLabel(step: StepName, state: SubmitState): string {
+  if (state.phase === 'sending') return '보내는 중…';
+  if (step !== 'attributes') return '다음';
+  return state.phase === 'failed' ? '다시 보내기' : '보내기';
 }
