@@ -205,6 +205,24 @@ describe('ReviewCard', () => {
     expect(onReject).not.toHaveBeenCalled();
   });
 
+  it('보내는 중에는 두 번 눌리지 않는다', async () => {
+    const { onApprove, onSkip } = setup({ sending: true });
+
+    // 한 손으로 훑다 손가락이 두 번 닿으면 두 번 갑니다.
+    await userEvent.click(screen.getByRole('button', { name: '보내는 중…' }));
+    await userEvent.click(screen.getByRole('button', { name: '나중에' }));
+
+    expect(onApprove).not.toHaveBeenCalled();
+    expect(onSkip).not.toHaveBeenCalled();
+  });
+
+  it('보내는 중에도 무엇을 눌렀는지 보여준다', () => {
+    setup({ sending: true });
+
+    // 통째로 감추면 방금 무엇을 눌렀는지 알 수 없게 됩니다.
+    expect(screen.getByRole('button', { name: '보내는 중…' })).toBeDisabled();
+  });
+
   it('판단이 안 서면 미뤄둘 수 있다', async () => {
     const { onSkip } = setup();
 

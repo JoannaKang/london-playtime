@@ -52,6 +52,13 @@ export interface ReviewCardProps {
   onReject: (reason: RejectReason) => void;
   /** 판단이 안 서는 건. DB를 건드리지 않고 줄 뒤로 보냅니다. */
   onSkip: () => void;
+  /**
+   * 앞선 판정을 아직 보내는 중인지.
+   *
+   * 판정은 결국 서버를 부릅니다. 한 손으로 훑다 손가락이 두 번 닿으면 두 번
+   * 갑니다. 눌린 것이 보이게 두되 다시 눌리지는 않게 합니다.
+   */
+  sending?: boolean;
   /** 기다린 시간을 재는 기준. 테스트에서 고정할 수 있게 받습니다. */
   now?: Date;
 }
@@ -64,6 +71,7 @@ export function ReviewCard({
   onApprove,
   onReject,
   onSkip,
+  sending = false,
   now = new Date(),
 }: ReviewCardProps) {
   const [rejecting, setRejecting] = useState(false);
@@ -199,6 +207,7 @@ export function ReviewCard({
                   type="button"
                   className="review-card__action review-card__reason"
                   onClick={() => onReject(code)}
+                  disabled={sending}
                 >
                   {label}
                 </button>
@@ -218,6 +227,7 @@ export function ReviewCard({
                 returning.current = true;
                 setRejecting(false);
               }}
+              disabled={sending}
             >
               취소
             </button>
@@ -237,6 +247,7 @@ export function ReviewCard({
               className="review-card__action review-card__reject"
               onClick={() => setRejecting(true)}
               ref={rejectButton}
+              disabled={sending}
             >
               거절
             </button>
@@ -249,6 +260,7 @@ export function ReviewCard({
               type="button"
               className="review-card__action review-card__skip"
               onClick={onSkip}
+              disabled={sending}
             >
               나중에
             </button>
@@ -256,8 +268,9 @@ export function ReviewCard({
               type="button"
               className="review-card__action review-card__approve"
               onClick={onApprove}
+              disabled={sending}
             >
-              승인
+              {sending ? '보내는 중…' : '승인'}
             </button>
           </div>
         )}
