@@ -1,0 +1,40 @@
+/*
+ * 핀은 지도 위에 떠 있기만 하고 지도를 가로채지 않습니다.
+ * pointer-events가 없으면 핀이 덮은 자리에서 지도가 안 밀립니다.
+ * 하필 그 자리가 사람들이 손가락을 얹는 한가운데입니다.
+ */
+.pin-picker {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/*
+ * 핀 끝이 화면 한가운데를 가리켜야 합니다. 그대로 가운데 두면 핀의 몸통
+ * 한가운데가 맞춰져서, 실제로 가리키는 곳은 눈에 보이는 것보다 아래입니다.
+ * 핀 높이의 절반만큼 올려 끝을 중심에 맞춥니다.
+ */
+.pin-picker__pin {
+  transform: translateY(-26px);
+  filter: drop-shadow(0 3px 6px rgb(var(--shadow-pin-rgb) / 35%));
+}
+
+.pin-picker__body {
+  fill: var(--brand);
+  stroke: var(--surface);
+}
+
+.pin-picker__eye {
+  fill: var(--surface);
+}
+
+/*
+ * 바닥에 닿은 자리를 나타내는 그림자입니다. 이게 없으면 핀이 공중에 떠
+ * 있는 것처럼 보여서 정확히 어디를 가리키는지 읽히지 않습니다.
+ */
+.pin-picker__contact {
+  fill: rgb(var(--shadow-pin-rgb) / 25%);
+}
