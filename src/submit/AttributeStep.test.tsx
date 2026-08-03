@@ -1,0 +1,131 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { AttributeValue } from '../shared/attributeValue';
+import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from '../shared/taxonomy';
+import { AttributeStep } from './AttributeStep';
+
+const setup = (categorySlug: string, values: Record<string, AttributeValue> = {}) => {
+  const onChange = vi.fn();
+  render(
+    <AttributeStep
+      definitions={INITIAL_ATTRIBUTES}
+      categorySlug={categorySlug}
+      values={values}
+      onChange={onChange}
+    />,
+  );
+  return onChange;
+};
+
+/** 접히지 않고 지금 보이는 질문의 이름들입니다. */
+const visibleQuestions = () =>
+  Array.from(document.querySelectorAll('.attr-step__item')).map(
+    (item) => item.querySelector('label, .bool-field__label, .choice-field__label')?.textContent,
+  );
+
+describe('AttributeStep', () => {
+  it('어느 카테고리든 처음 보이는 질문은 세 개다', () => {
+    // 속성이 열 개가 넘는데 다 물으면 아무도 끝까지 채우지 않습니다.
+    for (const category of INITIAL_CATEGORIES) {
+      const { unmount } = render(
+        <AttributeStep
+          definitions={INITIAL_ATTRIBUTES}
+          categorySlug={category.slug}
+          values={{}}
+          onChange={vi.fn()}
+        />,
+      );
+
+      expect(visibleQuestions(), `${category.label}에서`).toHaveLength(3);
+      unmount();
+    }
+  });
+
+  it('카테고리에 맞는 질문만 보여준다', () => {
+    setup('museum');
+
+    // 하이체어는 식당·카페 것이고 뮤지엄에는 엘리베이터가 중요합니다.
+    expect(screen.getByText('엘리베이터')).toBeInTheDocument();
+    expect(screen.queryByText('하이체어')).not.toBeInTheDocument();
+  });
+
+  it('나머지는 접어두고 몇 개인지 알려준다', async () => {
+    setup('cafe');
+
+    const more = screen.getByRole('button', { name: /더 자세히 알려주기/ });
+    expect(more).toHaveTextContent(/\(\d+개\)/);
+
+    await userEvent.click(more);
+
+    expect(visibleQuestions().length).toBeGreaterThan(3);
+    expect(screen.queryByRole('button', { name: /더 자세히 알려주기/ })).not.toBeInTheDocument();
+  });
+
+  it('모름이 부끄러운 답이 아니라고 먼저 말한다', () => {
+    setup('cafe');
+
+    // 이 말이 없으면 사람들은 빈칸을 남기기 싫어서 추측으로 채웁니다.
+    // 추측으로 채운 "하이체어 있음"은 아이를 데리고 헛걸음하게 만듭니다.
+    expect(screen.getByText(/직접 본 것만 골라주세요/)).toBeInTheDocument();
+    expect(screen.getByText(/빈칸도 정보예요/)).toBeInTheDocument();
+  });
+
+  it('고른 답을 값 묶음에 담아 올린다', async () => {
+    const onChange = setup('museum', { freeAdmission: true });
+
+    const group = screen.getByRole('radiogroup', { name: '기저귀 갈이대' });
+    await userEvent.click(within(group).getByRole('radio', { name: '있음' }));
+
+    // 이미 답한 것을 지우지 않고 더합니다.
+    expect(onChange).toHaveBeenCalledWith({ freeAdmission: true, changingTable: true });
+  });
+
+  it('모름으로 되돌리면 키를 통째로 뺀다', async () => {
+    const onChange = setup('museum', { changingTable: false, freeAdmission: true });
+
+    // 한 화면에 "모름"이 여럿이라 어느 질문의 것인지 지정해야 합니다.
+    const group = screen.getByRole('radiogroup', { name: '기저귀 갈이대' });
+    await userEvent.click(within(group).getByRole('radio', { name: '모름' }));
+
+    // undefined를 넣어두면 나중에 Object.keys에 잡혀 답한 것처럼 세어집니다.
+    const next = onChange.mock.calls[0][0];
+    expect(next).not.toHaveProperty('changingTable');
+    expect(next).toEqual({ freeAdmission: true });
+  });
+
+  it('모르는 카테고리에도 공통 질문은 보여준다', () => {
+    setup('아직-없는-카테고리');
+
+    // categorySlugs가 빈 속성은 모든 카테고리에 붙습니다. 운영자가 카테고리를
+    // 새로 만들었는데 속성을 아직 안 이었다고 해서 아무것도 못 묻게 되면 안 됩니다.
+    expect(screen.getByText('기저귀 갈이대')).toBeInTheDocument();
+  });
+
+  it('물을 것이 하나도 없으면 아무것도 그리지 않는다', () => {
+    const { container } = render(
+      <AttributeStep definitions={[]} categorySlug="cafe" values={{}} onChange={vi.fn()} />,
+    );
+
+    // 정의를 아직 못 받아온 동안입니다. 빈 제목과 안내문만 남으면
+    // 무언가 잘못된 것처럼 보입니다.
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('중요도가 정해지지 않은 속성은 접힌 쪽으로 보낸다', () => {
+    const unranked = INITIAL_ATTRIBUTES.map((definition) =>
+      definition.importance === 'primary' ? { ...definition, importance: undefined } : definition,
+    );
+    render(
+      <AttributeStep
+        definitions={unranked}
+        categorySlug="cafe"
+        values={{}}
+        onChange={vi.fn()}
+      />,
+    );
+
+    // 먼저 보여줄 것은 명시적으로 고릅니다. 정의가 말하지 않으면 앞에 세우지 않습니다.
+    expect(visibleQuestions()).toHaveLength(0);
+    expect(screen.getByRole('button', { name: /더 자세히 알려주기/ })).toBeInTheDocument();
+  });
+});

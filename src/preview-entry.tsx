@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { AttributeValue } from './shared/attributeValue';
-import { INITIAL_ATTRIBUTES, type AttributeDefinition } from './shared/taxonomy';
-import { AttributeField } from './submit/AttributeField';
+import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES, type AttributeDefinition } from './shared/taxonomy';
+import { AttributeStep } from './submit/AttributeStep';
 import './index.css';
 
 /**
@@ -12,21 +12,6 @@ import './index.css';
  * 받아야 하지만, 이 페이지는 화면이 아니라 조각을 세워두는 받침대입니다.
  * 그리기만 하고 판단은 하지 않으므로 정의가 어디서 왔는지가 중요하지 않습니다.
  */
-
-const def = (key: string) => {
-  const definition = INITIAL_ATTRIBUTES.find((item) => item.key === key);
-  if (!definition) throw new Error(`정의를 찾지 못했습니다: ${key}`);
-  return definition;
-};
-
-/**
- * 실제 폼과 같은 길로 그립니다. AttributeField가 정의의 type을 보고 칸을 고르므로,
- * 여기서 칸을 직접 고르면 정작 그 판단이 맞는지는 확인하지 못합니다.
- */
-function Field({ k, initial, as }: { k: string; initial?: AttributeValue; as?: AttributeDefinition }) {
-  const [value, setValue] = useState<AttributeValue | undefined>(initial);
-  return <AttributeField definition={as ?? def(k)} value={value} onChange={setValue} />;
-}
 
 /** 아직 활성 정의가 없는 타입은 여기서 만들어 봅니다. */
 const NOTE: AttributeDefinition = {
@@ -39,17 +24,48 @@ const NOTE: AttributeDefinition = {
   showInFilter: false,
 };
 
-function Preview() {
+/** 카테고리를 바꿔가며 무엇을 묻는지 보기 위한 받침대입니다. */
+function Step({ categorySlug }: { categorySlug: string }) {
+  const [values, setValues] = useState<Record<string, AttributeValue>>({});
   return (
-    <div style={{ padding: 16, display: 'grid', gap: 20, background: 'var(--surface)' }}>
-      <Field k="changingTable" />
-      <Field k="freeAdmission" initial={false} />
-      <Field k="strollerIndoor" />
-      <Field k="liftAccess" initial="stairsOnly" />
-      <Field k="ageBands" initial={['baby', 'toddler']} />
-      <Field k="durationMinutes" initial={90} />
-      <Field k="durationMinutes" />
-      <Field k="parkingNote" as={NOTE} initial="건물 뒤편에 두 자리 있어요" />
+    <AttributeStep
+      definitions={[...INITIAL_ATTRIBUTES, NOTE]}
+      categorySlug={categorySlug}
+      values={values}
+      onChange={setValues}
+    />
+  );
+}
+
+function Preview() {
+  const [categorySlug, setCategorySlug] = useState('cafe');
+
+  return (
+    <div style={{ background: 'var(--surface)', minHeight: '100vh' }}>
+      <div style={{ display: 'flex', gap: 8, padding: '12px 16px', flexWrap: 'wrap' }}>
+        {INITIAL_CATEGORIES.map((category) => (
+          <button
+            key={category.slug}
+            type="button"
+            onClick={() => setCategorySlug(category.slug)}
+            style={{
+              minHeight: 36,
+              padding: '0 12px',
+              border: 0,
+              borderRadius: 999,
+              background:
+                category.slug === categorySlug ? 'var(--text-primary)' : 'var(--surface-trough)',
+              color: category.slug === categorySlug ? 'var(--text-on-fill)' : 'var(--text-primary)',
+              font: 'inherit',
+              fontSize: 13,
+            }}
+          >
+            {category.label}
+          </button>
+        ))}
+      </div>
+
+      <Step key={categorySlug} categorySlug={categorySlug} />
     </div>
   );
 }
