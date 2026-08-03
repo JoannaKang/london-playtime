@@ -76,7 +76,13 @@ export default function App({
            * 훨씬 드물어서, 이 정도 값은 치를 만합니다.
            */
           renderMap={({ center, onChange }) => (
-            <MapView loadScript={loadScript} zoom={17}>
+            /*
+             * 동네가 보이는 배율에서 시작합니다. 처음부터 골목 하나가 화면을
+             * 채우면, 위치 권한을 거부했거나 다른 동네를 등록하려는 사람은
+             * 런던을 가로질러 밀어야 합니다. 좌표가 정해지면 핀이 알아서
+             * 확대합니다.
+             */
+            <MapView loadScript={loadScript} zoom={14}>
               <PinPicker center={center} onChange={onChange} />
             </MapView>
           )}

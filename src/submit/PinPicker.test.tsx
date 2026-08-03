@@ -9,10 +9,12 @@ const MOVED_TO: Coordinates = { lat: 51.53, lng: -0.056 };
 const listeners: Record<string, () => void> = {};
 const removed: string[] = [];
 const panTo = vi.fn();
+const setZoom = vi.fn();
 let middle: Coordinates | null = YOUNG_VA;
 
 const fakeMap = {
   panTo,
+  setZoom,
   getCenter: () => {
     const here = middle;
     return here ? { lat: () => here.lat, lng: () => here.lng } : null;
@@ -29,6 +31,7 @@ beforeEach(() => {
   for (const key of Object.keys(listeners)) delete listeners[key];
   removed.length = 0;
   panTo.mockClear();
+  setZoom.mockClear();
   middle = YOUNG_VA;
 });
 
@@ -106,14 +109,30 @@ describe('PinPicker', () => {
     expect(onChange).toHaveBeenCalledWith(MOVED_TO);
   });
 
-  it('넘겨받은 위치로 지도를 옮긴다', () => {
+  it('넘겨받은 위치로 지도를 옮기고 확대한다', () => {
+    // 지도는 다른 곳을 보고 있습니다. 바깥에서(현재 위치·이름 찾기) 옮긴 경우입니다.
+    middle = { lat: 51.5074, lng: -0.1278 };
+
     setup(YOUNG_VA);
 
     expect(panTo).toHaveBeenCalledWith(YOUNG_VA);
+    // 동네가 보이는 배율로 시작하므로, 정해진 뒤에는 확대해야 입구를 맞춥니다.
+    expect(setZoom).toHaveBeenCalledWith(17);
+  });
+
+  it('우리가 올려보낸 좌표가 되돌아온 것은 무시한다', () => {
+    // 지도가 이미 그 자리에 있습니다. 여기서 다시 움직이면 사용자가 맞춰둔
+    // 배율이 드래그할 때마다 되돌아갑니다.
+    setup(YOUNG_VA);
+
+    expect(panTo).not.toHaveBeenCalled();
+    expect(setZoom).not.toHaveBeenCalled();
   });
 
   it('프로그램이 옮긴 것은 사용자가 고른 것으로 세지 않는다', () => {
+    middle = { lat: 51.5074, lng: -0.1278 };
     const { onChange } = setup(YOUNG_VA);
+    middle = YOUNG_VA;
 
     // panTo가 만드는 idle로 좌표가 다시 올라가면, 부모가 방금 정한 값이
     // 제자리에서 덮어써집니다.
@@ -123,6 +142,7 @@ describe('PinPicker', () => {
   });
 
   it('옮긴 뒤 사용자가 다시 밀면 그때는 올린다', () => {
+    middle = { lat: 51.5074, lng: -0.1278 };
     const { onChange } = setup(YOUNG_VA);
 
     fire('dragstart');

@@ -19,6 +19,9 @@ import './PinPicker.css';
  * 런던 중심 좌표가 "고른 위치"가 되어 그대로 제출됩니다.
  */
 
+/** 가게 입구와 옆 가게가 구분되는 배율입니다. */
+const CLOSE_ZOOM = 17;
+
 export interface PinPickerProps {
   /** 여기로 지도를 옮깁니다. 현재 위치를 찾았을 때 씁니다. */
   center: Coordinates | null;
@@ -58,10 +61,21 @@ export function PinPicker({ center, onChange }: PinPickerProps) {
 
   useEffect(() => {
     if (lat === null || lng === null) return;
-    // 프로그램이 옮긴 것은 사용자가 고른 것이 아닙니다. 이 이동이 만드는
-    // idle로 좌표가 다시 올라가면 부모의 값이 제자리에서 덮어써집니다.
+
+    // 우리가 방금 올려보낸 좌표가 되돌아온 것입니다. 지도는 이미 그 자리에
+    // 있으므로 건드리지 않습니다. 여기서 움직이면 사용자가 맞춰둔 배율이
+    // 드래그할 때마다 되돌아갑니다.
+    const middle = map.getCenter();
+    if (middle && Math.abs(middle.lat() - lat) < 1e-9 && Math.abs(middle.lng() - lng) < 1e-9) {
+      return;
+    }
+
+    // 바깥에서 옮긴 것입니다. 현재 위치를 잡았거나 이름으로 찾은 경우인데,
+    // 이때는 확대해야 가게 입구를 맞출 수 있습니다. 처음부터 이 배율로
+    // 시작하면 반대로 어디가 어딘지 몰라 헤맵니다.
     touched.current = false;
     map.panTo({ lat, lng });
+    map.setZoom(CLOSE_ZOOM);
   }, [map, lat, lng]);
 
   /*

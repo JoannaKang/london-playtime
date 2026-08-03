@@ -35,6 +35,8 @@ export function installMapStub(): void {
     getCenter() {
       return { lat: () => 51.5074, lng: () => -0.1278 };
     }
+
+    setZoom() {}
   }
 
   class StubMarker {

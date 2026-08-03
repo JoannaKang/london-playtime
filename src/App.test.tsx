@@ -44,6 +44,7 @@ beforeEach(() => {
         // 위치를 고르는 핀이 이 둘을 씁니다. 없으면 등록 화면이 통째로 죽습니다.
         addListener: () => ({ remove: () => {} }),
         getCenter: () => ({ lat: () => 51.5074, lng: () => -0.1278 }),
+        setZoom: () => {},
       })),
       Marker: markerConstructor,
       Point: FakePoint,
