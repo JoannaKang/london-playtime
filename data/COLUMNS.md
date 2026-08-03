@@ -23,12 +23,12 @@
 | --- | --- | --- | --- |
 | strollerIndoor | 유모차 반입 | 매장 안까지 가능 / 접어서 두고 이용 / 밖에 두어야 함 | 레스토랑, 카페 |
 | liftAccess | 엘리베이터 | 엘리베이터 있음 / 1층이라 계단 없음 / 계단만 있음 | 뮤지엄·갤러리, 베이비 클래스 |
-| changingTable | 기저귀 갈이대 | Y 또는 N | 전체 |
+| changingTable | 기저귀 갈이대 | Y(있음) 또는 N(없음) | 전체 |
+| highChair | 하이체어 | Y(있음) 또는 N(없음) | 레스토랑, 카페 |
+| kidsMenu | 아이 메뉴 | Y(있음) 또는 N(없음) | 레스토랑, 카페 |
+| nursingRoom | 수유 공간 | Y(있음) 또는 N(없음) | 전체 |
 | ageBands | 적합 연령 | 0~12개월 / 1~2세 / 3~5세 / 6세 이상 | 전체 |
-| highChair | 하이체어 | Y 또는 N | 레스토랑, 카페 |
-| kidsMenu | 아이 메뉴 | Y 또는 N | 레스토랑, 카페 |
 | noiseTolerance | 아이가 떠들어도 괜찮은 정도 | 전혀 눈치 안 보임 / 보통 / 조용히 해야 함 | 레스토랑, 카페, 뮤지엄·갤러리 |
-| durationMinutes | 소요 시간(분) | 숫자 | 뮤지엄·갤러리, 베이비 클래스 |
-| freeAdmission | 무료 입장 | Y 또는 N | 뮤지엄·갤러리 |
-| bookingRequired | 사전 예약 필수 | Y 또는 N | 베이비 클래스 |
-| nursingRoom | 수유 공간 | Y 또는 N | 전체 |
+| durationMinutes | 머무는 시간 | 숫자(분 단위) | 뮤지엄·갤러리, 베이비 클래스 |
+| freeAdmission | 입장료 | Y(무료) 또는 N(유료) | 뮤지엄·갤러리 |
+| bookingRequired | 예약 | Y(필수) 또는 N(필요 없음) | 베이비 클래스 |

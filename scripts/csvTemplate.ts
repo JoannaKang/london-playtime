@@ -68,12 +68,34 @@ export function buildColumnGuide(categories: Category[], attributes: AttributeDe
   return `${lines.join('\n')}\n`;
 }
 
+/** 저장 단위를 사람이 읽는 말로. 모르는 단위는 그냥 "숫자"로 둡니다. */
+const UNIT_LABELS: Record<string, string> = {
+  minute: '분',
+  gbp: '파운드',
+  count: '개',
+};
+
 function describeValues(attribute: AttributeDefinition): string {
   if (attribute.options) {
     return attribute.options.map((option) => option.label).join(' / ');
   }
-  if (attribute.type === 'boolean') return 'Y 또는 N';
-  if (attribute.type === 'number') return '숫자';
+
+  if (attribute.type === 'boolean') {
+    /*
+     * 무엇이 Y인지 밝힙니다. "입장료 | Y 또는 N"만 적혀 있으면 시트를 채우는
+     * 사람이 Y를 유료로 오해합니다. 화면에서 뺀 단어를 여기서 되살립니다.
+     */
+    const yes = attribute.booleanDisplay?.true.text;
+    const no = attribute.booleanDisplay?.false.text;
+    return yes && no ? `Y(${yes}) 또는 N(${no})` : 'Y 또는 N';
+  }
+
+  if (attribute.type === 'number') {
+    // 라벨에서 뺀 단위를 입력하는 사람에게만 보이는 자리로 옮깁니다.
+    const unit = UNIT_LABELS[attribute.numberFormat?.storedUnit ?? ''];
+    return unit ? `숫자(${unit} 단위)` : '숫자';
+  }
+
   return '자유 입력';
 }
 

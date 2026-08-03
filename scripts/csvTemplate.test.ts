@@ -55,8 +55,11 @@ describe('buildColumnGuide', () => {
     expect(guide).toContain('엘리베이터 있음');
   });
 
-  it('예/아니오 속성은 무엇을 쓸지 알려준다', () => {
-    expect(guide).toContain('Y 또는 N');
+  it('말이 정의되지 않은 예/아니오 속성도 안내한다', () => {
+    const plain = define({ key: 'plain', label: '그냥 예아니오' });
+    const text = buildColumnGuide(INITIAL_CATEGORIES, [plain]);
+
+    expect(text).toContain('Y 또는 N');
   });
 
   it('카테고리 전용 속성은 어디에 쓰는지 알려준다', () => {
@@ -75,5 +78,21 @@ describe('buildColumnGuide', () => {
   it('빈 칸을 어떻게 다루는지 알려준다', () => {
     // 모르는 정보를 억지로 채우면 틀린 데이터가 쌓입니다.
     expect(guide).toContain('비워두세요');
+  });
+});
+
+describe('입력자에게 필요한 단위 안내', () => {
+  const guide = buildColumnGuide(INITIAL_CATEGORIES, INITIAL_ATTRIBUTES);
+  const rowFor = (key: string) => guide.split('\n').find((line) => line.includes(`| ${key} |`));
+
+  it('예/아니오가 무엇을 뜻하는지 밝힌다', () => {
+    // "입장료 | Y 또는 N"만 적혀 있으면 Y를 유료로 오해합니다.
+    expect(rowFor('freeAdmission')).toContain('Y(무료)');
+    expect(rowFor('freeAdmission')).toContain('N(유료)');
+  });
+
+  it('숫자 속성의 단위를 알려준다', () => {
+    // 화면 라벨에서는 단위를 뺐으므로 여기서 되살려야 합니다.
+    expect(rowFor('durationMinutes')).toContain('분 단위');
   });
 });
