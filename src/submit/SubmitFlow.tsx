@@ -99,6 +99,9 @@ export function SubmitFlow({
   storage = sessionStorage,
 }: SubmitFlowProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
+  // 부모가 렌더마다 새 함수를 넘겨도 리스너를 다시 달지 않습니다.
+  const onClose = useRef(onCancel);
+  onClose.current = onCancel;
   const [step, setStep] = useState<StepName>(ORDER[0]);
   const [draft, setDraft] = useState<PlaceDraft>(() => readDraft(storage));
   const [errors, setErrors] = useState<Partial<Record<DraftField, string>>>({});
@@ -130,6 +133,24 @@ export function SubmitFlow({
     heading.tabIndex = -1;
     heading.focus();
   }, [step]);
+
+  /*
+   * Esc로 닫습니다. 상세 시트는 되는데 폼만 안 되면, 같은 제품 안에서
+   * 규칙이 둘이 됩니다. 적은 것은 보관되므로 닫아도 잃는 것이 없습니다.
+   *
+   * 보내는 중에는 받지 않습니다. 요청은 살아 있는데 화면만 사라지면
+   * 사용자는 무슨 일이 일어났는지 알 수 없습니다.
+   */
+  const closable = submitState.phase !== 'sending';
+  useEffect(() => {
+    if (!closable) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose.current();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [closable]);
 
   const patch = (changes: Partial<PlaceDraft>) => {
     setDraft((current) => ({ ...current, ...changes }));

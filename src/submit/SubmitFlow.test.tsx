@@ -188,6 +188,28 @@ describe('SubmitFlow', () => {
     expect(onCancel).toHaveBeenCalled();
   });
 
+  it('Esc로도 닫는다', async () => {
+    const { onCancel } = setup();
+
+    await userEvent.keyboard('{Escape}');
+
+    // 상세 시트는 Esc로 닫히는데 폼만 안 되면 규칙이 둘이 됩니다.
+    // 적은 것은 보관되므로 닫아도 잃는 것이 없습니다.
+    expect(onCancel).toHaveBeenCalled();
+  });
+
+  it('보내는 중에는 Esc로 닫히지 않는다', async () => {
+    const never = (): Promise<SubmitResult> => new Promise(() => {});
+    const { onCancel } = setup(seed({ ...NAMED, ...PLACED }), never);
+    await goToLastStep();
+    await next();
+
+    await userEvent.keyboard('{Escape}');
+
+    // 요청은 살아 있는데 화면만 사라지면 무슨 일이 일어났는지 알 수 없습니다.
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
   it('적는 대로 저장한다', async () => {
     const { storage } = setup();
 

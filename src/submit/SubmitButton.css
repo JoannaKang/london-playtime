@@ -1,14 +1,17 @@
 /*
  * 필터 칩 바로 위에 얹습니다.
  *
- * 필터 바는 아래에서 safe-area + 36px 자리에 있고 높이가 62px입니다
- * (세로 여백 12px씩 + 칩 38px). 그 위로 12px을 띄웁니다.
- * 36px은 구글 로고를 가리지 않으려고 둔 값이라 여기서도 그대로 지켜집니다.
+ * 필터 바의 높이와 아래 여백을 토큰에서 그대로 가져옵니다. 예전에는 62px을
+ * 숫자로 박아뒀는데, 그러면 칩 높이를 누가 건드릴 때 이 버튼만 조용히
+ * 어긋납니다.
  */
 .submit-button {
   position: absolute;
   right: var(--space-4);
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 36px + 62px + var(--space-3));
+  bottom: calc(
+    env(safe-area-inset-bottom, 0px) + var(--map-credit-gap) + var(--filter-bar-h) +
+      var(--space-3)
+  );
   z-index: 1;
 
   display: flex;
