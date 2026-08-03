@@ -1,13 +1,30 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Coordinates } from '../shared/place';
+import { SERVICE_CENTER } from '../shared/serviceArea';
 import type { GoogleMapsLoader } from './googleMapsLoader';
 import { MapContext } from './MapContext';
 import { useGoogleMapsScript } from './useGoogleMapsScript';
 import './MapView.css';
 
-/** 센트럴 런던. Zone 1~2가 한 화면에 들어오는 줌입니다. */
-export const LONDON_CENTER: Coordinates = { lat: 51.5074, lng: -0.1278 };
+/**
+ * 처음 열면 센트럴 런던입니다. 장소 대부분이 여기 있고, 지도를 열자마자
+ * 남동부 전체가 보이면 핀 몇 개가 점처럼 흩어져 보일 뿐입니다.
+ */
+export const LONDON_CENTER: Coordinates = SERVICE_CENTER;
+/** Zone 1~2가 한 화면에 들어옵니다. */
 export const DEFAULT_ZOOM = 12;
+
+/**
+ * 줌아웃 한계.
+ *
+ * 줌아웃하면 근교 핀까지 보여야 하지만, 거기서 더 나가면 볼 것이 없습니다.
+ * 제한이 없으면 손가락 한 번에 세계 지도로 튀어나가 핀이 점도 안 되고,
+ * 다시 런던을 찾아 들어와야 합니다.
+ *
+ * 8이면 폰 화면에 대략 150km, 태블릿에서는 그 이상이 들어옵니다.
+ * 반경 100km 안의 장소를 훑기에 충분하고 그 밖으로는 나가지 않습니다.
+ */
+export const MIN_ZOOM = 8;
 
 /**
  * 구글이 얹어주는 장소 아이콘을 지웁니다.
@@ -62,6 +79,7 @@ export function MapView({
       new google.maps.Map(container, {
         center: { lat, lng },
         zoom,
+        minZoom: MIN_ZOOM,
         // 기본 컨트롤은 화면을 잡아먹으면서 한 손 조작에 도움이 되지 않습니다.
         // 필요한 조작은 우리가 엄지 닿는 위치에 따로 놓습니다.
         disableDefaultUI: true,

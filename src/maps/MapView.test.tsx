@@ -1,7 +1,8 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { GoogleMapsLoadError } from './googleMapsLoader';
-import { LONDON_CENTER, MapView } from './MapView';
+import { SERVICE_CENTER } from '../shared/serviceArea';
+import { DEFAULT_ZOOM, LONDON_CENTER, MIN_ZOOM, MapView } from './MapView';
 
 const mapConstructor = vi.fn();
 
@@ -33,11 +34,26 @@ describe('MapView', () => {
     expect(screen.queryByText('지도를 불러오는 중')).not.toBeInTheDocument();
   });
 
-  it('기본 위치는 런던이다', async () => {
+  it('처음 열면 센트럴 런던이다', async () => {
     render(<MapView loadScript={succeeds} />);
 
     await waitFor(() => expect(mapConstructor).toHaveBeenCalled());
-    expect(mapConstructor.mock.calls[0][1]).toMatchObject({ center: LONDON_CENTER });
+    // 등록 범위는 100km까지지만 처음 보이는 화면은 런던이어야 합니다.
+    // 열자마자 남동부 전체가 보이면 핀 몇 개가 점처럼 흩어져 보일 뿐입니다.
+    expect(mapConstructor.mock.calls[0][1]).toMatchObject({
+      center: SERVICE_CENTER,
+      zoom: DEFAULT_ZOOM,
+    });
+    expect(LONDON_CENTER).toEqual(SERVICE_CENTER);
+  });
+
+  it('근교까지는 줌아웃되지만 그 밖으로는 나가지 않는다', async () => {
+    render(<MapView loadScript={succeeds} />);
+
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalled());
+    // 제한이 없으면 손가락 한 번에 세계 지도로 튀어나갑니다.
+    expect(mapConstructor.mock.calls[0][1]).toMatchObject({ minZoom: MIN_ZOOM });
+    expect(MIN_ZOOM).toBeLessThan(DEFAULT_ZOOM);
   });
 
   it('넘겨받은 위치와 줌으로 지도를 만든다', async () => {
