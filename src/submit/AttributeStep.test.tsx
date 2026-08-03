@@ -54,11 +54,25 @@ describe('AttributeStep', () => {
 
     const more = screen.getByRole('button', { name: /더 자세히 알려주기/ });
     expect(more).toHaveTextContent(/\(\d+개\)/);
+    expect(more).toHaveAttribute('aria-expanded', 'false');
 
     await userEvent.click(more);
 
     expect(visibleQuestions().length).toBeGreaterThan(3);
-    expect(screen.queryByRole('button', { name: /더 자세히 알려주기/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '접기' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('펼친 뒤에도 버튼이 사라지지 않아 되접을 수 있다', async () => {
+    setup('cafe');
+    const more = screen.getByRole('button', { name: /더 자세히 알려주기/ });
+
+    await userEvent.click(more);
+    // 버튼이 사라지면 키보드 포커스가 body로 떨어져 탭 위치를 처음부터
+    // 다시 찾아야 합니다. 되접을 방법도 없어집니다.
+    expect(more).toHaveFocus();
+
+    await userEvent.click(screen.getByRole('button', { name: '접기' }));
+    expect(visibleQuestions()).toHaveLength(3);
   });
 
   it('모름이 부끄러운 답이 아니라고 먼저 말한다', () => {
@@ -101,14 +115,13 @@ describe('AttributeStep', () => {
     expect(screen.getByText('기저귀 갈이대')).toBeInTheDocument();
   });
 
-  it('물을 것이 하나도 없으면 아무것도 그리지 않는다', () => {
-    const { container } = render(
-      <AttributeStep definitions={[]} categorySlug="cafe" values={{}} onChange={vi.fn()} />,
-    );
+  it('물을 것이 하나도 없어도 화면이 비지 않는다', () => {
+    render(<AttributeStep definitions={[]} categorySlug="cafe" values={{}} onChange={vi.fn()} />);
 
-    // 정의를 아직 못 받아온 동안입니다. 빈 제목과 안내문만 남으면
-    // 무언가 잘못된 것처럼 보입니다.
-    expect(container).toBeEmptyDOMElement();
+    // 카테고리는 운영 중에 늘어나므로 속성을 아직 안 이은 새 분류가 반드시
+    // 생깁니다. 그때 제목도 없는 흰 화면에 버튼만 남으면 고장 난 것으로 보입니다.
+    expect(screen.getByRole('heading', { name: '부모가 궁금해할 것' })).toBeInTheDocument();
+    expect(screen.getByText(/더 물을 게 없어요/)).toBeInTheDocument();
   });
 
   it('중요도가 정해지지 않은 속성은 접힌 쪽으로 보낸다', () => {

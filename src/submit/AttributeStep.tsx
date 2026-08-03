@@ -59,29 +59,53 @@ export function AttributeStep({
     </li>
   );
 
-  // 카테고리에 붙은 속성이 하나도 없으면 물을 것이 없습니다.
-  // 빈 제목과 안내문만 남기면 무언가 잘못된 것처럼 보입니다.
-  if (scoped.length === 0) return null;
-
   return (
     <section className="attr-step">
       <h2 className="attr-step__title">부모가 궁금해할 것</h2>
-      <p className="attr-step__guide">
-        직접 본 것만 골라주세요. 확실하지 않으면 <b>모름</b>이 맞습니다.
-        <br />
-        빈칸도 정보예요.
-      </p>
 
-      <ul className="attr-step__list">{primary.map(field)}</ul>
+      {/*
+        카테고리에 붙은 속성이 하나도 없을 수 있습니다. 카테고리는 운영 중에
+        늘어나므로 속성을 아직 안 이은 새 분류가 반드시 생깁니다. 그때 제목도
+        없는 흰 화면에 버튼만 남으면 고장 난 것으로 보입니다.
+      */}
+      {scoped.length === 0 ? (
+        <p className="attr-step__guide">이 분류는 더 물을 게 없어요. 그대로 넘어가시면 돼요.</p>
+      ) : (
+        <>
+          <p className="attr-step__guide">
+            직접 본 것만 골라주세요. 확실하지 않으면 <b>모름</b>이 맞습니다.
+            <br />
+            빈칸도 정보예요.
+          </p>
 
-      {secondary.length > 0 &&
-        (expanded ? (
-          <ul className="attr-step__list">{secondary.map(field)}</ul>
-        ) : (
-          <button type="button" className="attr-step__more" onClick={() => setExpanded(true)}>
-            더 자세히 알려주기 ({secondary.length}개)
-          </button>
-        ))}
+          <ul className="attr-step__list">{primary.map(field)}</ul>
+
+          {secondary.length > 0 && (
+            <>
+              {/* 펼친 목록을 버튼 위에 둡니다. 누른 자리가 움직이지 않아야 합니다. */}
+              {expanded && (
+                <ul className="attr-step__list" id="attr-step-secondary">
+                  {secondary.map(field)}
+                </ul>
+              )}
+              {/*
+                버튼을 없애지 않고 글자만 바꿉니다. 사라지면 키보드 포커스가
+                갈 곳을 잃고 body로 떨어져서, 탭 위치를 처음부터 다시
+                찾아야 합니다. 되접을 방법도 없어집니다.
+              */}
+              <button
+                type="button"
+                className="attr-step__more"
+                aria-expanded={expanded}
+                aria-controls="attr-step-secondary"
+                onClick={() => setExpanded((open) => !open)}
+              >
+                {expanded ? '접기' : `더 자세히 알려주기 (${secondary.length}개)`}
+              </button>
+            </>
+          )}
+        </>
+      )}
     </section>
   );
 }
