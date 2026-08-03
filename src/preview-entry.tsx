@@ -17,6 +17,17 @@ import './index.css';
  * 다시 읽지 않아서, 스크린샷 도구가 두 상태를 찍어도 같은 그림이 나옵니다.
  */
 
+/**
+ * 광고 제출. 이 카드가 존재하는 이유가 이걸 잡는 것입니다.
+ *
+ * 공백 없는 긴 URL은 레이아웃을 깨는 입력이기도 합니다. 본문이
+ * overflow-y: auto라 가로축이 auto로 계산되고, 안 끊기면 카드가 통째로
+ * 가로 스크롤 컨테이너가 되어 주소 두 줄이 화면 밖으로 밀려납니다.
+ * 테스트로는 볼 수 없어서 그림으로 지킵니다.
+ */
+const SPAM_SUMMARY =
+  '저희 가게 놀러오세요 예약은 https://example-restaurant-booking-platform.co.uk/reserve?ref=promo&campaign=spring2026&utm_source=parents 에서 하시면 됩니다';
+
 /** 실제로 들어올 법한 제출입니다. 좋은 추천 이유와 속성 두 개. */
 const submission: Place = {
   id: 'dishoom',
@@ -42,12 +53,19 @@ const MISMATCHED = '25 Downham Road, London N1 5AA, UK';
 const MATCHED = '12 Upper St Martins Ln, London WC2H 9FB, UK';
 
 function Preview() {
-  const mismatch = new URLSearchParams(window.location.search).get('state') === 'mismatch';
+  const state = new URLSearchParams(window.location.search).get('state');
+  const mismatch = state === 'mismatch';
+  const place =
+    state === 'spam'
+      ? { ...submission, summary: SPAM_SUMMARY, attributes: {} }
+      : submission;
 
   return (
-    <div style={{ height: '100vh' }}>
+    // 앱의 #root와 같은 100dvh입니다. 100vh를 쓰면 iOS에서 주소창이 펴져
+    // 있을 때 고정 푸터가 화면 아래로 밀립니다.
+    <div style={{ height: '100dvh' }}>
       <ReviewCard
-        place={submission}
+        place={place}
         category={restaurant}
         attributes={INITIAL_ATTRIBUTES}
         geocodedAddress={mismatch ? MISMATCHED : MATCHED}

@@ -28,6 +28,8 @@ const SHOTS = [
   { query: '', out: 'screenshots/08-review-card.png' },
   { query: '?state=mismatch', out: 'screenshots/09-review-card-mismatch.png' },
   { query: '', out: 'screenshots/10-review-card-reject.png', clickReject: true },
+  // 레이아웃을 깨는 입력. 테스트가 볼 수 없는 것을 그림으로 지킵니다.
+  { query: '?state=spam', out: 'screenshots/11-review-card-spam.png' },
 ];
 
 /** 아이폰 13 기준. 이 서비스는 사실상 모바일 전용입니다. */
