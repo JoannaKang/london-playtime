@@ -5,7 +5,11 @@
 ## 스택
 
 React 18 + TypeScript + Vite / Google Maps Platform / Vercel 서버리스 함수(Node) /
-MongoDB Atlas / Vitest + React Testing Library
+Supabase(PostgreSQL) / Vitest + React Testing Library
+
+저장소로 Supabase를 고른 이유는 로그인·파일 저장소·지리 검색이 함께 들어 있어서입니다.
+관리자 승인 화면의 로그인과 사진 업로드를 따로 붙이지 않아도 됩니다.
+유연한 속성은 jsonb 한 칸에 담고, 고정 코어는 컬럼으로 강하게 잡습니다.
 
 `src/`는 프론트엔드, `api/`는 서버리스 함수, `src/shared/`는 양쪽이 공유하는 타입입니다.
 
@@ -30,7 +34,7 @@ CI에서도 typecheck → test → build를 다시 확인합니다.
 | 에이전트 | 역할 | 코드 수정 |
 | --- | --- | --- |
 | `frontend` | React 화면, 지도, 상태 관리 | 가능 |
-| `backend` | 서버리스 API, MongoDB, 검증 | 가능 |
+| `backend` | 서버리스 API, Supabase, 검증 | 가능 |
 | `ux` | 사용자 흐름, 정보 구조 | 불가 (검토만) |
 | `ui` | 시각 디자인, 접근성 | 불가 (검토만) |
 
@@ -65,9 +69,19 @@ CI에서도 typecheck → test → build를 다시 확인합니다.
 
 ## 비밀 정보
 
-`VITE_GOOGLE_MAPS_API_KEY`와 `MONGODB_URI`는 Vercel 환경변수로만 관리합니다.
-실제 키 값을 저장소·로그·커밋 메시지에 절대 넣지 마세요.
+필요한 환경변수는 `.env.example`에 목록으로 두고, 실제 값은 Vercel 환경변수로만 관리합니다.
+키 값을 저장소·로그·커밋 메시지에 절대 넣지 마세요.
 
 `VITE_` 접두사가 붙은 값은 빌드 결과물에 그대로 들어가 브라우저에 노출됩니다.
-지도 키는 이 성격상 노출이 불가피하므로 Google Cloud 콘솔에서 HTTP 리퍼러 제한으로 보호합니다.
-서버 전용 비밀값에는 절대 `VITE_` 접두사를 붙이지 마세요.
+붙일지 말지가 곧 공개할지 말지를 정하는 선택입니다.
+
+- 지도 키는 노출이 불가피하므로 Google Cloud 콘솔에서 HTTP 리퍼러 제한으로 보호합니다.
+- Supabase 공개 키(anon)는 원래 노출용입니다. 무엇을 할 수 있는지는 키가 아니라
+  데이터베이스 접근 규칙이 정합니다.
+- `SUPABASE_SERVICE_ROLE_KEY`는 모든 접근 규칙을 무시하는 마스터 키입니다.
+  절대 `VITE_`를 붙이지 마세요.
+
+**읽기와 쓰기의 경로가 다릅니다.** 승인된 장소를 읽는 것은 브라우저가 Supabase에서
+직접 가져오고, 장소 제출은 반드시 서버 함수를 거칩니다. 익명 제출은 적대적 입력이라
+`validateAttributes`를 지나지 않고 저장되는 길이 있으면 안 됩니다.
+공개 키에는 쓰기 권한을 주지 않습니다.

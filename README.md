@@ -10,7 +10,7 @@
 | 프론트엔드 | React 18 + TypeScript + Vite |
 | 지도 | Google Maps Platform |
 | 백엔드 | Vercel Serverless Functions (Node + TypeScript) |
-| 데이터베이스 | MongoDB Atlas |
+| 데이터베이스 | Supabase (PostgreSQL) |
 | 테스트 | Vitest + React Testing Library |
 | 배포 | Vercel (main 브랜치 푸시 시 자동 배포) |
 
