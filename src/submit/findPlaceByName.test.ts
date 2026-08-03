@@ -133,11 +133,41 @@ describe('createPlaceFinder', () => {
     expect(result).toMatchObject({ ok: false, message: expect.stringContaining('지도를 움직여') });
   });
 
-  it('거절당해도 무너지지 않는다', async () => {
-    vi.stubGlobal('fetch', async () => ({ ok: false, status: 403 }) as Response);
+  it('거절당하면 이유를 함께 돌려준다', async () => {
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        ({
+          ok: false,
+          status: 403,
+          json: async () => ({
+            error: { code: 403, message: 'Requests from referer <empty> are blocked.' },
+          }),
+        }) as Response,
+    );
 
-    // 키 제한을 잘못 걸면 여기로 옵니다. 폼 전체가 멈추면 안 됩니다.
-    await expect(find('Young V&A')).resolves.toMatchObject({ ok: false });
+    // 폰에서는 개발자 콘솔을 볼 수 없습니다. 이유를 감추면 왜 안 되는지
+    // 알 방법이 없습니다.
+    const result = await find('Young V&A');
+    expect(result).toMatchObject({ ok: false });
+    expect(result).toHaveProperty('detail', expect.stringContaining('referer'));
+  });
+
+  it('이유를 못 읽어도 상태 코드는 남긴다', async () => {
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        ({
+          ok: false,
+          status: 502,
+          json: async () => {
+            throw new Error('JSON이 아닙니다');
+          },
+        }) as unknown as Response,
+    );
+
+    const result = await find('Young V&A');
+    expect(result).toHaveProperty('detail', 'HTTP 502');
   });
 
   it('연결이 끊기면 사용자 잘못이 아니라고 말한다', async () => {

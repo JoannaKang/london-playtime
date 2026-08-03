@@ -54,7 +54,7 @@ export function LocationStep({
 }: LocationStepProps) {
   const { status, position, message, locate } = useGeolocation();
   const [finding, setFinding] = useState(false);
-  const [findMessage, setFindMessage] = useState<string | null>(null);
+  const [findError, setFindError] = useState<{ message: string; detail?: string } | null>(null);
   // 부모가 새 함수를 넘겨줄 때마다 위치를 다시 밀어넣지 않도록 붙잡아 둡니다.
   const report = useRef(onLocation);
   report.current = onLocation;
@@ -66,11 +66,11 @@ export function LocationStep({
     if (!findPlace || finding) return;
 
     setFinding(true);
-    setFindMessage(null);
+    setFindError(null);
     const result = await findPlace(placeName);
     setFinding(false);
 
-    if (!result.ok) return setFindMessage(result.message);
+    if (!result.ok) return setFindError({ message: result.message, detail: result.detail });
 
     // 찾아준 자리를 그대로 확정하지 않습니다. 구글이 아는 좌표가 가게 정문이
     // 아닐 수 있어서, 지도를 옮겨두고 확인은 사람이 합니다.
@@ -129,9 +129,17 @@ export function LocationStep({
         </button>
       </div>
 
-      {findMessage && (
+      {findError && (
         <p className="location-step__error" role="status">
-          {findMessage}
+          {findError.message}
+          {/*
+            거절 사유를 그대로 보여줍니다. 폰에서는 개발자 콘솔을 볼 수 없어서,
+            이걸 감추면 왜 안 되는지 알 방법이 없습니다. 지도 키 문제를
+            찾을 때도 이 방법이 유일한 실마리였습니다.
+          */}
+          {findError.detail && (
+            <span className="location-step__error-detail">{findError.detail}</span>
+          )}
         </p>
       )}
 

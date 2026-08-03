@@ -40,7 +40,18 @@ export interface FoundPlace {
 
 export type FindResult =
   | { ok: true; place: FoundPlace }
-  | { ok: false; message: string };
+  | {
+      ok: false;
+      message: string;
+      /**
+       * 구글이 알려준 거절 사유. 화면에 작게 덧붙입니다.
+       *
+       * 폰에서는 개발자 콘솔을 볼 수 없어서, 이걸 감추면 왜 안 되는지 알
+       * 방법이 없습니다. 키 제한을 잘못 걸었을 때 여기에 "Requests from
+       * referer ...는 차단됨" 같은 문장이 그대로 들어옵니다.
+       */
+      detail?: string;
+    };
 
 export type PlaceFinder = (query: string) => Promise<FindResult>;
 
@@ -71,7 +82,11 @@ export function createPlaceFinder(apiKey: string | undefined): PlaceFinder {
       });
 
       if (!response.ok) {
-        return { ok: false, message: '지금은 찾을 수 없어요. 지도를 움직여 놓아주세요.' };
+        return {
+          ok: false,
+          message: '지금은 찾을 수 없어요. 지도를 움직여 놓아주세요.',
+          detail: await readError(response),
+        };
       }
 
       const found = readFirstPlace(await response.json());
@@ -122,4 +137,22 @@ function readFirstPlace(body: unknown): FoundPlace | null {
     address: typeof first.formattedAddress === 'string' ? first.formattedAddress : '',
     location: { lat, lng },
   };
+}
+
+/**
+ * 거절 사유를 읽습니다.
+ *
+ * 구글은 {"error":{"code":403,"message":"..."}} 모양으로 돌려줍니다.
+ * 이 문장이 대개 무엇을 고쳐야 하는지 그대로 말해줍니다.
+ * 키 값은 여기 담기지 않습니다.
+ */
+async function readError(response: Response): Promise<string> {
+  try {
+    const body: unknown = await response.json();
+    const message = (body as { error?: { message?: unknown } })?.error?.message;
+    if (typeof message === 'string' && message.length > 0) return `${response.status}: ${message}`;
+  } catch {
+    // 본문이 JSON이 아닙니다. 상태 코드만이라도 남깁니다.
+  }
+  return `HTTP ${response.status}`;
 }
