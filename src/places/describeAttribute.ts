@@ -26,6 +26,8 @@ export interface AttributeDisplay {
    * 좋고 나쁨은 state가 아니라 tone이 나타냅니다.
    */
   state: 'known' | 'unknown';
+  /** 요약 줄에 올릴 후보인지. 정의에 없으면 보조로 봅니다. */
+  importance: 'primary' | 'secondary';
   groupSlug?: string;
   /** 상세 격자에서 한 칸을 쓸지 한 줄을 다 쓸지. */
   span: 'half' | 'full';
@@ -35,6 +37,7 @@ export function describeAttribute(place: Place, definition: AttributeDefinition)
   const base = {
     key: definition.key,
     label: definition.label,
+    importance: definition.importance ?? ('secondary' as const),
     groupSlug: definition.groupSlug,
     span: definition.displaySpan ?? defaultSpan(definition),
   };
