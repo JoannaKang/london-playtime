@@ -100,21 +100,21 @@ async function captureSubmitFlow(context: BrowserContext, page: Page) {
   await markMapArea(page);
 
   await page.getByRole('button', { name: '장소 등록' }).click();
-  await page.waitForSelector('.location-step');
-  await shoot(page, '05-submit-location');
-
-  await page.getByRole('button', { name: '다음' }).click();
   await page.waitForSelector('.basics-step');
   await page.getByLabel('장소 이름').fill('Dishoom Covent Garden');
   await page.getByRole('radio', { name: /레스토랑/ }).click();
   await page
     .getByLabel('왜 좋았나요')
     .fill('유모차를 끌고 들어가도 자리를 옮겨주고, 아이 의자가 넉넉해요.');
-  await shoot(page, '06-submit-basics');
+  await shoot(page, '05-submit-basics');
 
   await page.getByRole('button', { name: '다음' }).click();
   await page.waitForSelector('.attr-step');
-  await shoot(page, '07-submit-attributes');
+  await shoot(page, '06-submit-attributes');
+
+  await page.getByRole('button', { name: '다음' }).click();
+  await page.waitForSelector('.location-step');
+  await shoot(page, '07-submit-location');
 
   await context.clearCookies();
 }
