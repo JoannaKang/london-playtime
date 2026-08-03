@@ -67,7 +67,12 @@ export function LocationStep({
 
   return (
     <section className="location-step">
-      <h2 className="location-step__title">어디예요?</h2>
+      {/*
+        마지막 단계입니다. 여기 오기 전에 이름과 추천 이유를 이미 적었으므로,
+        묻는 것이 아니라 확인하는 자리입니다. "어디예요?"는 아무 단서 없이
+        답을 요구하는 말이었습니다.
+      */}
+      <h2 className="location-step__title">여기가 맞나요?</h2>
 
       <div className="location-step__map">
         {children ?? (
@@ -80,7 +85,7 @@ export function LocationStep({
       <p className="location-step__guide" aria-live="polite">
         {location
           ? '핀이 가게 입구에 있나요? 지도를 움직여 맞춰주세요.'
-          : '지도를 움직여 핀을 놓거나, 아래 버튼을 눌러주세요.'}
+          : '지도를 움직여 핀을 그 자리에 맞춰주세요. 지금 그곳에 계시면 아래 버튼이 빠릅니다.'}
       </p>
 
       <button

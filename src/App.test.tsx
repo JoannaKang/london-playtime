@@ -109,13 +109,14 @@ describe('App', () => {
     expect(await screen.findByRole('button', { name: '장소 등록' })).toBeInTheDocument();
   });
 
-  it('등록 버튼을 누르면 위치부터 묻는다', async () => {
+  it('등록 버튼을 누르면 아는 것부터 묻는다', async () => {
     render(<App loadScript={() => Promise.resolve()} />);
 
     await userEvent.click(await screen.findByRole('button', { name: '장소 등록' }));
 
+    // 위치를 먼저 물으면 집에서 넣는 사람은 우편번호를 몰라 막힙니다.
     expect(await screen.findByRole('dialog', { name: '장소 등록' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '어디예요?' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '어떤 곳이에요?' })).toBeInTheDocument();
   });
 
   it('등록하는 동안에는 필터 칩과 등록 버튼을 감춘다', async () => {

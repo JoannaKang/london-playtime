@@ -92,7 +92,9 @@ describe('LocationStep', () => {
   it('아직 정하지 않았으면 두 가지 방법을 다 알려준다', () => {
     setup();
 
-    expect(screen.getByText(/지도를 움직여 핀을 놓거나/)).toBeInTheDocument();
+    // 그 자리에 있는 사람과 집에서 떠올리는 사람이 둘 다 씁니다.
+    expect(screen.getByText(/지도를 움직여 핀을 그 자리에 맞춰주세요/)).toBeInTheDocument();
+    expect(screen.getByText(/지금 그곳에 계시면 아래 버튼이 빠릅니다/)).toBeInTheDocument();
   });
 
   it('찾는 동안 다시 누르지 못하게 한다', async () => {

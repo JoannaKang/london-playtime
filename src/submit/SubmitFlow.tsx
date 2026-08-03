@@ -13,7 +13,7 @@ import './SubmitFlow.css';
 /**
  * 세 단계를 잇습니다.
  *
- *   어디예요?  →  어떤 곳이에요?  →  부모가 궁금해할 것(선택)
+ *   어떤 곳이에요?  →  부모가 궁금해할 것(선택)  →  여기가 맞나요?
  *
  * 마지막 단계는 통째로 건너뛸 수 있습니다. 속성을 하나도 안 채워도 장소는
  * 지도에 오릅니다. 채우라고 붙잡으면 아무것도 안 들어옵니다.
@@ -27,12 +27,28 @@ type StepName = 'location' | 'basics' | 'attributes';
 
 /** 각 단계에서 다음으로 가기 전에 확인할 것들입니다. */
 const REQUIRED: Record<StepName, DraftField[]> = {
-  location: ['location', 'address'],
   basics: ['name', 'categorySlug', 'summary'],
   attributes: [],
+  location: ['location', 'address'],
 };
 
-const ORDER: StepName[] = ['location', 'basics', 'attributes'];
+/**
+ * 무엇을 먼저 물을지.
+ *
+ * 처음에는 위치를 맨 앞에 뒀습니다. "제출하는 가장 흔한 순간은 지금 그
+ * 카페에 앉아 있을 때"라는 전제였는데, 실제로 써 보니 그 전제가 자주
+ * 어긋납니다. 집에서 가본 곳을 떠올리며 넣을 때는 이름은 알아도 우편번호를
+ * 알 길이 없고, 그러면 첫 화면부터 막힙니다.
+ *
+ * 그래서 아는 것부터 묻고, 지도는 마지막에 "여기가 맞나요"를 확인하는
+ * 자리로 씁니다. 그 자리에 왔을 때는 이미 이름을 적었으니 지도에서 찾기도
+ * 쉽습니다. 카페에 앉아 있는 사람은 여전히 현재 위치 한 번이면 끝납니다.
+ *
+ * 잃는 것도 있습니다. 근처 중복 안내가 좌표가 정해지는 순간에 뜨는데,
+ * 이제 그 순간이 맨 뒤입니다. 다 적은 뒤에 "이미 있어요"를 보게 되어
+ * 예전보다 늦습니다. 이름으로 겹치는 곳을 먼저 찾아주는 것은 따로 다룹니다.
+ */
+const ORDER: StepName[] = ['basics', 'attributes', 'location'];
 
 /**
  * 보내는 동안의 상태.
@@ -80,7 +96,7 @@ export function SubmitFlow({
   onCancel,
   storage = sessionStorage,
 }: SubmitFlowProps) {
-  const [step, setStep] = useState<StepName>('location');
+  const [step, setStep] = useState<StepName>(ORDER[0]);
   const [draft, setDraft] = useState<PlaceDraft>(() => readDraft(storage));
   const [errors, setErrors] = useState<Partial<Record<DraftField, string>>>({});
   const [submitState, setSubmitState] = useState<SubmitState>({ phase: 'idle' });
@@ -164,6 +180,8 @@ export function SubmitFlow({
   }
 
   const sending = submitState.phase === 'sending';
+  const isLast = step === ORDER[ORDER.length - 1];
+  const isFirst = step === ORDER[0];
 
   return (
     <div className="submit-flow" role="dialog" aria-modal="true" aria-label="장소 등록">
@@ -214,9 +232,7 @@ export function SubmitFlow({
         말인데 버튼 아래 있었습니다.
       */}
       <div className="submit-flow__footer">
-        {step === 'attributes' && (
-          <p className="submit-flow__note">관리자 확인 후 지도에 올라가요.</p>
-        )}
+        {isLast && <p className="submit-flow__note">관리자 확인 후 지도에 올라가요.</p>}
 
         <div className="submit-flow__actions">
           <button
@@ -226,7 +242,7 @@ export function SubmitFlow({
             // 보내는 도중에 뒤로 가면 요청은 살아 있는데 화면만 물러납니다.
             disabled={sending}
           >
-            {step === 'location' ? '그만두기' : '이전'}
+            {isFirst ? '그만두기' : '이전'}
           </button>
           <button
             type="button"
@@ -235,7 +251,7 @@ export function SubmitFlow({
             disabled={sending}
             aria-busy={sending}
           >
-            {nextLabel(step, submitState)}
+            {nextLabel(isLast, submitState)}
           </button>
         </div>
       </div>
@@ -250,8 +266,8 @@ export function SubmitFlow({
  * 아니라 "내가 방금 한 일의 결과"이기 때문입니다. 내용이 사라지면 보낸 것이
  * 무엇이었는지도 같이 사라집니다.
  */
-function nextLabel(step: StepName, state: SubmitState): string {
+function nextLabel(isLast: boolean, state: SubmitState): string {
   if (state.phase === 'sending') return '보내는 중…';
-  if (step !== 'attributes') return '다음';
+  if (!isLast) return '다음';
   return state.phase === 'failed' ? '다시 보내기' : '보내기';
 }
