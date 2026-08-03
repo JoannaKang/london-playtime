@@ -13,7 +13,7 @@ const category = (slug: string, order: number, isActive = true): Category => ({
 });
 
 const supply = (taxonomy: Partial<Taxonomy>) => () =>
-  Promise.resolve({ categories: [], attributes: [], ...taxonomy });
+  Promise.resolve<Taxonomy>({ categories: [], attributes: [], groups: [], ...taxonomy });
 
 describe('useTaxonomy', () => {
   it('불러오기 전에는 빈 목록이다', () => {
@@ -64,6 +64,7 @@ describe('useTaxonomy', () => {
     await waitFor(() => expect(result.current.status).toBe('error'));
     expect(result.current.categories).toEqual([]);
     expect(result.current.attributes).toEqual([]);
+    expect(result.current.groups).toEqual([]);
   });
 
   it('같은 데이터면 배열 참조를 유지한다', async () => {
