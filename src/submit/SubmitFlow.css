@@ -182,3 +182,18 @@
   text-align: center;
   word-break: keep-all;
 }
+
+/*
+ * 진행 표시.
+ *
+ * 제목 위에 작게 둡니다. 여기가 화면에서 가장 먼저 눈에 띄어서는 안 됩니다.
+ * 알려주는 것은 "얼마나 남았나" 하나뿐이고, 그건 제목을 읽은 뒤에 궁금해집니다.
+ */
+.submit-flow__progress {
+  margin: 0;
+  padding: var(--space-3) var(--space-4) 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}

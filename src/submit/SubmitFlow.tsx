@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Coordinates, Place } from '../shared/place';
 import type { PlaceDraft } from '../shared/placeDraft';
 import type { AttributeDefinition, Category } from '../shared/taxonomy';
@@ -98,6 +98,7 @@ export function SubmitFlow({
   onCancel,
   storage = sessionStorage,
 }: SubmitFlowProps) {
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState<StepName>(ORDER[0]);
   const [draft, setDraft] = useState<PlaceDraft>(() => readDraft(storage));
   const [errors, setErrors] = useState<Partial<Record<DraftField, string>>>({});
@@ -106,6 +107,29 @@ export function SubmitFlow({
   useEffect(() => {
     writeDraft(storage, draft);
   }, [storage, draft]);
+
+  /*
+   * 단계가 바뀌면 맨 위로 올리고 제목에 포커스를 옮깁니다.
+   *
+   * 같은 상자를 계속 쓰기 때문에 스크롤 위치가 그대로 남습니다. 첫 단계
+   * 아래쪽에서 다음을 누르면 두 번째 단계가 중간부터 보이고, 운이 나쁘면
+   * 첫 질문을 지나쳐 버립니다.
+   *
+   * 제목에 포커스를 주는 것은 화면을 안 보는 사람을 위해서입니다. 그래야
+   * 새 단계의 제목이 읽히고, 다음 Tab이 그 단계의 첫 칸으로 갑니다.
+   */
+  useEffect(() => {
+    const body = bodyRef.current;
+    body?.scrollTo?.({ top: 0 });
+
+    const heading = body?.querySelector('h2');
+    if (!heading) return;
+    // 제목은 원래 포커스를 받지 않는 요소입니다. Tab 순서에는 넣지 않고
+    // 우리가 옮길 때만 받을 수 있게 -1을 답니다. 각 단계 컴포넌트가 저마다
+    // 이걸 기억하게 하는 대신 여기서 한 번에 겁니다.
+    heading.tabIndex = -1;
+    heading.focus();
+  }, [step]);
 
   const patch = (changes: Partial<PlaceDraft>) => {
     setDraft((current) => ({ ...current, ...changes }));
@@ -129,6 +153,9 @@ export function SubmitFlow({
     const blocking = REQUIRED[step].filter((field) => result.fieldErrors[field]);
     if (blocking.length > 0) {
       setErrors(Object.fromEntries(blocking.map((field) => [field, result.fieldErrors[field]!])));
+      // 오류가 화면 밖에 뜨면 버튼을 눌러도 아무 일이 없는 것으로 보입니다.
+      // 다음 그림에 오류가 붙은 뒤에 옮겨야 하므로 한 프레임 기다립니다.
+      requestAnimationFrame(showFirstError);
       return;
     }
 
@@ -151,6 +178,21 @@ export function SubmitFlow({
     // 사라진 상태가 됩니다.
     clearDraft(storage);
     setSubmitState({ phase: 'done', name: result.value.name });
+  };
+
+  /** 첫 오류를 화면 안으로 끌어옵니다. 고칠 수 있는 칸이면 거기로 옮깁니다. */
+  const showFirstError = () => {
+    const body = bodyRef.current;
+    if (!body) return;
+
+    const field = body.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (field) {
+      field.scrollIntoView?.({ block: 'center' });
+      return field.focus();
+    }
+
+    // 위치처럼 고칠 칸이 따로 없는 오류는 문구 자체를 보여줍니다.
+    body.querySelector<HTMLElement>('.location-step__error')?.scrollIntoView?.({ block: 'center' });
   };
 
   const goBack = () => {
@@ -187,7 +229,15 @@ export function SubmitFlow({
 
   return (
     <div className="submit-flow" role="dialog" aria-modal="true" aria-label="장소 등록">
-      <div className="submit-flow__body">
+      {/*
+        몇 번 더 눌러야 하는지 모르는 폼은 첫 "다음"에서 이탈합니다. 특히
+        속성 단계가 선택이라는 사실을 그 앞 단계에서는 알 수 없습니다.
+      */}
+      <p className="submit-flow__progress">
+        {ORDER.length}단계 중 {ORDER.indexOf(step) + 1}
+      </p>
+
+      <div className="submit-flow__body" ref={bodyRef}>
         {step === 'basics' && (
           <>
             <BasicsStep categories={categories} draft={draft} onChange={patch} errors={errors} />

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PlaceDraft } from '../shared/placeDraft';
 import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from '../shared/taxonomy';
@@ -110,6 +110,26 @@ describe('SubmitFlow', () => {
     await userEvent.click(screen.getByRole('button', { name: '고치기: 왜 좋았나요' }));
 
     expect(screen.getByLabelText('왜 좋았나요')).toHaveValue(NAMED.summary);
+  });
+
+  it('단계를 넘기면 새 단계의 제목으로 포커스를 옮긴다', async () => {
+    setup(seed({ ...NAMED, ...PLACED }));
+
+    await next();
+
+    // 같은 상자를 계속 쓰기 때문에 스크롤 위치가 그대로 남습니다. 그러면
+    // 다음 단계가 중간부터 보이고, 화면을 안 보는 사람은 단계가 바뀐 것도
+    // 모른 채 이전 단계의 칸을 계속 훑습니다.
+    expect(screen.getByRole('heading', { name: '부모가 궁금해할 것' })).toHaveFocus();
+  });
+
+  it('오류가 난 칸으로 포커스를 옮긴다', async () => {
+    setup(seed({ ...PLACED, categorySlug: 'museum', summary: NAMED.summary }));
+
+    await next();
+
+    // 오류가 화면 밖에 뜨면 버튼을 눌러도 아무 일이 없는 것으로 보입니다.
+    await waitFor(() => expect(screen.getByLabelText('장소 이름')).toHaveFocus());
   });
 
   it('이름을 안 적으면 다음으로 넘어가지 않는다', async () => {
