@@ -1,0 +1,70 @@
+/* 숫자와 자유 입력 칸이 함께 씁니다. 둘의 생김새가 달라야 할 이유가 없습니다. */
+
+.typed-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.typed-field__label {
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.typed-field__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.typed-field__input {
+  flex: 1;
+  /* 다른 칸들과 같은 높이입니다. 폼이 한 줄로 정돈돼 보이는 건 이 일치에서 옵니다. */
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  /* 다른 칸의 트랙과 같은 바닥입니다. 여기가 적는 자리라는 걸 색이 알려줍니다. */
+  background: var(--surface-inset);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-body);
+  letter-spacing: var(--tracking-tight);
+}
+
+/*
+ * 적고 있는 칸은 흰색으로 떠오릅니다. 고른 답이 떠오르는 것과 같은 규칙입니다.
+ * :focus-visible이 아니라 :focus인 이유는, 이 칸은 탭으로 오든 눌러서 오든
+ * 지금 여기에 쓰고 있다는 사실이 보여야 하기 때문입니다.
+ */
+.typed-field__input:focus {
+  outline: none;
+  background: var(--surface);
+  box-shadow: var(--focus-ring);
+}
+
+/* 단위는 값 옆에 붙되 값보다 물러나 있어야 값이 먼저 읽힙니다. */
+.typed-field__unit {
+  flex: none;
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+}
+
+.typed-field__hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+/* 글자 수는 한계에 가까워졌을 때만 보여줍니다. 늘 떠 있으면 재촉으로 읽힙니다. */
+.typed-field__count {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
