@@ -1,3 +1,4 @@
+import { distanceKm } from './distance';
 import type { Coordinates } from './place';
 
 /**
@@ -32,18 +33,9 @@ export const SERVICE_CENTER: Coordinates = { lat: 51.5074, lng: -0.1278 };
  */
 export const SERVICE_RADIUS_KM = 100;
 
-const EARTH_RADIUS_KM = 6371;
-const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
-
 /** 런던 중심에서 몇 km인지 잽니다. 좌표가 숫자가 아니면 NaN을 돌려줍니다. */
-export function distanceFromCenterKm({ lat, lng }: Coordinates): number {
-  const dLat = toRadians(lat - SERVICE_CENTER.lat);
-  const dLng = toRadians(lng - SERVICE_CENTER.lng);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRadians(SERVICE_CENTER.lat)) * Math.cos(toRadians(lat)) * Math.sin(dLng / 2) ** 2;
-
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(a));
+export function distanceFromCenterKm(location: Coordinates): number {
+  return distanceKm(SERVICE_CENTER, location);
 }
 
 /** 등록할 수 있는 범위 안인지 봅니다. 숫자가 아니면 밖으로 봅니다. */
