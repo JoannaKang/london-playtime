@@ -1,6 +1,6 @@
 import { attributesForCategory } from '../src/shared/attributesForCategory';
 import type { AttributeValue } from '../src/shared/attributeValue';
-import { isInsideLondon } from '../src/shared/londonBounds';
+import { isInsideServiceArea, SERVICE_RADIUS_KM } from '../src/shared/serviceArea';
 import { CURRENT_PLACE_SCHEMA_VERSION, type Place } from '../src/shared/place';
 import type { AttributeDefinition, Category } from '../src/shared/taxonomy';
 import { validateAttributes } from '../src/shared/validateAttributes';
@@ -47,7 +47,10 @@ export function placesFromRecords(
     if (!category) fail(`카테고리를 알 수 없습니다: "${values.category ?? ''}"`);
 
     const location = parseLocation(values.lat ?? '', values.lng ?? '');
-    if (!location) fail(`좌표가 런던 범위를 벗어나거나 숫자가 아닙니다: ${values.lat}, ${values.lng}`);
+    if (!location)
+      fail(
+        `좌표가 런던에서 ${SERVICE_RADIUS_KM}km 밖이거나 숫자가 아닙니다: ${values.lat}, ${values.lng}`,
+      );
 
     if (!name || !address || !summary || !category || !location) continue;
 
@@ -115,7 +118,7 @@ function parseLocation(latText: string, lngText: string) {
   const lng = Number(lngText);
   if (latText === '' || lngText === '') return null;
 
-  return isInsideLondon({ lat, lng }) ? { lat, lng } : null;
+  return isInsideServiceArea({ lat, lng }) ? { lat, lng } : null;
 }
 
 function uniqueId(candidate: string, used: Set<string>): string | null {
