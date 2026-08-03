@@ -1,0 +1,40 @@
+/*
+ * 필터 칩 바로 위에 얹습니다.
+ *
+ * 필터 바는 아래에서 safe-area + 36px 자리에 있고 높이가 62px입니다
+ * (세로 여백 12px씩 + 칩 38px). 그 위로 12px을 띄웁니다.
+ * 36px은 구글 로고를 가리지 않으려고 둔 값이라 여기서도 그대로 지켜집니다.
+ */
+.submit-button {
+  position: absolute;
+  right: var(--space-4);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 36px + 62px + var(--space-3));
+  z-index: 1;
+
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-5) 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: var(--text-on-fill);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+  letter-spacing: var(--tracking-tight);
+  white-space: nowrap;
+  /*
+   * 지도 위에 뜨는 요소라 그림자가 없으면 어디까지가 버튼인지 안 보입니다.
+   * 칩보다 한 단계 더 띄워서 이것이 가장 앞에 있는 것으로 읽히게 합니다.
+   */
+  box-shadow:
+    0 2px 6px rgb(34 27 38 / 20%),
+    0 8px 20px rgb(34 27 38 / 22%);
+  cursor: pointer;
+}
+
+.submit-button:active {
+  background: var(--brand-pressed);
+}
