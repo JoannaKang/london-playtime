@@ -73,6 +73,22 @@ describe('useGeolocation', () => {
     expect(result.current.message).toContain('브라우저 설정');
   });
 
+  it('어느 실패든 지금 할 수 있는 다른 길을 함께 알려준다', () => {
+    const { result } = renderHook(() => useGeolocation());
+
+    // 설정에 들어갔다 오라는 말만 남으면 막다른 길입니다. 유모차를 한 손으로
+    // 잡고 서 있는 사람은 대개 그냥 그만둡니다.
+    for (const code of [PERMISSION_DENIED, POSITION_UNAVAILABLE]) {
+      act(() => result.current.locate());
+      failWith(code);
+      expect(result.current.message).toContain('지도를 직접 움직여');
+    }
+
+    vi.stubGlobal('navigator', {});
+    act(() => result.current.locate());
+    expect(result.current.message).toContain('지도를 직접 움직여');
+  });
+
   it('위치를 못 찾으면 다음에 할 일을 알려준다', () => {
     const { result } = renderHook(() => useGeolocation());
     act(() => result.current.locate());
