@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import type { AttributeValue } from './shared/attributeValue';
 import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES, type AttributeDefinition } from './shared/taxonomy';
 import { AttributeStep } from './submit/AttributeStep';
+import { BasicsStep, type BasicsDraft } from './submit/BasicsStep';
 import './index.css';
 
 /**
@@ -37,34 +38,29 @@ function Step({ categorySlug }: { categorySlug: string }) {
   );
 }
 
+/** 코어 단계. 여기서 고른 카테고리가 아래 속성 단계를 바꿉니다. */
+function Basics({ onCategory }: { onCategory: (slug: string) => void }) {
+  const [draft, setDraft] = useState<BasicsDraft>({ name: '', categorySlug: '', summary: '' });
+
+  return (
+    <BasicsStep
+      categories={INITIAL_CATEGORIES}
+      draft={draft}
+      onChange={(patch) => {
+        setDraft((current) => ({ ...current, ...patch }));
+        if (patch.categorySlug) onCategory(patch.categorySlug);
+      }}
+      errors={{ summary: '조금만 더 적어주세요. 다른 부모가 갈지 말지 정하는 근거가 돼요.' }}
+    />
+  );
+}
+
 function Preview() {
   const [categorySlug, setCategorySlug] = useState('cafe');
 
   return (
     <div style={{ background: 'var(--surface)', minHeight: '100vh' }}>
-      <div style={{ display: 'flex', gap: 8, padding: '12px 16px', flexWrap: 'wrap' }}>
-        {INITIAL_CATEGORIES.map((category) => (
-          <button
-            key={category.slug}
-            type="button"
-            onClick={() => setCategorySlug(category.slug)}
-            style={{
-              minHeight: 36,
-              padding: '0 12px',
-              border: 0,
-              borderRadius: 999,
-              background:
-                category.slug === categorySlug ? 'var(--text-primary)' : 'var(--surface-trough)',
-              color: category.slug === categorySlug ? 'var(--text-on-fill)' : 'var(--text-primary)',
-              font: 'inherit',
-              fontSize: 13,
-            }}
-          >
-            {category.label}
-          </button>
-        ))}
-      </div>
-
+      <Basics onCategory={setCategorySlug} />
       <Step key={categorySlug} categorySlug={categorySlug} />
     </div>
   );

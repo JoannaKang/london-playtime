@@ -63,7 +63,7 @@ async function capture() {
 
   await page.goto(URL, { waitUntil: 'networkidle' });
   // 첫 칸이 그려질 때까지 기다립니다. 안 그러면 빈 화면을 찍습니다.
-  await page.waitForSelector('.bool-field');
+  await page.waitForSelector('.basics-step');
   // 칸이 화면보다 길어서 잘립니다. 전체를 이어붙여 한 장으로 만듭니다.
   await page.screenshot({ path: OUT, fullPage: true });
 
