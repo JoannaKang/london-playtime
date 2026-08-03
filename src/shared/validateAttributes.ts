@@ -6,7 +6,8 @@ import type { AttributeDefinition } from './taxonomy';
  * 익명 제출을 받으므로, 정의에 없는 키가 DB에 쌓이지 않도록 여기서 막습니다.
  */
 
-const MAX_TEXT_LENGTH = 200;
+/** 입력 칸도 같은 값을 씁니다. 두 곳에 따로 적으면 폼이 통과시킨 값을 서버가 거절합니다. */
+export const MAX_TEXT_LENGTH = 200;
 
 export interface AttributeValidationResult {
   /** 검증을 통과한 값만 담깁니다. 저장은 이 값으로 하세요. */
