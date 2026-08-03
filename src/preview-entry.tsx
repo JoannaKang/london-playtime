@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { INITIAL_ATTRIBUTES } from './shared/taxonomy';
-import { AttributeBooleanField } from './submit/AttributeBooleanField';
-import { AttributeChoiceField } from './submit/AttributeChoiceField';
+import type { AttributeValue } from './shared/attributeValue';
+import { INITIAL_ATTRIBUTES, type AttributeDefinition } from './shared/taxonomy';
+import { AttributeField } from './submit/AttributeField';
 import './index.css';
 
 /**
@@ -19,27 +19,37 @@ const def = (key: string) => {
   return definition;
 };
 
-function Bool({ k, initial }: { k: string; initial?: boolean }) {
-  const [value, setValue] = useState<boolean | undefined>(initial);
-  return <AttributeBooleanField definition={def(k)} value={value} onChange={setValue} />;
+/**
+ * 실제 폼과 같은 길로 그립니다. AttributeField가 정의의 type을 보고 칸을 고르므로,
+ * 여기서 칸을 직접 고르면 정작 그 판단이 맞는지는 확인하지 못합니다.
+ */
+function Field({ k, initial, as }: { k: string; initial?: AttributeValue; as?: AttributeDefinition }) {
+  const [value, setValue] = useState<AttributeValue | undefined>(initial);
+  return <AttributeField definition={as ?? def(k)} value={value} onChange={setValue} />;
 }
 
-function Choice({ k, initial }: { k: string; initial?: string | string[] }) {
-  const [value, setValue] = useState<string | string[] | undefined>(initial);
-  return <AttributeChoiceField definition={def(k)} value={value} onChange={setValue} />;
-}
+/** 아직 활성 정의가 없는 타입은 여기서 만들어 봅니다. */
+const NOTE: AttributeDefinition = {
+  key: 'parkingNote',
+  label: '주차 안내',
+  type: 'text',
+  categorySlugs: [],
+  order: 99,
+  isActive: true,
+  showInFilter: false,
+};
 
 function Preview() {
   return (
     <div style={{ padding: 16, display: 'grid', gap: 20, background: 'var(--surface)' }}>
-      <Bool k="changingTable" />
-      <Bool k="changingTable" initial={true} />
-      <Bool k="freeAdmission" initial={false} />
-      <Bool k="bookingRequired" initial={true} />
-      <Choice k="strollerIndoor" />
-      <Choice k="liftAccess" initial="stairsOnly" />
-      <Choice k="ageBands" />
-      <Choice k="ageBands" initial={['baby', 'toddler']} />
+      <Field k="changingTable" />
+      <Field k="freeAdmission" initial={false} />
+      <Field k="strollerIndoor" />
+      <Field k="liftAccess" initial="stairsOnly" />
+      <Field k="ageBands" initial={['baby', 'toddler']} />
+      <Field k="durationMinutes" initial={90} />
+      <Field k="durationMinutes" />
+      <Field k="parkingNote" as={NOTE} initial="건물 뒤편에 두 자리 있어요" />
     </div>
   );
 }
