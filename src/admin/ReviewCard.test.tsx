@@ -86,6 +86,32 @@ describe('ReviewCard', () => {
     expect(filled[0]).toHaveTextContent(/하이체어/);
   });
 
+  it('몇 개 중 몇 개를 채웠는지 알려준다', () => {
+    setup();
+
+    // 7개 중 1개와 3개 중 3개를 구분해야 "정보가 부족함" 판정이
+    // 감이 아니라 판단이 됩니다.
+    expect(screen.getByText(/시설 정보 \d+개 중 1개/)).toBeInTheDocument();
+  });
+
+  it('하나도 안 채웠어도 그 사실을 보여준다', () => {
+    setup({ place: { ...pending, attributes: {} } });
+
+    // 폼이 "채운 것이 없어요, 이대로 보내도 괜찮아요"라고 명시적으로
+    // 허용합니다. 흔한 정상 경로가 화면에서 사라지면 안 됩니다.
+    expect(screen.getByText(/시설 정보 \d+개 중 0개/)).toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+
+  it('여러 개를 나열한 값은 알약에 욱여넣지 않는다', () => {
+    setup({ place: { ...pending, attributes: { ageBands: ['baby', 'toddler'] } } });
+
+    // "적합 연령"을 넷 다 고르면 390px에서 세 줄짜리 알약이 됩니다.
+    const [item] = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(item).toHaveAttribute('data-span', 'full');
+    expect(item).toHaveTextContent('적합 연령');
+  });
+
   it('가게를 찾는 링크는 이름과 주소로 연다', () => {
     setup();
 

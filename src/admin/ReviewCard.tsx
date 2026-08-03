@@ -109,11 +109,12 @@ export function ReviewCard({
     rejectButton.current?.focus();
   }, [rejecting]);
 
-  const displays = attributesForCategory(attributes, place.categorySlug)
-    .map((definition) => describeAttribute(place, definition))
-    // 안 채운 속성은 그리지 않습니다. showWhenUnknown은 부모용 규칙입니다.
-    // 관리자에게 "엘리베이터 모름"은 판단 재료가 아니라 소음입니다.
-    .filter((display) => display.state === 'known');
+  const asked = attributesForCategory(attributes, place.categorySlug).map((definition) =>
+    describeAttribute(place, definition),
+  );
+  // 안 채운 속성은 그리지 않습니다. showWhenUnknown은 부모용 규칙입니다.
+  // 관리자에게 "엘리베이터 모름"은 판단 재료가 아니라 소음입니다.
+  const displays = asked.filter((display) => display.state === 'known');
 
   const check = checkPostcode(place.address, geocodedAddress);
   const note = CHECK_NOTE[check];
@@ -179,11 +180,43 @@ export function ReviewCard({
         */}
         <p className="review-card__summary">{place.summary}</p>
 
+        {/*
+          분모를 함께 보여줍니다. 속성 0개는 예외가 아니라 흔한 정상 경로인데
+          (폼이 "채운 것이 없어요, 이대로 보내도 괜찮아요"라고 명시적으로
+          허용합니다), 그때 아무것도 안 그리면 판단 재료가 사라지는 방식으로
+          표현됩니다. 거절 사유 중 하나가 "정보가 부족함"인데 말입니다.
+
+          7개 중 1개와 3개 중 3개를 구분하게 되면 그 판정이 감이 아니라
+          판단이 됩니다.
+        */}
+        {asked.length > 0 && (
+          <p className="review-card__count">
+            시설 정보 {asked.length}개 중 {displays.length}개
+          </p>
+        )}
+
         {displays.length > 0 && (
           <ul className="review-card__attributes">
             {displays.map((item) => (
-              <li key={item.key} className="review-card__attribute" data-tone={item.tone}>
-                {item.headline}
+              <li
+                key={item.key}
+                className="review-card__attribute"
+                data-tone={item.tone}
+                /*
+                  여러 개를 나열하거나 자유롭게 쓴 값은 알약에 담기지 않습니다.
+                  "적합 연령"을 넷 다 고르면 390px에서 세 줄짜리 알약이 됩니다.
+                  describeAttribute가 이 힌트를 이미 계산해 주고 있었습니다.
+                */
+                data-span={item.span}
+              >
+                {item.span === 'full' ? (
+                  <>
+                    <span className="review-card__attribute-label">{item.label}</span>
+                    <span className="review-card__attribute-value">{item.value}</span>
+                  </>
+                ) : (
+                  item.headline
+                )}
               </li>
             ))}
           </ul>

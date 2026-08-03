@@ -171,16 +171,41 @@
   overflow-wrap: anywhere;
 }
 
-/* 좋은 소식과 나쁜 소식을 구분합니다. describeAttribute가 정한 값입니다. */
-.review-card__attribute[data-tone='positive'] {
-  background: var(--category-class-tint);
-  color: var(--category-class-ink);
-}
-
+/*
+ * 나쁜 소식을 후퇴시키지는 않되 경고색으로 혼내지도 않습니다.
+ *
+ * PlaceSheet가 같은 데이터에 이미 내린 결정과 맞춥니다. 여기서만 카테고리
+ * 색을 쓰면 같은 속성이 부모 화면에서는 회색, 관리자 화면에서는 주황이
+ * 됩니다. 게다가 레스토랑 제출의 부정 속성이 하필 레스토랑 색으로 칠해집니다.
+ *
+ * 톤의 의미는 이미 문구 자체가 지고 있습니다 — "계단만 있음"은 색이 없어도
+ * 나쁜 소식입니다.
+ */
 .review-card__attribute[data-tone='caution'],
 .review-card__attribute[data-tone='negative'] {
-  background: var(--category-restaurant-tint);
-  color: var(--category-restaurant-ink);
+  font-weight: var(--weight-semi);
+}
+
+/* 긴 값은 알약이 아니라 한 줄입니다. */
+.review-card__attribute[data-span='full'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  flex-basis: 100%;
+  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-3);
+}
+
+.review-card__attribute-label {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.review-card__count {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 /*
