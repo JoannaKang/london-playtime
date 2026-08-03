@@ -1,0 +1,223 @@
+/*
+ * 판정 카드.
+ *
+ * 읽는 부분은 스크롤하고 버튼은 하단에 고정합니다. 추천 이유를 자르지 않기로
+ * 했으니 카드는 길어질 수 있는데, 그때 버튼이 화면 밖으로 밀려나면 긴 제출일수록
+ * 판정이 번거로워집니다. 판정 비용은 글 길이와 무관해야 합니다.
+ */
+.review-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--surface);
+}
+
+.review-card__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.review-card__name {
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
+  /* 영문 원본이라 길면 단어 안에서 끊깁니다. 이름은 끊겨도 읽혀야 합니다. */
+  overflow-wrap: anywhere;
+}
+
+.review-card__meta {
+  margin: calc(var(--space-3) * -1) 0 0;
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+}
+
+/*
+ * 두 주소를 나란히.
+ *
+ * 격자로 잡아 라벨 폭을 맞춥니다. 값의 시작점이 어긋나면 두 줄을 눈으로
+ * 비교할 수 없고, 비교하라고 만든 자리에서 비교가 안 되면 없는 것과 같습니다.
+ */
+.review-card__addresses {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.review-card__address-row {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-1) var(--space-2);
+  margin: 0 calc(var(--space-2) * -1);
+  border-radius: var(--radius-md);
+}
+
+/* 어긋난 줄만 칠합니다. 둘 다 칠하면 어느 쪽이 문제인지 안 보입니다. */
+.review-card__address-row[data-mismatch='true'] {
+  background: var(--category-cafe-tint);
+}
+
+.review-card__address-label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  color: var(--text-on-sunken);
+  white-space: nowrap;
+}
+
+.review-card__address-value {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.review-card__warning {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  /* 붉은색이 아닙니다. 오류가 아니라 눈여겨보라는 신호입니다. */
+  color: var(--category-cafe-ink);
+  word-break: keep-all;
+}
+
+.review-card__summary {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: 1.65;
+  color: var(--text-primary);
+  word-break: keep-all;
+  /* 줄바꿈을 살립니다. 제출자가 문단을 나눴으면 그대로 읽어야 합니다. */
+  white-space: pre-wrap;
+}
+
+.review-card__attributes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-card__attribute {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--surface-inset);
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  word-break: keep-all;
+}
+
+/* 좋은 소식과 나쁜 소식을 구분합니다. describeAttribute가 정한 값입니다. */
+.review-card__attribute[data-tone='positive'] {
+  background: var(--category-class-tint);
+  color: var(--category-class-ink);
+}
+
+.review-card__attribute[data-tone='caution'],
+.review-card__attribute[data-tone='negative'] {
+  background: var(--category-restaurant-tint);
+  color: var(--category-restaurant-ink);
+}
+
+.review-card__external {
+  align-self: flex-start;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--surface-trough);
+  color: var(--text-primary);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+  text-decoration: none;
+}
+
+/*
+ * 판정 줄. 스크롤되지 않습니다.
+ * 안전 영역은 여기 한 곳에서만 더합니다. 두 군데서 더하면 아이폰에서
+ * 100픽셀 넘는 빈 공간이 생기는데, 헤드리스 브라우저에서는 env()가 0이라
+ * 스크린샷으로 절대 안 보입니다.
+ */
+.review-card__actions {
+  flex: none;
+  padding: var(--space-3) var(--space-4);
+  padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border-hairline);
+  background: var(--surface);
+}
+
+.review-card__decisions,
+.review-card__reasons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.review-card__reasons {
+  flex-wrap: wrap;
+}
+
+.review-card__decisions button,
+.review-card__reasons button {
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
+  background: var(--surface-trough);
+  cursor: pointer;
+  word-break: keep-all;
+}
+
+/*
+ * 승인만 채웁니다. 하루에 대부분은 승인이고, 그게 이 화면의 기본 동작입니다.
+ * 거절까지 강하게 칠하면 둘 중 어느 쪽이 흔한 길인지 화면이 말해주지 않습니다.
+ */
+.review-card__approve {
+  flex: 1;
+  background: var(--brand);
+  color: var(--text-on-fill);
+}
+
+.review-card__approve:active {
+  background: var(--brand-pressed);
+}
+
+/*
+ * 거절과 승인 사이에 "나중에"가 끼어 있습니다. 자리 배치가 곧 오탭 방지입니다.
+ * 가장 파괴적인 버튼과 가장 흔한 버튼을 붙여 놓지 않습니다.
+ */
+.review-card__reject {
+  color: var(--danger);
+}
+
+.review-card__cancel {
+  /* 사유 중 하나로 안 읽히게 한 톤 내립니다. */
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.review-card__decisions button:focus-visible,
+.review-card__reasons button:focus-visible,
+.review-card__external:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
