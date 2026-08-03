@@ -1,0 +1,92 @@
+.choice-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.choice-field__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  word-break: keep-all;
+}
+
+.choice-field__hint {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--text-secondary);
+}
+
+.choice-field__option {
+  border: 0;
+  background: var(--surface-inset);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-tight);
+  word-break: keep-all;
+  cursor: pointer;
+}
+
+/* 고른 답만 흰 칸으로 떠오릅니다. tone 색을 쓰지 않는 이유는 컴포넌트 주석에. */
+.choice-field__option[aria-checked='true'],
+.choice-field__option[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--text-primary);
+  font-weight: var(--weight-semi);
+  box-shadow:
+    inset 0 0 0 1.5px var(--text-primary),
+    var(--shadow-chip);
+}
+
+/*
+ * 하나만 고르는 칸.
+ *
+ * 답이 "매장 안까지 가능" 같은 문장이라 가로로 셋을 늘어놓으면 폰 너비에서
+ * 글자가 잘립니다. 세로로 쌓고 각 행이 너비를 다 쓰게 합니다.
+ */
+.choice-field--single .choice-field__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+}
+
+.choice-field--single .choice-field__option {
+  /* 유모차를 한 손으로 잡고 누릅니다. 44px 기준보다 넉넉하게 둡니다. */
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border-radius: calc(var(--radius-md) - var(--space-1));
+  background: transparent;
+  text-align: left;
+}
+
+/*
+ * 눌린 "모름"은 덜 떠오르게 둡니다. 눌린 것은 보여야 하지만 답한 것과 같은
+ * 무게로 보이면 다 채운 것처럼 착각하게 됩니다.
+ */
+.choice-field__option--unknown[aria-checked='true'] {
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+/* 여러 개 고르는 칸. 답이 짧아서 칩으로 흐르게 둡니다. */
+.choice-field--multi .choice-field__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.choice-field--multi .choice-field__option {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+}
