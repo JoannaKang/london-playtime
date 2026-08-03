@@ -85,7 +85,7 @@
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--chip-tint, var(--surface-sunken));
-  color: var(--chip-ink, var(--text-muted));
+  color: var(--chip-ink, var(--text-on-sunken));
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   word-break: keep-all;
@@ -114,7 +114,7 @@
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--surface-sunken);
-  color: var(--text-muted);
+  color: var(--text-on-sunken);
   font-size: var(--text-sm);
   word-break: keep-all;
 }

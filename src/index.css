@@ -39,7 +39,15 @@
   /* 텍스트 — 중성색을 회색이 아니라 자주 쪽으로 기울여 차갑지 않게 합니다. */
   --text-primary: #221b26; /* on surface 16.76:1 */
   --text-secondary: #5f5566; /* on surface 7.05:1 */
-  --text-muted: #4a4252; /* on surface-sunken 8.63:1 */
+  /*
+   * 회색 바탕 위에 얹는 글자색입니다.
+   *
+   * 이름이 --text-muted였는데 값이 --text-secondary보다 어두워서, 이름만 보고
+   * "더 물러난 색"으로 쓰다가 오히려 더 튀어 보이는 일이 생겼습니다.
+   * 제출 폼의 "모름"이 답들보다 굵고 진해 보인 게 그래서였습니다.
+   * 밝기가 아니라 놓이는 자리로 이름을 붙입니다. --text-on-fill과 같은 식입니다.
+   */
+  --text-on-sunken: #4a4252; /* on surface-sunken 8.63:1 */
   --text-on-fill: #fff;
 
   --border-hairline: #e7e1ec;
