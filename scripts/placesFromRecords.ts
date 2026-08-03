@@ -1,13 +1,11 @@
 import { attributesForCategory } from '../src/shared/attributesForCategory';
 import type { AttributeValue } from '../src/shared/attributeValue';
+import { isInsideLondon } from '../src/shared/londonBounds';
 import { CURRENT_PLACE_SCHEMA_VERSION, type Place } from '../src/shared/place';
 import type { AttributeDefinition, Category } from '../src/shared/taxonomy';
 import { validateAttributes } from '../src/shared/validateAttributes';
 import { parseAttributeCell } from './attributeCell';
 import type { CsvRecord } from './csv';
-
-/** 좌표 부호를 빠뜨리는 실수가 흔해서 런던 밖이면 오류로 봅니다. */
-const LONDON_BOUNDS = { minLat: 51.28, maxLat: 51.7, minLng: -0.52, maxLng: 0.34 };
 
 export interface ImportIssue {
   line: number;
@@ -115,15 +113,9 @@ function findCategory(text: string, categories: Category[]): Category | undefine
 function parseLocation(latText: string, lngText: string) {
   const lat = Number(latText);
   const lng = Number(lngText);
-  if (latText === '' || lngText === '' || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (latText === '' || lngText === '') return null;
 
-  const inside =
-    lat >= LONDON_BOUNDS.minLat &&
-    lat <= LONDON_BOUNDS.maxLat &&
-    lng >= LONDON_BOUNDS.minLng &&
-    lng <= LONDON_BOUNDS.maxLng;
-
-  return inside ? { lat, lng } : null;
+  return isInsideLondon({ lat, lng }) ? { lat, lng } : null;
 }
 
 function uniqueId(candidate: string, used: Set<string>): string | null {
