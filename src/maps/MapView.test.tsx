@@ -47,6 +47,16 @@ describe('MapView', () => {
     expect(LONDON_CENTER).toEqual(SERVICE_CENTER);
   });
 
+  it('한 손가락으로 지도를 밀 수 있다', async () => {
+    render(<MapView loadScript={succeeds} />);
+
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalled());
+    // 기본값은 지도가 스크롤되는 상자 안에 있으면 두 손가락을 요구합니다.
+    // 등록 폼의 지도가 그 경우인데, 유모차를 한 손으로 잡은 사람에게
+    // 두 손가락은 막힌 길입니다.
+    expect(mapConstructor.mock.calls[0][1]).toMatchObject({ gestureHandling: 'greedy' });
+  });
+
   it('근교까지는 줌아웃되지만 그 밖으로는 나가지 않는다', async () => {
     render(<MapView loadScript={succeeds} />);
 
