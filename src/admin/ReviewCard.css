@@ -175,14 +175,42 @@
   background: var(--surface);
 }
 
-.review-card__decisions,
-.review-card__reasons {
+.review-card__decisions {
   display: flex;
   gap: var(--space-2);
 }
 
 .review-card__reasons {
-  flex-wrap: wrap;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* 묶음으로 포커스를 옮기지만 그 자체에 링을 그리지는 않습니다. */
+.review-card__reasons:focus {
+  outline: none;
+}
+
+.review-card__reason-label {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+.review-card__reason-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* 셋이 폭을 나눠 갖습니다. 라벨 길이가 달라도 크기가 같아야 합니다. */
+.review-card__reason {
+  flex: 1;
+  padding: 0 var(--space-2);
+}
+
+.review-card__cancel {
+  width: 100%;
 }
 
 /*
@@ -228,8 +256,19 @@
  * 거절과 승인 사이에 "나중에"가 끼어 있습니다. 자리 배치가 곧 오탭 방지입니다.
  * 가장 파괴적인 버튼과 가장 흔한 버튼을 붙여 놓지 않습니다.
  */
-.review-card__reject {
+/*
+ * 되돌릴 수 없는 쪽은 색이 아니라 형태로 구분합니다.
+ *
+ * 글자색만 달랐을 때는 적록 색각 이상에서 어두운 적갈색과 어두운 회흑색이
+ * 거의 같아졌습니다. 테두리를 두르면 세 버튼이 서로 다른 형태를 갖습니다 —
+ * 테두리형(되돌릴 수 없음) / 민면형(중립) / 채움형(주). 흑백에서도 남습니다.
+ *
+ * 1.5px inset 링은 BasicsStep·LocationStep의 aria-invalid 처리와 같은 값입니다.
+ */
+.review-card__reject,
+.review-card__reason {
   color: var(--danger);
+  box-shadow: inset 0 0 0 1.5px var(--danger);
 }
 
 .review-card__cancel {
@@ -238,8 +277,30 @@
   color: var(--text-secondary);
 }
 
+/*
+ * 흔한 길과 되돌릴 수 없는 길 사이를 벌립니다. gap을 통으로 키우면 거절과
+ * 나중에도 같이 벌어져서, 정작 붙어 있으면 안 되는 쌍만 벌릴 수가 없습니다.
+ */
+.review-card__approve {
+  margin-left: var(--space-2);
+}
+
 .review-card__action:focus-visible,
 .review-card__external:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
+}
+
+/*
+ * 포커스 링이 위험 테두리를 덮지 않게 합칩니다.
+ *
+ * 위 규칙과 특정도가 같아서(둘 다 0,2,0) 나중에 쓴 이쪽이 이깁니다. 이걸
+ * 빼면 거절 버튼에 포커스가 갈 때 위험 표시가 사라집니다. BasicsStep.css의
+ * aria-invalid 처리에서 똑같이 겪은 일입니다.
+ */
+.review-card__reject:focus-visible,
+.review-card__reason:focus-visible {
+  box-shadow:
+    inset 0 0 0 1.5px var(--danger),
+    var(--focus-ring);
 }

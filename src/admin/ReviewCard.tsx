@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { describeAttribute } from '../places/describeAttribute';
 import { attributesForCategory } from '../shared/attributesForCategory';
 import type { Place } from '../shared/place';
@@ -26,6 +26,9 @@ import './ReviewCard.css';
  * 운영 중에 바뀔 이유가 없습니다.
  */
 export type RejectReason = 'spam' | 'duplicate' | 'thin';
+
+/** 화면에 보이는 라벨과 묶음의 접근성 이름이 같은 문자열이어야 합니다. */
+const REASON_LABEL_ID = 'review-card-reason-label';
 
 const REJECT_REASONS: { code: RejectReason; label: string }[] = [
   { code: 'spam', label: '광고·스팸' },
@@ -64,6 +67,39 @@ export function ReviewCard({
   now = new Date(),
 }: ReviewCardProps) {
   const [rejecting, setRejecting] = useState(false);
+  const rejectButton = useRef<HTMLButtonElement>(null);
+  const reasonGroup = useRef<HTMLDivElement>(null);
+  /** 취소로 접었을 때만 포커스를 되돌립니다. 첫 렌더에서 뺏으면 안 됩니다. */
+  const returning = useRef(false);
+
+  /*
+   * 다음 제출로 넘어가면 사유 화면을 접습니다.
+   *
+   * 이게 없으면 사유 화면이 뜬 채로 다음 카드가 들어오고, 그러면 새 제출을
+   * 보지도 않고 거절할 수 있습니다. 부모가 key를 주면 풀리는 문제지만,
+   * 그건 부모에게 떠넘긴 암묵 계약입니다. 카드가 스스로 지킵니다.
+   */
+  useEffect(() => setRejecting(false), [place.id]);
+
+  /*
+   * 전환할 때 포커스를 옮깁니다.
+   *
+   * 방금 누른 버튼이 사라지면 포커스가 갈 곳을 잃습니다. 키보드로는 Tab을
+   * 처음부터 다시 돌려야 하고, 화면 낭독으로는 화면이 바뀐 사실 자체를
+   * 모릅니다. 묶음으로 옮기면 "왜 거절하나요?"가 함께 읽힙니다.
+   *
+   * 반드시 렌더가 끝난 뒤에 옮깁니다. 누르는 자리에서 바로 focus()를 부르면
+   * 돌아갈 버튼이 아직 없어서 아무 일도 안 일어나는데, 그때 React가 DOM
+   * 노드를 재사용하는 바람에 방금 누른 "취소"가 그대로 "승인" 버튼이 되고
+   * 포커스가 거기 남습니다. 취소한 다음 한 번 더 누르면 승인이 됩니다.
+   */
+  useEffect(() => {
+    if (rejecting) return reasonGroup.current?.focus();
+    if (!returning.current) return;
+
+    returning.current = false;
+    rejectButton.current?.focus();
+  }, [rejecting]);
 
   const displays = attributesForCategory(attributes, place.categorySlug)
     .map((definition) => describeAttribute(place, definition))
@@ -144,21 +180,44 @@ export function ReviewCard({
       */}
       <div className="review-card__actions">
         {rejecting ? (
-          <div className="review-card__reasons" role="group" aria-label="거절 사유">
-            {REJECT_REASONS.map(({ code, label }) => (
-              <button
-                key={code}
-                type="button"
-                className="review-card__action review-card__reason"
-                onClick={() => onReject(code)}
-              >
-                {label}
-              </button>
-            ))}
+          <div
+            className="review-card__reasons"
+            role="group"
+            aria-labelledby={REASON_LABEL_ID}
+            ref={reasonGroup}
+            tabIndex={-1}
+          >
+            {/* 눈에도 보이는 라벨입니다. 알약 셋이 예고 없이 나타나면 무엇을
+                고르라는 건지 화면이 말해주지 않습니다. */}
+            <p className="review-card__reason-label" id={REASON_LABEL_ID}>
+              왜 거절하나요?
+            </p>
+            <div className="review-card__reason-row">
+              {REJECT_REASONS.map(({ code, label }) => (
+                <button
+                  key={code}
+                  type="button"
+                  className="review-card__action review-card__reason"
+                  onClick={() => onReject(code)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {/*
+              취소를 맨 아래 전폭으로 둡니다.
+              바로 앞 화면에서 이 자리는 "승인"이었습니다. 소파에서 위치
+              기억으로 누르는 상황이라, 거절을 잘못 누른 걸 못 본 채 습관대로
+              여기를 누르면 그 한 번이 거절 확정이 됩니다. 그 자리에 탈출구를
+              두면 잘못 누른 결과가 "취소"입니다.
+            */}
             <button
               type="button"
               className="review-card__action review-card__cancel"
-              onClick={() => setRejecting(false)}
+              onClick={() => {
+                returning.current = true;
+                setRejecting(false);
+              }}
             >
               취소
             </button>
@@ -177,6 +236,7 @@ export function ReviewCard({
               type="button"
               className="review-card__action review-card__reject"
               onClick={() => setRejecting(true)}
+              ref={rejectButton}
             >
               거절
             </button>

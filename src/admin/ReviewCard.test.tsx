@@ -28,7 +28,8 @@ const setup = (props: Partial<React.ComponentProps<typeof ReviewCard>> = {}) => 
   const onApprove = vi.fn();
   const onReject = vi.fn();
   const onSkip = vi.fn();
-  render(
+
+  const card = (extra: Partial<React.ComponentProps<typeof ReviewCard>>) => (
     <ReviewCard
       place={pending}
       category={restaurant}
@@ -38,9 +39,18 @@ const setup = (props: Partial<React.ComponentProps<typeof ReviewCard>> = {}) => 
       onReject={onReject}
       onSkip={onSkip}
       {...props}
-    />,
+      {...extra}
+    />
   );
-  return { onApprove, onReject, onSkip };
+
+  const view = render(card({}));
+
+  // 큐가 같은 컴포넌트에 다음 제출을 넣는 상황을 흉내냅니다. key를 주지
+  // 않는 것이 핵심입니다 — 카드가 스스로 정리하는지 보려는 것입니다.
+  const rerender = (extra: Partial<React.ComponentProps<typeof ReviewCard>>) =>
+    view.rerender(card(extra));
+
+  return { onApprove, onReject, onSkip, rerender };
 };
 
 describe('ReviewCard', () => {
@@ -150,6 +160,49 @@ describe('ReviewCard', () => {
 
     expect(onReject).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: '승인' })).toBeInTheDocument();
+  });
+
+  it('사유를 고르라고 눈에 보이게 말한다', async () => {
+    setup();
+
+    await userEvent.click(screen.getByRole('button', { name: '거절' }));
+
+    // aria-label만 있으면 보조기술 전용입니다. 눈으로 보는 사람에게는
+    // 알약 셋이 예고 없이 나타납니다.
+    expect(screen.getByText('왜 거절하나요?')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '왜 거절하나요?' })).toBeInTheDocument();
+  });
+
+  it('거절로 넘어가면 포커스를 사유 묶음으로 옮긴다', async () => {
+    setup();
+
+    await userEvent.click(screen.getByRole('button', { name: '거절' }));
+
+    // 방금 누른 버튼이 사라지면 포커스가 body로 떨어집니다. 키보드로는
+    // Tab을 처음부터 다시 돌려야 하고, 낭독으로는 화면이 바뀐 줄도 모릅니다.
+    expect(screen.getByRole('group', { name: '왜 거절하나요?' })).toHaveFocus();
+  });
+
+  it('취소하면 포커스를 거절 버튼으로 되돌린다', async () => {
+    setup();
+
+    await userEvent.click(screen.getByRole('button', { name: '거절' }));
+    await userEvent.click(screen.getByRole('button', { name: '취소' }));
+
+    expect(screen.getByRole('button', { name: '거절' })).toHaveFocus();
+  });
+
+  it('다음 제출로 넘어가면 사유 화면을 접는다', async () => {
+    const { rerender, onReject } = setup();
+
+    await userEvent.click(screen.getByRole('button', { name: '거절' }));
+    rerender({ place: { ...pending, id: 'other', name: 'Towpath Café' } });
+
+    // 사유 화면이 뜬 채로 다음 카드가 들어오면, 새 제출을 보지도 않고
+    // 거절할 수 있습니다. 부모가 key를 주면 풀리지만 그건 암묵 계약입니다.
+    expect(screen.getByRole('button', { name: '승인' })).toBeInTheDocument();
+    expect(screen.queryByText('왜 거절하나요?')).not.toBeInTheDocument();
+    expect(onReject).not.toHaveBeenCalled();
   });
 
   it('판단이 안 서면 미뤄둘 수 있다', async () => {
