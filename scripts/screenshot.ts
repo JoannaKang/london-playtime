@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { chromium, type Page } from 'playwright';
+import { chromium, type BrowserContext, type Page } from 'playwright';
 import { installMapStub } from './browserMapStub';
 
 /**
@@ -73,8 +73,50 @@ async function capture() {
   await shoot(page, '02-sheet');
 
   await capturePins(page);
+  await captureSubmitFlow(context, page);
 
   await browser.close();
+}
+
+/**
+ * 장소 등록 폼의 세 단계를 찍습니다.
+ *
+ * 위치는 스텁 지도로는 고를 수 없어서(리스너가 아무 일도 하지 않습니다)
+ * 저장소에 초안을 미리 심어 통과시킵니다. 확인하려는 것은 각 단계의 화면이지
+ * 지도 조작이 아닙니다.
+ */
+async function captureSubmitFlow(context: BrowserContext, page: Page) {
+  await page.addInitScript((draft: string) => sessionStorage.setItem('london-playtime:draft', draft),
+    JSON.stringify({
+      location: { lat: 51.5296, lng: -0.0553 },
+      address: 'E2 9PA',
+      name: '',
+      categorySlug: '',
+      summary: '',
+      attributes: {},
+    }),
+  );
+  await page.reload({ waitUntil: 'networkidle' });
+  await markMapArea(page);
+
+  await page.getByRole('button', { name: '장소 등록' }).click();
+  await page.waitForSelector('.location-step');
+  await shoot(page, '05-submit-location');
+
+  await page.getByRole('button', { name: '다음' }).click();
+  await page.waitForSelector('.basics-step');
+  await page.getByLabel('장소 이름').fill('Dishoom Covent Garden');
+  await page.getByRole('radio', { name: /레스토랑/ }).click();
+  await page
+    .getByLabel('왜 좋았나요')
+    .fill('유모차를 끌고 들어가도 자리를 옮겨주고, 아이 의자가 넉넉해요.');
+  await shoot(page, '06-submit-basics');
+
+  await page.getByRole('button', { name: '다음' }).click();
+  await page.waitForSelector('.attr-step');
+  await shoot(page, '07-submit-attributes');
+
+  await context.clearCookies();
 }
 
 interface MarkerStub {
