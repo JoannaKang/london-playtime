@@ -90,9 +90,9 @@ async function captureSubmitFlow(context: BrowserContext, page: Page) {
     JSON.stringify({
       location: { lat: 51.5296, lng: -0.0553 },
       address: 'E2 9PA',
-      name: '',
-      categorySlug: '',
-      summary: '',
+      name: 'Dishoom Covent Garden',
+      categorySlug: 'restaurant',
+      summary: '유모차를 끌고 들어가도 자리를 옮겨주고, 아이 의자가 넉넉해요.',
       attributes: {},
     }),
   );
@@ -113,8 +113,8 @@ async function captureSubmitFlow(context: BrowserContext, page: Page) {
   await shoot(page, '06-submit-attributes');
 
   await page.getByRole('button', { name: '다음' }).click();
-  await page.waitForSelector('.location-step');
-  await shoot(page, '07-submit-location');
+  await page.waitForSelector('.review-step');
+  await shoot(page, '07-submit-review');
 
   await context.clearCookies();
 }

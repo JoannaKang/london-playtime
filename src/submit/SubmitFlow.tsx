@@ -7,13 +7,14 @@ import type { SubmitResult } from './submitPlace';
 import { AttributeStep } from './AttributeStep';
 import { BasicsStep } from './BasicsStep';
 import { LocationStep } from './LocationStep';
+import { ReviewStep } from './ReviewStep';
 import { clearDraft, readDraft, writeDraft } from './draftStorage';
 import './SubmitFlow.css';
 
 /**
  * 세 단계를 잇습니다.
  *
- *   어떤 곳이에요?  →  부모가 궁금해할 것(선택)  →  여기가 맞나요?
+ *   어떤 곳이에요?(위치 포함)  →  부모가 궁금해할 것(선택)  →  이대로 보낼까요?
  *
  * 마지막 단계는 통째로 건너뛸 수 있습니다. 속성을 하나도 안 채워도 장소는
  * 지도에 오릅니다. 채우라고 붙잡으면 아무것도 안 들어옵니다.
@@ -23,32 +24,33 @@ import './SubmitFlow.css';
  * 붙은 뒤에는 고치는 대로 사라져야 하므로, 값이 바뀌면 그 칸의 오류를 지웁니다.
  */
 
-type StepName = 'location' | 'basics' | 'attributes';
+type StepName = 'basics' | 'attributes' | 'review';
 
 /** 각 단계에서 다음으로 가기 전에 확인할 것들입니다. */
 const REQUIRED: Record<StepName, DraftField[]> = {
-  basics: ['name', 'categorySlug', 'summary'],
+  // 위치가 여기 있는 이유는 아래 ORDER 주석에 적었습니다.
+  basics: ['name', 'categorySlug', 'summary', 'location', 'address'],
   attributes: [],
-  location: ['location', 'address'],
+  review: [],
 };
 
 /**
  * 무엇을 먼저 물을지.
  *
- * 처음에는 위치를 맨 앞에 뒀습니다. "제출하는 가장 흔한 순간은 지금 그
- * 카페에 앉아 있을 때"라는 전제였는데, 실제로 써 보니 그 전제가 자주
- * 어긋납니다. 집에서 가본 곳을 떠올리며 넣을 때는 이름은 알아도 우편번호를
- * 알 길이 없고, 그러면 첫 화면부터 막힙니다.
+ * 두 번 바꿨습니다. 처음에는 위치가 맨 앞이었습니다. "제출하는 가장 흔한
+ * 순간은 지금 그 카페에 앉아 있을 때"라는 전제였는데, 집에서 가본 곳을
+ * 떠올리며 넣을 때는 이름은 알아도 우편번호를 알 길이 없어 첫 화면부터
+ * 막혔습니다. 그래서 위치를 맨 뒤로 보냈더니, 이번에는 지금 있는 곳과
+ * 등록하려는 곳이 멀 때 지도에서 그 자리를 찾기가 어려웠습니다.
  *
- * 그래서 아는 것부터 묻고, 지도는 마지막에 "여기가 맞나요"를 확인하는
- * 자리로 씁니다. 그 자리에 왔을 때는 이미 이름을 적었으니 지도에서 찾기도
- * 쉽습니다. 카페에 앉아 있는 사람은 여전히 현재 위치 한 번이면 끝납니다.
+ * 이제 위치는 이름 바로 옆에 있습니다. 이름과 위치는 같은 질문의 두 조각이고,
+ * 이름을 적는 순간 그 이름으로 지도에서 찾아줄 수 있기 때문입니다. 서로
+ * 떨어져 있으면 그 연결이 끊깁니다.
  *
- * 잃는 것도 있습니다. 근처 중복 안내가 좌표가 정해지는 순간에 뜨는데,
- * 이제 그 순간이 맨 뒤입니다. 다 적은 뒤에 "이미 있어요"를 보게 되어
- * 예전보다 늦습니다. 이름으로 겹치는 곳을 먼저 찾아주는 것은 따로 다룹니다.
+ * 마지막은 확인입니다. 무엇을 보내는지 한 화면에서 보고, 고칠 것이 있으면
+ * 그 단계로 돌아갑니다.
  */
-const ORDER: StepName[] = ['basics', 'attributes', 'location'];
+const ORDER: StepName[] = ['basics', 'attributes', 'review'];
 
 /**
  * 보내는 동안의 상태.
@@ -186,21 +188,24 @@ export function SubmitFlow({
   return (
     <div className="submit-flow" role="dialog" aria-modal="true" aria-label="장소 등록">
       <div className="submit-flow__body">
-        {step === 'location' && (
-          <LocationStep
-            location={draft.location}
-            address={draft.address}
-            onLocation={(location) => patch({ location })}
-            onAddress={(address) => patch({ address })}
-            errors={errors}
-            places={places}
-          >
-            {renderMap?.({ center: draft.location, onChange: (location) => patch({ location }) })}
-          </LocationStep>
-        )}
-
         {step === 'basics' && (
-          <BasicsStep categories={categories} draft={draft} onChange={patch} errors={errors} />
+          <>
+            <BasicsStep categories={categories} draft={draft} onChange={patch} errors={errors} />
+            {/*
+              위치를 같은 단계에 둡니다. 이름과 위치는 같은 질문의 두 조각이고,
+              적은 이름으로 지도에서 찾아주려면 둘이 한 화면에 있어야 합니다.
+            */}
+            <LocationStep
+              location={draft.location}
+              address={draft.address}
+              onLocation={(location) => patch({ location })}
+              onAddress={(address) => patch({ address })}
+              errors={errors}
+              places={places}
+            >
+              {renderMap?.({ center: draft.location, onChange: (location) => patch({ location }) })}
+            </LocationStep>
+          </>
         )}
 
         {step === 'attributes' && (
@@ -209,6 +214,15 @@ export function SubmitFlow({
             categorySlug={draft.categorySlug}
             values={draft.attributes}
             onChange={(attributes) => patch({ attributes })}
+          />
+        )}
+
+        {step === 'review' && (
+          <ReviewStep
+            draft={draft}
+            categories={categories}
+            definitions={definitions}
+            onEdit={setStep}
           />
         )}
       </div>

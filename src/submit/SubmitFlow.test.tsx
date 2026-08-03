@@ -85,13 +85,31 @@ describe('SubmitFlow', () => {
     expect(screen.getByRole('heading', { name: '어떤 곳이에요?' })).toBeInTheDocument();
   });
 
-  it('지도는 마지막에 확인하는 자리로 쓴다', async () => {
-    setup(seed(NAMED));
+  it('이름과 위치를 한 화면에서 묻는다', () => {
+    setup();
+
+    // 둘은 같은 질문의 두 조각입니다. 떨어져 있으면 적은 이름으로 지도에서
+    // 찾아주는 연결이 끊깁니다.
+    expect(screen.getByRole('heading', { name: '어떤 곳이에요?' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '어디에 있나요?' })).toBeInTheDocument();
+  });
+
+  it('마지막에는 무엇을 보내는지 다시 보여준다', async () => {
+    setup(seed({ ...NAMED, ...PLACED }));
 
     await goToLastStep();
 
-    // 여기 올 때는 이미 이름을 적었으니 지도에서 찾기도 쉽습니다.
-    expect(screen.getByRole('heading', { name: '여기가 맞나요?' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '이대로 보낼까요?' })).toBeInTheDocument();
+    expect(screen.getByText('Young V&A')).toBeInTheDocument();
+  });
+
+  it('확인 화면에서 고치기를 누르면 그 단계로 돌아간다', async () => {
+    setup(seed({ ...NAMED, ...PLACED }));
+    await goToLastStep();
+
+    await userEvent.click(screen.getByRole('button', { name: '고치기: 왜 좋았나요' }));
+
+    expect(screen.getByLabelText('왜 좋았나요')).toHaveValue(NAMED.summary);
   });
 
   it('이름을 안 적으면 다음으로 넘어가지 않는다', async () => {
@@ -103,14 +121,14 @@ describe('SubmitFlow', () => {
     expect(screen.getByText('장소 이름이 필요해요.')).toBeInTheDocument();
   });
 
-  it('위치를 안 정하면 보내지 않는다', async () => {
-    const { onSubmit } = setup(seed(NAMED));
-    await goToLastStep();
+  it('위치를 안 정하면 다음으로 넘어가지 않는다', async () => {
+    setup(seed(NAMED));
 
     await next();
 
-    expect(onSubmit).not.toHaveBeenCalled();
+    // 이름만 알고 어디인지 모르는 장소는 지도에 찍을 수 없습니다.
     expect(screen.getByText('지도에서 위치를 먼저 정해주세요.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '어떤 곳이에요?' })).toBeInTheDocument();
   });
 
   it('적는 도중에는 오류를 띄우지 않는다', async () => {
@@ -265,12 +283,12 @@ describe('SubmitFlow', () => {
     expect(await screen.findByText('고마워요. 잘 받았어요.')).toBeInTheDocument();
   });
 
-  it('앞 단계 값이 무너져 있으면 마지막에 잡아낸다', async () => {
+  it('짧은 추천 이유는 첫 단계에서 걸린다', async () => {
     // 열 자 미만이라 통과하지 못합니다.
     const { onSubmit } = setup(seed({ ...NAMED, ...PLACED, summary: '좋아요' }));
+
     await next();
 
-    // 앞 단계를 지나온 뒤에도 값은 바뀔 수 있습니다. 첫 단계에서 걸립니다.
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByText(/조금만 더 적어주세요/)).toBeInTheDocument();
   });

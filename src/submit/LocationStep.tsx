@@ -67,12 +67,7 @@ export function LocationStep({
 
   return (
     <section className="location-step">
-      {/*
-        마지막 단계입니다. 여기 오기 전에 이름과 추천 이유를 이미 적었으므로,
-        묻는 것이 아니라 확인하는 자리입니다. "어디예요?"는 아무 단서 없이
-        답을 요구하는 말이었습니다.
-      */}
-      <h2 className="location-step__title">여기가 맞나요?</h2>
+      <h2 className="location-step__title">어디에 있나요?</h2>
 
       <div className="location-step__map">
         {children ?? (
