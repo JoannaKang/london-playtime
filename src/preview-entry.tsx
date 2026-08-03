@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createGoogleMapsLoader } from './maps/googleMapsLoader';
 import { MapView } from './maps/MapView';
-import type { AttributeValue } from './shared/attributeValue';
 import type { Coordinates } from './shared/place';
 import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES, type AttributeDefinition } from './shared/taxonomy';
 import { AttributeStep } from './submit/AttributeStep';
@@ -34,7 +33,7 @@ const NOTE: AttributeDefinition = {
 
 /** 카테고리를 바꿔가며 무엇을 묻는지 보기 위한 받침대입니다. */
 function Step({ categorySlug }: { categorySlug: string }) {
-  const [values, setValues] = useState<Record<string, AttributeValue>>({});
+  const [values, setValues] = useState<Record<string, unknown>>({});
   return (
     <AttributeStep
       definitions={[...INITIAL_ATTRIBUTES, NOTE]}

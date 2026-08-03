@@ -22,8 +22,9 @@ export interface AttributeStepProps {
   /** 전체 정의. 카테고리에 맞는 것만 이 안에서 골라냅니다. */
   definitions: AttributeDefinition[];
   categorySlug: string;
-  values: Record<string, AttributeValue>;
-  onChange: (values: Record<string, AttributeValue>) => void;
+  /** 아직 검증 전이라 무엇이든 들어 있을 수 있습니다. 좁히는 일은 각 칸이 합니다. */
+  values: Record<string, unknown>;
+  onChange: (values: Record<string, unknown>) => void;
 }
 
 export function AttributeStep({

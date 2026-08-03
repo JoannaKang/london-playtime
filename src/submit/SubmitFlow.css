@@ -1,0 +1,84 @@
+/*
+ * 폼이 지도 위를 통째로 덮습니다. 반쯤 덮으면 뒤의 지도가 계속 움직이는 것처럼
+ * 보여서 어디에 집중해야 할지 흐려집니다.
+ */
+.submit-flow {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+/* 단계 내용만 스크롤합니다. 아래 버튼은 늘 같은 자리에 있어야 합니다. */
+.submit-flow__body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.submit-flow__actions {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4)
+    calc(env(safe-area-inset-bottom, 0px) + var(--space-3));
+  /* 스크롤되는 내용과 버튼이 붙어 보이지 않게 경계를 만듭니다. */
+  box-shadow: 0 -1px 0 var(--border-hairline);
+  background: var(--surface);
+}
+
+.submit-flow__back,
+.submit-flow__next {
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semi);
+  letter-spacing: var(--tracking-tight);
+  word-break: keep-all;
+  cursor: pointer;
+}
+
+/*
+ * 뒤로 가기는 그만두는 길이라 눈에 덜 띄어야 합니다. 다만 감추지는 않습니다.
+ * 되돌릴 방법이 안 보이는 폼은 시작하기가 무섭습니다.
+ */
+.submit-flow__back {
+  flex: none;
+  padding: 0 var(--space-4);
+  background: var(--surface-inset);
+  color: var(--text-secondary);
+}
+
+.submit-flow__next {
+  flex: 1;
+  background: var(--brand);
+  color: var(--text-on-fill);
+}
+
+.submit-flow__next:active {
+  background: var(--brand-pressed);
+}
+
+.submit-flow__error {
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--brand);
+  word-break: keep-all;
+}
+
+/*
+ * 즉시 올라가지 않는다는 사실을 보내기 직전에 알려줍니다. 보낸 뒤에 알려주면
+ * 지도에서 자기 장소를 찾다가 실패한 줄 알고 다시 보냅니다.
+ */
+.submit-flow__note {
+  margin: 0;
+  padding: 0 var(--space-4) calc(env(safe-area-inset-bottom, 0px) + var(--space-3));
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  text-align: center;
+  word-break: keep-all;
+}

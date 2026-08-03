@@ -24,7 +24,12 @@ import { AttributeTextField } from './AttributeTextField';
 
 export interface AttributeFieldProps {
   definition: AttributeDefinition;
-  value: AttributeValue | undefined;
+  /**
+   * unknown인 이유는 이 값이 아직 검증을 지나지 않았기 때문입니다.
+   * 저장소에서 되살렸거나 운영 중 타입이 바뀐 값일 수 있습니다.
+   * 좁히는 일은 아래 각 갈래가 합니다.
+   */
+  value: unknown;
   /** undefined는 "모름"입니다. 저장할 때 키째로 빼세요. */
   onChange: (value: AttributeValue | undefined) => void;
 }
