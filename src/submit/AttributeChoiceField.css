@@ -31,6 +31,11 @@
   font-weight: var(--weight-medium);
   letter-spacing: var(--tracking-tight);
   word-break: keep-all;
+  /*
+   * 답 목록은 DB에서 옵니다. 공백 없는 긴 라벨 하나가 들어오면 keep-all만으로는
+   * 줄이 안 끊겨 칸을 뚫고 나갑니다. 마지막 수단으로 아무 데서나 끊게 둡니다.
+   */
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -59,18 +64,25 @@
 .choice-field--single .choice-field__options {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  /*
+   * 행 사이를 붙입니다. 떼어놓으면 "네 개의 행"이 아니라 "떨어져 있는 네 문장"
+   * 으로 읽혀서 하나의 질문이라는 게 안 보입니다. 고른 행은 그림자로 뜨므로
+   * 간격이 없어도 구분됩니다.
+   */
+  gap: 0;
   padding: var(--space-1);
   border-radius: var(--radius-md);
   background: var(--surface-inset);
 }
 
 .choice-field--single .choice-field__option {
-  /* 유모차를 한 손으로 잡고 누릅니다. 44px 기준보다 넉넉하게 둡니다. */
-  min-height: 48px;
+  /*
+   * 이 행은 폭이 358px입니다. 폭이 좁은 예/아니오 세그먼트와 달리 몇 px
+   * 빗나가도 옆 답을 누를 위험이 없어서 44px 기준으로 충분합니다.
+   */
+  min-height: 44px;
   padding: 0 var(--space-3);
   border-radius: calc(var(--radius-md) - var(--space-1));
-  background: transparent;
   text-align: left;
 }
 
@@ -91,7 +103,13 @@
 
 .choice-field--multi .choice-field__option {
   min-height: 44px;
-  padding: 0 var(--space-4);
+  /*
+   * 16px이면 연령대 네 칩의 총합이 357px로 가용 폭 358px을 아슬아슬하게
+   * 넘겨 마지막 하나가 줄바꿈됐습니다. 12px로 32px을 벌어 여유를 둡니다.
+   * 다만 줄바꿈 자체는 정상입니다. 답 목록이 DB에서 오므로 운영자가 항목을
+   * 늘리면 언제든 넘칩니다. 고정 열 그리드로 바꾸지 마세요.
+   */
+  padding: 0 var(--space-3);
   border-radius: var(--radius-pill);
   /* 흰 종이 위에는 흰 칩이 떠오를 바닥이 없습니다. 칩이 자기 바닥을 만듭니다. */
   background: var(--surface-trough);
