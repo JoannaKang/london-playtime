@@ -39,9 +39,14 @@
   background: var(--surface);
   color: var(--text-primary);
   font-weight: var(--weight-semi);
-  box-shadow:
-    inset 0 0 0 1.5px var(--text-primary),
-    var(--shadow-chip);
+  box-shadow: var(--shadow-chip);
+}
+
+/* 이유는 AttributeBooleanField.css의 같은 규칙에 적었습니다. */
+.choice-field__option:focus-visible,
+.choice-field__option[aria-checked='true']:focus-visible,
+.choice-field__option[aria-pressed='true']:focus-visible {
+  box-shadow: var(--focus-ring), var(--shadow-chip);
 }
 
 /*

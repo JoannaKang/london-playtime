@@ -89,6 +89,15 @@
     var(--shadow-chip);
 }
 
+/*
+ * 위 규칙이 index.css의 포커스 그림자를 덮어서, 선택된 칩은 키보드 포커스를
+ * 받아도 아무 표시가 남지 않았습니다. 여기서 다시 씁니다.
+ */
+.category-filter__chip:focus-visible,
+.category-filter__chip[aria-pressed='true']:focus-visible {
+  box-shadow: var(--focus-ring), var(--shadow-chip);
+}
+
 /* 지도 핀 머리의 축소판이라야 둘이 같은 것으로 읽힙니다. */
 .category-icon__disc {
   fill: var(--chip-tint);

@@ -54,6 +54,16 @@
 }
 
 /*
+ * 포커스 링을 여기서 다시 씁니다. index.css의 규칙은 :where()로 감싸 특이도가
+ * 낮아서 위의 상태 규칙에 덮이는데, outline: none만 남아 표시가 사라집니다.
+ * 이 칸은 기본값이 "모름 선택됨"이라 폼에 들어오는 첫 순간부터 그렇습니다.
+ */
+.bool-field__choice:focus-visible,
+.bool-field__choice[aria-checked='true']:focus-visible {
+  box-shadow: var(--focus-ring), var(--shadow-chip);
+}
+
+/*
  * "모름"이 눌려 있을 때는 덜 떠오르게 둡니다. 눌린 것은 보여야 하지만,
  * 답한 것과 같은 무게로 보이면 다 채운 것처럼 착각하게 됩니다.
  */
