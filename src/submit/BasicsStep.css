@@ -47,7 +47,8 @@
   background: var(--surface-inset);
   color: var(--text-primary);
   font: inherit;
-  font-size: var(--text-body);
+  /* 16px입니다. 더 작으면 iOS가 칸을 누를 때 화면을 확대합니다. */
+  font-size: var(--text-input);
   letter-spacing: var(--tracking-tight);
 }
 
