@@ -163,6 +163,8 @@ export const INITIAL_CATEGORIES: Category[] = [
  */
 export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
   /*
+   * ---- 들어가기 ----
+   *
    * 유모차 접근성은 카테고리마다 아예 다른 질문입니다.
    * 카페·식당에서는 계단과 무관하게 "좁아서 유모차를 못 들어가게 하는가"가 문제이고,
    * 뮤지엄·클래스에서는 "위층까지 엘리베이터로 갈 수 있는가"가 문제입니다.
@@ -173,32 +175,105 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     label: '유모차 반입',
     type: 'select',
     options: [
-      { value: 'welcome', label: '매장 안까지 가능' },
-      { value: 'folded', label: '접어서 두고 이용' },
-      { value: 'outside', label: '밖에 두어야 함' },
+      { value: 'welcome', label: '매장 안까지 가능', shortLabel: '안까지 가능', tone: 'positive' },
+      { value: 'folded', label: '접어서 두고 이용', shortLabel: '접어야 함', tone: 'caution' },
+      { value: 'outside', label: '밖에 두어야 함', shortLabel: '밖에 둬야 함', tone: 'negative' },
     ],
     categorySlugs: ['restaurant', 'cafe'],
     order: 1,
     isActive: true,
     showInFilter: true,
+    groupSlug: 'access',
+    importance: 'primary',
   },
   {
     key: 'liftAccess',
     label: '엘리베이터',
     type: 'select',
     options: [
-      { value: 'lift', label: '엘리베이터 있음' },
-      { value: 'groundFloor', label: '1층이라 계단 없음' },
-      { value: 'stairsOnly', label: '계단만 있음' },
+      { value: 'lift', label: '엘리베이터 있음', shortLabel: '있음', tone: 'positive' },
+      { value: 'groundFloor', label: '1층이라 계단 없음', shortLabel: '1층, 계단 없음', tone: 'positive' },
+      { value: 'stairsOnly', label: '계단만 있음', shortLabel: '계단만', tone: 'negative' },
     ],
     categorySlugs: ['museum', 'class'],
     order: 1,
     isActive: true,
     showInFilter: true,
+    groupSlug: 'access',
+    importance: 'primary',
+    // 엘리베이터가 있는지 모른다는 사실 자체가 유모차를 끄는 사람에겐 위험 신호입니다.
+    showWhenUnknown: true,
   },
 
-  // ---- 전체 공통 ----
-  { key: 'changingTable', label: '기저귀 갈이대', type: 'boolean', categorySlugs: [], order: 2, isActive: true, showInFilter: true },
+  // ---- 아이 돌보기 ----
+  {
+    key: 'changingTable',
+    label: '기저귀 갈이대',
+    type: 'boolean',
+    categorySlugs: [],
+    order: 2,
+    isActive: true,
+    showInFilter: true,
+    groupSlug: 'care',
+    // 카테고리를 불문하고 아이를 데리고 나가면 반드시 부딪히는 문제입니다.
+    importance: 'primary',
+    booleanDisplay: {
+      true: { text: '있음', tone: 'positive' },
+      false: { text: '없음', tone: 'negative' },
+    },
+  },
+  {
+    key: 'highChair',
+    label: '하이체어',
+    type: 'boolean',
+    categorySlugs: ['restaurant', 'cafe'],
+    order: 4,
+    isActive: true,
+    showInFilter: true,
+    groupSlug: 'care',
+    importance: 'primary',
+    booleanDisplay: {
+      true: { text: '있음', tone: 'positive' },
+      false: { text: '없음', tone: 'negative' },
+    },
+  },
+  {
+    key: 'kidsMenu',
+    label: '아이 메뉴',
+    type: 'boolean',
+    categorySlugs: ['restaurant', 'cafe'],
+    order: 5,
+    isActive: true,
+    showInFilter: true,
+    groupSlug: 'care',
+    importance: 'secondary',
+    booleanDisplay: {
+      true: { text: '있음', tone: 'positive' },
+      false: { text: '없음', tone: 'neutral' },
+    },
+  },
+  /*
+   * 영국은 어디서든 수유하는 문화라 수유실 유무가 방문을 포기할 이유는 아닙니다.
+   * 있으면 반가운 정보이므로 세부정보에만 표시하고 필터로는 만들지 않습니다.
+   * 없다는 답에 negative가 아니라 neutral을 준 것도 같은 이유입니다.
+   */
+  {
+    key: 'nursingRoom',
+    label: '수유 공간',
+    type: 'boolean',
+    categorySlugs: [],
+    order: 10,
+    isActive: true,
+    showInFilter: false,
+    groupSlug: 'care',
+    importance: 'secondary',
+    booleanDisplay: {
+      true: { text: '있음', tone: 'positive' },
+      false: { text: '없음', tone: 'neutral' },
+    },
+  },
+
+  // ---- 가기 전에 ----
   {
     key: 'ageBands',
     label: '적합 연령',
@@ -213,39 +288,71 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     order: 3,
     isActive: true,
     showInFilter: true,
+    groupSlug: 'plan',
+    importance: 'secondary',
+    // 연령대를 여러 개 고르면 길어져서 옆 칸을 밀어냅니다. 자기 줄을 줍니다.
+    displaySpan: 'full',
   },
-
-  // ---- 식당·카페 ----
-  { key: 'highChair', label: '하이체어', type: 'boolean', categorySlugs: ['restaurant', 'cafe'], order: 4, isActive: true, showInFilter: true },
-  { key: 'kidsMenu', label: '아이 메뉴', type: 'boolean', categorySlugs: ['restaurant', 'cafe'], order: 5, isActive: true, showInFilter: true },
-
-  // ---- 식당·카페·뮤지엄 (클래스는 원래 시끄러운 곳이라 물을 필요가 없습니다) ----
+  // 클래스는 원래 시끄러운 곳이라 물을 필요가 없습니다.
   {
     key: 'noiseTolerance',
     label: '아이가 떠들어도 괜찮은 정도',
     type: 'select',
     options: [
-      { value: 'relaxed', label: '전혀 눈치 안 보임' },
-      { value: 'moderate', label: '보통' },
-      { value: 'quiet', label: '조용히 해야 함' },
+      { value: 'relaxed', label: '전혀 눈치 안 보임', shortLabel: '눈치 안 보임', tone: 'positive' },
+      { value: 'moderate', label: '보통', shortLabel: '보통', tone: 'caution' },
+      { value: 'quiet', label: '조용히 해야 함', shortLabel: '조용히', tone: 'negative' },
     ],
     categorySlugs: ['restaurant', 'cafe', 'museum'],
     order: 6,
     isActive: true,
     showInFilter: true,
+    groupSlug: 'plan',
+    importance: 'secondary',
   },
-
-  // ---- 뮤지엄·클래스 ----
-  { key: 'durationMinutes', label: '소요 시간(분)', type: 'number', categorySlugs: ['museum', 'class'], order: 7, isActive: true, showInFilter: false },
-  { key: 'freeAdmission', label: '무료 입장', type: 'boolean', categorySlugs: ['museum'], order: 8, isActive: true, showInFilter: true },
-
-  // ---- 베이비 클래스 ----
-  { key: 'bookingRequired', label: '사전 예약 필수', type: 'boolean', categorySlugs: ['class'], order: 9, isActive: true, showInFilter: true },
-
-  /*
-   * 영국은 어디서든 수유하는 문화라 수유실 유무가 방문을 포기할 이유는 아닙니다.
-   * 있으면 반가운 정보이므로 세부정보에만 표시하고 필터로는 만들지 않습니다.
-   * 필터가 늘어날수록 정작 중요한 필터가 묻힙니다.
-   */
-  { key: 'nursingRoom', label: '수유 공간', type: 'boolean', categorySlugs: [], order: 10, isActive: true, showInFilter: false },
+  {
+    key: 'durationMinutes',
+    // 단위를 라벨에서 뺍니다. 단위는 값을 그릴 때 붙는 것이지 이름의 일부가 아닙니다.
+    label: '머무는 시간',
+    type: 'number',
+    categorySlugs: ['museum', 'class'],
+    order: 7,
+    isActive: true,
+    showInFilter: false,
+    groupSlug: 'plan',
+    importance: 'secondary',
+    numberFormat: { storedUnit: 'minute', style: 'duration', approximate: true },
+  },
+  {
+    key: 'freeAdmission',
+    // "무료 입장 / 없음"은 말이 아닙니다. 이름은 항목, 값은 답이어야 합니다.
+    label: '입장료',
+    type: 'boolean',
+    categorySlugs: ['museum'],
+    order: 8,
+    isActive: true,
+    showInFilter: true,
+    groupSlug: 'plan',
+    importance: 'primary',
+    booleanDisplay: {
+      true: { text: '무료', tone: 'positive' },
+      false: { text: '유료', tone: 'neutral' },
+    },
+  },
+  {
+    key: 'bookingRequired',
+    label: '예약',
+    type: 'boolean',
+    categorySlugs: ['class'],
+    order: 9,
+    isActive: true,
+    showInFilter: true,
+    groupSlug: 'plan',
+    // 예약 없이 갔다가 못 들어가면 아이를 데리고 헛걸음한 것이 됩니다.
+    importance: 'primary',
+    booleanDisplay: {
+      true: { text: '필수', tone: 'caution' },
+      false: { text: '필요 없음', tone: 'positive' },
+    },
+  },
 ];

@@ -1,5 +1,5 @@
 import { attributesForCategory } from './attributesForCategory';
-import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from './taxonomy';
+import { INITIAL_ATTRIBUTE_GROUPS, INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from './taxonomy';
 
 describe('카테고리 시드', () => {
   it('slug가 중복되지 않는다', () => {
@@ -107,6 +107,87 @@ describe('카테고리별 속성 구성', () => {
   it('모든 카테고리가 최소한 하나의 속성을 갖는다', () => {
     for (const category of INITIAL_CATEGORIES) {
       expect(keysFor(category.slug).length, `${category.slug}에 속성이 없습니다`).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('속성 묶음', () => {
+  const activeAttributes = INITIAL_ATTRIBUTES.filter((attribute) => attribute.isActive);
+
+  it('묶음 slug가 중복되지 않는다', () => {
+    const slugs = INITIAL_ATTRIBUTE_GROUPS.map((group) => group.slug);
+
+    expect(new Set(slugs).size).toBe(slugs.length);
+  });
+
+  it('모든 속성이 실제로 있는 묶음을 가리킨다', () => {
+    const known = new Set(INITIAL_ATTRIBUTE_GROUPS.map((group) => group.slug));
+
+    for (const attribute of activeAttributes) {
+      expect(known.has(attribute.groupSlug ?? ''), `${attribute.key}의 묶음이 없습니다`).toBe(true);
+    }
+  });
+
+  it('묶음마다 속한 속성이 하나 이상 있다', () => {
+    // 빈 묶음의 제목은 정보가 아니라 잡음입니다.
+    for (const group of INITIAL_ATTRIBUTE_GROUPS) {
+      const members = activeAttributes.filter((attribute) => attribute.groupSlug === group.slug);
+      expect(members.length, `${group.slug} 묶음이 비어 있습니다`).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('요약에 올릴 속성', () => {
+  const primaryCount = (categorySlug: string) =>
+    attributesForCategory(INITIAL_ATTRIBUTES, categorySlug).filter(
+      (attribute) => attribute.importance === 'primary',
+    ).length;
+
+  it('카테고리마다 세 개를 넘지 않는다', () => {
+    // 요약 줄이 세 줄이 되면 이미 요약이 아닙니다.
+    for (const category of INITIAL_CATEGORIES) {
+      expect(primaryCount(category.slug), `${category.slug}`).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('카테고리마다 하나 이상 있다', () => {
+    for (const category of INITIAL_CATEGORIES) {
+      expect(primaryCount(category.slug), `${category.slug}`).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('값을 사람 말로 바꾸는 규칙', () => {
+  const active = INITIAL_ATTRIBUTES.filter((attribute) => attribute.isActive);
+
+  it('이름에 단위를 괄호로 붙이지 않는다', () => {
+    // 단위는 값을 그릴 때 붙는 것이지 이름의 일부가 아닙니다.
+    // "소요 시간(분) 120" 같은 문장이 다시 나오지 않게 막습니다.
+    for (const attribute of active) {
+      expect(attribute.label, `${attribute.key}`).not.toMatch(/\(.*\)/);
+    }
+  });
+
+  it('숫자 속성은 단위를 정의에 갖는다', () => {
+    for (const attribute of active.filter((a) => a.type === 'number')) {
+      expect(attribute.numberFormat?.storedUnit, `${attribute.key}`).toBeTruthy();
+    }
+  });
+
+  it('예/아니오 속성은 각각의 말을 정의에 갖는다', () => {
+    // "무료 입장 / 없음"처럼 이름과 값이 안 맞는 문장을 막습니다.
+    for (const attribute of active.filter((a) => a.type === 'boolean')) {
+      expect(attribute.booleanDisplay?.true.text, `${attribute.key}`).toBeTruthy();
+      expect(attribute.booleanDisplay?.false.text, `${attribute.key}`).toBeTruthy();
+    }
+  });
+
+  it('선택지마다 짧은 표현과 성격을 갖는다', () => {
+    for (const attribute of active.filter((a) => a.type === 'select')) {
+      for (const option of attribute.options ?? []) {
+        expect(option.shortLabel, `${attribute.key}.${option.value}`).toBeTruthy();
+        expect(option.tone, `${attribute.key}.${option.value}`).toBeTruthy();
+      }
     }
   });
 });
