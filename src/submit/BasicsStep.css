@@ -70,7 +70,7 @@
 }
 
 .basics-step__input[aria-invalid='true'] {
-  box-shadow: inset 0 0 0 1.5px var(--brand);
+  box-shadow: inset 0 0 0 1.5px var(--danger);
 }
 
 /*
@@ -81,7 +81,7 @@
  */
 .basics-step__input[aria-invalid='true']:focus {
   box-shadow:
-    inset 0 0 0 1.5px var(--brand),
+    inset 0 0 0 1.5px var(--danger),
     var(--focus-ring);
 }
 
@@ -100,6 +100,6 @@
 .basics-step__error {
   margin: 0;
   font-size: var(--text-sm);
-  color: var(--brand);
+  color: var(--danger);
   word-break: keep-all;
 }

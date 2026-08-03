@@ -167,7 +167,7 @@
   margin: 0;
   padding: 0 var(--space-4) var(--space-2);
   font-size: var(--text-sm);
-  color: var(--brand);
+  color: var(--danger);
   word-break: keep-all;
 }
 

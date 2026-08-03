@@ -180,13 +180,13 @@
 }
 
 .location-step__input[aria-invalid='true'] {
-  box-shadow: inset 0 0 0 1.5px var(--brand);
+  box-shadow: inset 0 0 0 1.5px var(--danger);
 }
 
 /* 이유는 BasicsStep.css의 같은 규칙에 적었습니다. */
 .location-step__input[aria-invalid='true']:focus {
   box-shadow:
-    inset 0 0 0 1.5px var(--brand),
+    inset 0 0 0 1.5px var(--danger),
     var(--focus-ring);
 }
 
@@ -194,6 +194,6 @@
   margin: 0;
   font-size: var(--text-sm);
   line-height: 1.5;
-  color: var(--brand);
+  color: var(--danger);
   word-break: keep-all;
 }

@@ -28,7 +28,15 @@
   align-items: center;
   gap: var(--space-2);
   min-height: 44px;
-  padding: 0 var(--space-4) 0 var(--space-2);
+  /*
+   * 세로 여백을 둡니다. 0으로 두면 이름이 두 줄이 됐을 때 글자가 알약의
+   * 위아래에 닿습니다. 카테고리 이름은 DB에서 오므로 길어질 수 있습니다.
+   */
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-2);
+  /* 공백 없는 긴 이름이 들어오면 keep-all만으로는 칩이 화면을 뚫습니다. */
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
   border: 0;
   border-radius: var(--radius-pill);
   /* 흰 종이 위에 놓이므로 칩이 자기 바닥을 깝니다. 제출 폼의 다른 칩과 같습니다. */
@@ -85,6 +93,6 @@
 .category-choice__error {
   margin: 0;
   font-size: var(--text-sm);
-  color: var(--brand);
+  color: var(--danger);
   word-break: keep-all;
 }
