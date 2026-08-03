@@ -77,6 +77,20 @@ describe('ReviewCard', () => {
     expect(screen.getByText(/2시간 전/)).toBeInTheDocument();
   });
 
+  it('상대 시각 뒤에 절대 시각을 남긴다', () => {
+    setup();
+
+    // "2시간 전"은 보는 시점에 따라 달라지는 값입니다.
+    expect(screen.getByText('2시간 전')).toHaveAttribute('datetime', pending.createdAt);
+  });
+
+  it('이름을 한 번만 읽어준다', () => {
+    setup();
+
+    // aria-label로 같은 문자열을 또 쓰면 낭독에서 이름이 두 번 읽힙니다.
+    expect(screen.getByRole('article', { name: 'Dishoom Covent Garden' })).toBeInTheDocument();
+  });
+
   it('채운 속성만 보여준다', () => {
     setup();
 

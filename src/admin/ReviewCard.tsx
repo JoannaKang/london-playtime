@@ -123,13 +123,19 @@ export function ReviewCard({
   const nameQuery = encodeURIComponent(`${place.name} ${place.address}`);
   const pinQuery = `${place.location.lat},${place.location.lng}`;
 
+  // 카드 이름은 제목을 가리킵니다. aria-label로 같은 문자열을 또 쓰면
+  // 화면 낭독에서 이름이 두 번 읽힙니다.
   return (
-    <article className="review-card" aria-label={place.name}>
+    <article className="review-card" aria-labelledby={NAME_ID}>
       <div className="review-card__body">
         {/* 영문 원본입니다. 한글로 적혀 왔으면 여기서 바로 보입니다. */}
-        <h2 className="review-card__name">{place.name}</h2>
+        <h2 className="review-card__name" id={NAME_ID}>
+          {place.name}
+        </h2>
         <p className="review-card__meta">
-          {category?.label ?? place.categorySlug} · {relativeTime(place.createdAt, now)}
+          {category?.label ?? place.categorySlug} ·{' '}
+          {/* "2시간 전"은 보는 시점에 따라 달라지는 값이라 절대 시각을 남깁니다. */}
+          <time dateTime={place.createdAt}>{relativeTime(place.createdAt, now)}</time>
         </p>
 
         {/*
@@ -385,6 +391,7 @@ const CHECK_NOTE: Partial<Record<PostcodeCheck, string>> = {
 };
 
 const NOTE_ID = 'review-card-postcode-note';
+const NAME_ID = 'review-card-name';
 
 function outwardCode(address: string): string | null {
   const match = POSTCODE.exec(address);

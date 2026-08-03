@@ -4,6 +4,15 @@
  * 읽는 부분은 스크롤하고 버튼은 하단에 고정합니다. 추천 이유를 자르지 않기로
  * 했으니 카드는 길어질 수 있는데, 그때 버튼이 화면 밖으로 밀려나면 긴 제출일수록
  * 판정이 번거로워집니다. 판정 비용은 글 길이와 무관해야 합니다.
+ *
+ * ⚠ 순서 규칙: 버튼 변형(--approve, --reject, --cancel, --reason)은 반드시
+ * `.review-card__action` 아래에 옵니다. 특정도가 같아서(0,1,0) 이기는 근거가
+ * 오직 소스 순서입니다. 위로 옮기면 승인 버튼이 조용히 회색이 되는데,
+ * 색은 테스트가 보지 않아서 실제로 한 번 그렇게 나갔습니다.
+ *
+ * ⚠ box-shadow 규칙: 변형이 box-shadow를 쓰면 :focus-visible에서 반드시
+ * --focus-ring과 합쳐 다시 씁니다. 안 그러면 포커스가 갔을 때 위험 테두리가
+ * 사라집니다. BasicsStep의 aria-invalid에서 똑같이 겪은 일입니다.
  */
 .review-card {
   display: flex;
@@ -248,7 +257,7 @@
 .review-card__actions {
   flex: none;
   padding: var(--space-3) var(--space-4);
-  padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border-hairline);
   background: var(--surface);
 }
