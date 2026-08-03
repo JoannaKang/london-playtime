@@ -12,7 +12,13 @@ const museum: Place = {
   location: { lat: 51.5296, lng: -0.0553 },
   categorySlug: 'museum',
   summary: '아이가 직접 만지고 놀 수 있는 전시가 많아요.',
-  attributes: { liftAccess: 'lift', changingTable: true, freeAdmission: true, highChair: true },
+  attributes: {
+    liftAccess: 'lift',
+    changingTable: true,
+    freeAdmission: true,
+    highChair: true,
+    durationMinutes: 120,
+  },
   tags: [],
   photos: [],
   status: 'approved',
@@ -54,9 +60,24 @@ describe('PlaceSheet', () => {
     setup();
 
     expect(screen.getByText('엘리베이터 있음')).toBeInTheDocument();
-    expect(screen.getByText('기저귀 갈이대')).toBeInTheDocument();
+    expect(screen.getByText('기저귀 갈이대 있음')).toBeInTheDocument();
     // 하이체어는 식당·카페 속성이라 뮤지엄에는 값이 있어도 보여주지 않습니다.
-    expect(screen.queryByText('하이체어')).not.toBeInTheDocument();
+    expect(screen.queryByText(/하이체어/)).not.toBeInTheDocument();
+  });
+
+  it('숫자를 사람이 쓰는 말로 보여준다', () => {
+    setup();
+
+    // "소요 시간(분) 120"은 저장된 형태지 사람의 말이 아닙니다.
+    expect(screen.getByText('머무는 시간 2시간쯤')).toBeInTheDocument();
+    expect(screen.queryByText(/120/)).not.toBeInTheDocument();
+  });
+
+  it('확인해서 없다고 기록한 정보도 보여준다', () => {
+    setup({ ...museum, attributes: { ...museum.attributes, freeAdmission: false } });
+
+    // 직접 가서 확인한 정보입니다. 아무도 안 가본 곳과 같이 취급하면 안 됩니다.
+    expect(screen.getByText('입장료 유료')).toBeInTheDocument();
   });
 
   it('길찾기는 이름과 주소를 함께 넘긴다', () => {

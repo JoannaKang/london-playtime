@@ -29,35 +29,98 @@ const withAttributes = (attributes: Place['attributes']): Place => ({
   updatedAt: '2026-01-01T00:00:00.000Z',
 });
 
-const describe_ = (attributes: Place['attributes'], definition: AttributeDefinition) =>
+const show = (attributes: Place['attributes'], definition: AttributeDefinition) =>
   describeAttribute(withAttributes(attributes), definition);
 
 describe('describeAttribute', () => {
-  it('값이 없으면 아무것도 보여주지 않는다', () => {
-    // 아직 아무도 확인하지 않은 항목을 "없음"으로 보여주면 거짓말이 됩니다.
-    expect(describe_({}, define('boolean', { label: '하이체어' }))).toBeNull();
+  it('이름과 답을 따로 내준다', () => {
+    // 한 문자열로 붙여 내주면 화면이 그걸 쪼갤 방법이 없습니다.
+    const result = show({ target: 90 }, define('number', { label: '머무는 시간' }));
+
+    expect(result.label).toBe('머무는 시간');
+    expect(result.value).not.toContain('머무는 시간');
   });
 
-  it('예/아니오는 참일 때만 이름을 보여준다', () => {
-    const highChair = define('boolean', { key: 'highChair', label: '하이체어' });
+  it('아무도 확인하지 않았으면 모름으로 표시한다', () => {
+    const result = show({}, define('boolean', { label: '하이체어' }));
 
-    expect(describe_({ highChair: true }, highChair)).toBe('하이체어');
-    expect(describe_({ highChair: false }, highChair)).toBeNull();
+    expect(result.state).toBe('unknown');
+    expect(result.value).toBe('');
   });
 
-  it('선택지는 코드값 대신 사람이 읽는 이름을 쓴다', () => {
-    const lift = define('select', {
-      key: 'liftAccess',
-      label: '엘리베이터',
-      options: [{ value: 'lift', label: '엘리베이터 있음' }],
+  it('없다는 답을 버리지 않는다', () => {
+    // 직접 가서 확인한 정보입니다. 아무도 안 가본 곳과 같이 취급하면 안 됩니다.
+    const result = show({ target: false }, define('boolean', { label: '기저귀 갈이대' }));
+
+    expect(result.state).toBe('known');
+    expect(result.value).toBe('없음');
+  });
+
+  it('예/아니오의 말을 정의에서 가져온다', () => {
+    const admission = define('boolean', {
+      label: '입장료',
+      booleanDisplay: {
+        true: { text: '무료', tone: 'positive' },
+        false: { text: '유료', tone: 'neutral' },
+      },
     });
 
-    expect(describe_({ liftAccess: 'lift' }, lift)).toBe('엘리베이터 있음');
+    // "무료 입장 / 없음"이 아니라 "입장료 / 유료"라야 말이 됩니다.
+    expect(show({ target: true }, admission)).toMatchObject({ value: '무료', tone: 'positive' });
+    expect(show({ target: false }, admission)).toMatchObject({ value: '유료', tone: 'neutral' });
   });
 
-  it('여러 선택은 이름을 나열한다', () => {
+  it('분 단위 숫자를 사람이 쓰는 말로 바꾼다', () => {
+    const duration = define('number', {
+      label: '머무는 시간',
+      numberFormat: { storedUnit: 'minute', style: 'duration', approximate: true },
+    });
+
+    expect(show({ target: 45 }, duration).value).toBe('45분쯤');
+    expect(show({ target: 90 }, duration).value).toBe('1시간 30분쯤');
+    expect(show({ target: 120 }, duration).value).toBe('2시간쯤');
+  });
+
+  it('어림값 표시를 끄면 딱 떨어지게 말한다', () => {
+    const duration = define('number', {
+      numberFormat: { storedUnit: 'minute', style: 'duration' },
+    });
+
+    expect(show({ target: 120 }, duration).value).toBe('2시간');
+  });
+
+  it('화면이 모르는 표현 방식이면 값에 꼬리말만 붙인다', () => {
+    // 정의가 데이터라서 화면보다 먼저 새 방식이 들어올 수 있습니다.
+    const seats = define('number', {
+      numberFormat: { storedUnit: 'seat', style: 'distance' as never, suffix: '석' },
+    });
+
+    expect(show({ target: 40 }, seats).value).toBe('40석');
+  });
+
+  it('선택지는 짧은 말을 값으로, 긴 말을 한 줄로 쓴다', () => {
+    const lift = define('select', {
+      label: '엘리베이터',
+      options: [{ value: 'lift', label: '엘리베이터 있음', shortLabel: '있음', tone: 'positive' }],
+    });
+    const result = show({ target: 'lift' }, lift);
+
+    // 이름이 옆에 있으면 "엘리베이터 / 있음", 없으면 "엘리베이터 있음".
+    expect(result.value).toBe('있음');
+    expect(result.headline).toBe('엘리베이터 있음');
+  });
+
+  it('나쁜 소식의 성격을 그대로 전한다', () => {
+    const lift = define('select', {
+      options: [{ value: 'stairsOnly', label: '계단만 있음', shortLabel: '계단만', tone: 'negative' }],
+    });
+
+    // 유모차를 끌고 도착한 다음에 계단을 만나는 건 되돌릴 수 없습니다.
+    expect(show({ target: 'stairsOnly' }, lift).tone).toBe('negative');
+  });
+
+  it('여러 선택은 가운뎃점으로 나눈다', () => {
     const ages = define('multiselect', {
-      key: 'ageBands',
       label: '적합 연령',
       options: [
         { value: 'baby', label: '0~12개월' },
@@ -65,35 +128,29 @@ describe('describeAttribute', () => {
       ],
     });
 
-    expect(describe_({ ageBands: ['baby', 'toddler'] }, ages)).toBe('적합 연령 0~12개월, 1~2세');
+    expect(show({ target: ['baby', 'toddler'] }, ages).value).toBe('0~12개월 · 1~2세');
   });
 
-  it('빈 목록은 보여주지 않는다', () => {
-    const ages = define('multiselect', { key: 'ageBands', options: [{ value: 'baby', label: '0~12개월' }] });
-
-    expect(describe_({ ageBands: [] }, ages)).toBeNull();
+  it('길어지는 값에는 자기 줄을 준다', () => {
+    expect(show({ target: ['baby'] }, define('multiselect')).span).toBe('full');
+    expect(show({ target: true }, define('boolean')).span).toBe('half');
   });
 
-  it('숫자와 자유 입력은 이름과 함께 보여준다', () => {
-    expect(describe_({ target: 90 }, define('number', { label: '소요 시간(분)' }))).toBe('소요 시간(분) 90');
-    expect(describe_({ target: '오전' }, define('text', { label: '추천 시간' }))).toBe('추천 시간 오전');
-  });
-
-  it('정의에서 사라진 선택지는 건너뛴다', () => {
-    // 운영 중 선택지를 빼면 예전 값이 장소에 남아 있습니다.
+  it('정의에서 사라진 선택지는 모름으로 둔다', () => {
+    // 코드값을 그대로 보여주느니 아무것도 보여주지 않는 편이 낫습니다.
     const lift = define('select', { options: [{ value: 'lift', label: '엘리베이터 있음' }] });
 
-    expect(describe_({ target: 'removed' }, lift)).toBeNull();
+    expect(show({ target: 'removed' }, lift).state).toBe('unknown');
   });
 
-  it('여러 선택 중 사라진 값만 빼고 보여준다', () => {
-    const ages = define('multiselect', { options: [{ value: 'baby', label: '0~12개월' }] });
-
-    expect(describe_({ target: ['baby', 'removed'] }, ages)).toBe('항목 0~12개월');
+  it('정의와 값의 종류가 어긋나면 모름으로 둔다', () => {
+    expect(show({ target: '참' }, define('boolean')).state).toBe('unknown');
+    expect(show({ target: true }, define('number')).state).toBe('unknown');
   });
 
-  it('정의와 값의 종류가 어긋나면 건너뛴다', () => {
-    expect(describe_({ target: '참' }, define('boolean'))).toBeNull();
-    expect(describe_({ target: true }, define('number'))).toBeNull();
+  it('속한 묶음을 함께 알려준다', () => {
+    const result = show({ target: true }, define('boolean', { groupSlug: 'care' }));
+
+    expect(result.groupSlug).toBe('care');
   });
 });

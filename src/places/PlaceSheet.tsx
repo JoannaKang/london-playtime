@@ -52,7 +52,8 @@ export function PlaceSheet({
 
   const badges = attributesForCategory(attributes, place.categorySlug)
     .map((definition) => describeAttribute(place, definition))
-    .filter((text): text is string => text !== null);
+    // 아무도 확인하지 않은 항목은 아직 정보가 아닙니다.
+    .filter((display) => display.state === 'known');
 
   // 이름과 주소를 함께 넘겨야 같은 이름의 다른 지점으로 가지 않습니다.
   const query = encodeURIComponent(`${place.name} ${place.address}`);
@@ -90,9 +91,9 @@ export function PlaceSheet({
 
       {badges.length > 0 && (
         <ul className="place-sheet__badges">
-          {badges.map((text) => (
-            <li key={text} className="place-sheet__badge">
-              {text}
+          {badges.map((badge) => (
+            <li key={badge.key} className="place-sheet__badge">
+              {badge.headline}
             </li>
           ))}
         </ul>
