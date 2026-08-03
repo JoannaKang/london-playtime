@@ -18,7 +18,12 @@
   height: 4px;
   margin: 0 auto var(--space-3);
   border-radius: var(--radius-pill);
-  background: #d8d2de;
+  /*
+   * 흰 종이 위에 얹히는 중립 면이라 제출 폼의 칩과 같은 바닥을 씁니다.
+   * 생 hex(#d8d2de)가 하나 남아 있었는데, 팔레트를 손볼 때 이런 값은
+   * 같이 안 움직여서 언젠가 혼자 옛 색으로 남습니다.
+   */
+  background: var(--surface-trough);
 }
 
 .place-sheet__header {
