@@ -18,7 +18,7 @@ export interface AppProps {
 
 export default function App({ loadScript = defaultLoader }: AppProps) {
   const { places } = usePlaces();
-  const { categories, attributes } = useTaxonomy();
+  const { categories, attributes, groups } = useTaxonomy();
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   // 장소 자체가 아니라 id를 들고 있습니다. 그래야 목록이 다시 오거나
   // 필터에서 빠졌을 때 열려 있던 시트가 저절로 닫힙니다.
@@ -58,6 +58,7 @@ export default function App({ loadScript = defaultLoader }: AppProps) {
           place={selectedPlace}
           category={categories.find((c) => c.slug === selectedPlace.categorySlug)}
           attributes={attributes}
+          groups={groups}
           onClose={() => setSelectedPlaceId(null)}
           onHeightChange={setSheetHeight}
         />

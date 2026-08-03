@@ -1,7 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CURRENT_PLACE_SCHEMA_VERSION, type Place } from '../shared/place';
-import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from '../shared/taxonomy';
+import {
+  INITIAL_ATTRIBUTE_GROUPS,
+  INITIAL_ATTRIBUTES,
+  INITIAL_CATEGORIES,
+} from '../shared/taxonomy';
 import { PlaceSheet } from './PlaceSheet';
 
 const museum: Place = {
@@ -35,11 +39,19 @@ const setup = (place: Place = museum) => {
       place={place}
       category={museumCategory}
       attributes={INITIAL_ATTRIBUTES}
+      groups={INITIAL_ATTRIBUTE_GROUPS}
       onClose={onClose}
     />,
   );
   return onClose;
 };
+
+/** 이름 옆에 놓인 답을 읽습니다. dt 다음이 dd입니다. */
+const valueOf = (label: string) =>
+  screen
+    .getAllByRole('term')
+    .find((term) => term.textContent === label)
+    ?.nextElementSibling?.textContent;
 
 describe('PlaceSheet', () => {
   it('장소 이름과 추천 이유를 보여준다', () => {
@@ -56,20 +68,28 @@ describe('PlaceSheet', () => {
     expect(screen.getByText('Cambridge Heath Road, London E2 9PA')).toBeInTheDocument();
   });
 
-  it('해당 카테고리의 속성만 배지로 보여준다', () => {
+  it('해당 카테고리의 속성만 보여준다', () => {
     setup();
 
-    expect(screen.getByText('엘리베이터 있음')).toBeInTheDocument();
-    expect(screen.getByText('기저귀 갈이대 있음')).toBeInTheDocument();
+    expect(valueOf('엘리베이터')).toBe('있음');
+    expect(valueOf('기저귀 갈이대')).toBe('있음');
     // 하이체어는 식당·카페 속성이라 뮤지엄에는 값이 있어도 보여주지 않습니다.
-    expect(screen.queryByText(/하이체어/)).not.toBeInTheDocument();
+    expect(valueOf('하이체어')).toBeUndefined();
+  });
+
+  it('속성을 묶어서 제목과 함께 보여준다', () => {
+    setup();
+
+    // 알약 나열에는 무엇을 말하는 목록인지 알려주는 것이 없었습니다.
+    expect(screen.getByRole('heading', { name: '들어가기' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '아이 돌보기' })).toBeInTheDocument();
   });
 
   it('숫자를 사람이 쓰는 말로 보여준다', () => {
     setup();
 
     // "소요 시간(분) 120"은 저장된 형태지 사람의 말이 아닙니다.
-    expect(screen.getByText('머무는 시간 2시간쯤')).toBeInTheDocument();
+    expect(valueOf('머무는 시간')).toBe('2시간쯤');
     expect(screen.queryByText(/120/)).not.toBeInTheDocument();
   });
 
@@ -77,7 +97,16 @@ describe('PlaceSheet', () => {
     setup({ ...museum, attributes: { ...museum.attributes, freeAdmission: false } });
 
     // 직접 가서 확인한 정보입니다. 아무도 안 가본 곳과 같이 취급하면 안 됩니다.
-    expect(screen.getByText('입장료 유료')).toBeInTheDocument();
+    expect(valueOf('입장료')).toBe('유료');
+  });
+
+  it('중요한 것 몇 개를 맨 위에 요약해 보여준다', () => {
+    setup();
+
+    // 추천 이유는 읽는 데 몇 초가 걸리지만 이 줄은 훑으면 됩니다.
+    const highlights = document.querySelectorAll('.place-sheet__highlight');
+    expect(highlights.length).toBeGreaterThan(0);
+    expect(highlights.length).toBeLessThanOrEqual(3);
   });
 
   it('길찾기는 이름과 주소를 함께 넘긴다', () => {
@@ -123,9 +152,10 @@ describe('PlaceSheet', () => {
     expect(screen.getByText('museum')).toBeInTheDocument();
   });
 
-  it('채워진 정보가 없으면 배지를 아예 그리지 않는다', () => {
+  it('채워진 정보가 없으면 시설 정보를 아예 그리지 않는다', () => {
     setup({ ...museum, attributes: {} });
 
-    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.queryByRole('term')).not.toBeInTheDocument();
+    expect(document.querySelector('.place-sheet__highlight')).toBeNull();
   });
 });

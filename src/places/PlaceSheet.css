@@ -72,6 +72,35 @@
   cursor: pointer;
 }
 
+.place-sheet__highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.place-sheet__highlight {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--chip-tint, var(--surface-sunken));
+  color: var(--chip-ink, var(--text-muted));
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  word-break: keep-all;
+}
+
+/*
+ * 나쁜 소식을 후퇴시키지 않습니다. "계단만 있음"은 가지 않기로 결정시키는
+ * 정보라 오히려 먼저 보여야 합니다. 다만 경고색으로 혼내지는 않습니다.
+ */
+.place-sheet__highlight[data-tone='negative'] {
+  background: var(--surface-inset);
+  color: var(--text-primary);
+  font-weight: var(--weight-semi);
+}
+
 .place-sheet__badges {
   display: flex;
   flex-wrap: wrap;

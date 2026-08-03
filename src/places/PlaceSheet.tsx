@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
 import { attributesForCategory } from '../shared/attributesForCategory';
 import type { Place } from '../shared/place';
-import type { AttributeDefinition, Category } from '../shared/taxonomy';
+import type { AttributeDefinition, AttributeGroup, Category } from '../shared/taxonomy';
+import { AttributeGroups } from './AttributeGroups';
 import { describeAttribute } from './describeAttribute';
+import { summaryAttributes } from './summaryAttributes';
 import './PlaceSheet.css';
 
 export interface PlaceSheetProps {
@@ -10,6 +12,7 @@ export interface PlaceSheetProps {
   /** 운영 중 카테고리가 내려갔을 수 있어 없을 수도 있습니다. */
   category?: Category;
   attributes: AttributeDefinition[];
+  groups?: AttributeGroup[];
   onClose: () => void;
   /** 지도가 이 시트에 가린 만큼을 계산할 수 있도록 실제 높이를 알려줍니다. */
   onHeightChange?: (height: number) => void;
@@ -28,6 +31,7 @@ export function PlaceSheet({
   place,
   category,
   attributes,
+  groups = [],
   onClose,
   onHeightChange,
 }: PlaceSheetProps) {
@@ -50,10 +54,10 @@ export function PlaceSheet({
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [onClose]);
 
-  const badges = attributesForCategory(attributes, place.categorySlug)
-    .map((definition) => describeAttribute(place, definition))
-    // 아무도 확인하지 않은 항목은 아직 정보가 아닙니다.
-    .filter((display) => display.state === 'known');
+  const displays = attributesForCategory(attributes, place.categorySlug).map((definition) =>
+    describeAttribute(place, definition),
+  );
+  const summary = summaryAttributes(displays, groups);
 
   // 이름과 주소를 함께 넘겨야 같은 이름의 다른 지점으로 가지 않습니다.
   const query = encodeURIComponent(`${place.name} ${place.address}`);
@@ -89,11 +93,15 @@ export function PlaceSheet({
         </button>
       </header>
 
-      {badges.length > 0 && (
-        <ul className="place-sheet__badges">
-          {badges.map((badge) => (
-            <li key={badge.key} className="place-sheet__badge">
-              {badge.headline}
+      {/*
+        훑는 데 반 초면 되는 줄을 추천 이유보다 먼저 둡니다.
+        아래 묶음의 요약이라 화면 낭독에서는 건너뜁니다.
+      */}
+      {summary.length > 0 && (
+        <ul className="place-sheet__highlights" aria-hidden="true">
+          {summary.map((item) => (
+            <li key={item.key} className="place-sheet__highlight" data-tone={item.tone}>
+              {item.headline}
             </li>
           ))}
         </ul>
@@ -101,6 +109,8 @@ export function PlaceSheet({
 
       <p className="place-sheet__summary">{place.summary}</p>
       <p className="place-sheet__address">{place.address}</p>
+
+      <AttributeGroups displays={displays} groups={groups} />
 
       <div className="place-sheet__actions">
         <a
