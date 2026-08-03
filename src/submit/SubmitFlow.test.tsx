@@ -28,7 +28,7 @@ const setup = (storage: Storage = fakeStorage()) => {
       onSubmit={onSubmit}
       onCancel={onCancel}
       storage={storage}
-      map={<div>지도 자리</div>}
+      renderMap={() => <div>지도 자리</div>}
     />,
   );
   return { onSubmit, onCancel, storage };

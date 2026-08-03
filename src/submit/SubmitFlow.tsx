@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { Place } from '../shared/place';
+import type { Coordinates, Place } from '../shared/place';
 import type { PlaceDraft } from '../shared/placeDraft';
 import type { AttributeDefinition, Category } from '../shared/taxonomy';
 import { validateDraft, type DraftField, type ValidatedDraft } from '../shared/validateDraft';
@@ -38,8 +38,17 @@ export interface SubmitFlowProps {
   definitions: AttributeDefinition[];
   /** 이미 지도에 있는 장소. 근처 중복을 알려주는 데 씁니다. */
   places?: Place[];
-  /** 지도 자리. 위치 단계에서만 씁니다. */
-  map?: ReactNode;
+  /**
+   * 지도 자리. 위치 단계에서만 부릅니다.
+   *
+   * 완성된 요소가 아니라 함수로 받는 이유는, 지도 안의 핀이 초안의 좌표와
+   * 양방향으로 이어져야 하기 때문입니다. 초안은 이 컴포넌트가 들고 있으므로
+   * 바깥에서 미리 만들어 넘기면 그 연결이 끊깁니다.
+   */
+  renderMap?: (props: {
+    center: Coordinates | null;
+    onChange: (location: Coordinates) => void;
+  }) => ReactNode;
   onSubmit: (draft: ValidatedDraft) => void;
   onCancel: () => void;
   /** 테스트와 미리보기에서 갈아끼웁니다. */
@@ -50,7 +59,7 @@ export function SubmitFlow({
   categories,
   definitions,
   places = [],
-  map,
+  renderMap,
   onSubmit,
   onCancel,
   storage = sessionStorage,
@@ -114,7 +123,7 @@ export function SubmitFlow({
             errors={errors}
             places={places}
           >
-            {map}
+            {renderMap?.({ center: draft.location, onChange: (location) => patch({ location }) })}
           </LocationStep>
         )}
 

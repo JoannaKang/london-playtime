@@ -37,7 +37,14 @@ beforeEach(() => {
   markerConstructor.mockClear();
   vi.stubGlobal('google', {
     maps: {
-      Map: vi.fn(() => ({ panTo: vi.fn(), panBy: vi.fn(), getDiv: () => ({ offsetHeight: 800 }) })),
+      Map: vi.fn(() => ({
+        panTo: vi.fn(),
+        panBy: vi.fn(),
+        getDiv: () => ({ offsetHeight: 800 }),
+        // 위치를 고르는 핀이 이 둘을 씁니다. 없으면 등록 화면이 통째로 죽습니다.
+        addListener: () => ({ remove: () => {} }),
+        getCenter: () => ({ lat: () => 51.5074, lng: () => -0.1278 }),
+      })),
       Marker: markerConstructor,
       Point: FakePoint,
       Size: FakeSize,
@@ -92,6 +99,41 @@ describe('App', () => {
     act(() => markerClicks[0]());
 
     expect(await screen.findByRole('dialog', { name: IMPORTED_PLACES[0].name })).toBeInTheDocument();
+  });
+
+  it('장소를 등록할 수 있다고 알려준다', async () => {
+    render(<App loadScript={neverResolves} />);
+
+    // 여러 사람이 정보를 보태는 것이 이 서비스의 전부입니다.
+    // 보탤 수 있다는 사실을 모르면 아무 일도 일어나지 않습니다.
+    expect(await screen.findByRole('button', { name: '장소 등록' })).toBeInTheDocument();
+  });
+
+  it('등록 버튼을 누르면 위치부터 묻는다', async () => {
+    render(<App loadScript={() => Promise.resolve()} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: '장소 등록' }));
+
+    expect(await screen.findByRole('dialog', { name: '장소 등록' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '어디예요?' })).toBeInTheDocument();
+  });
+
+  it('등록하는 동안에는 필터 칩과 등록 버튼을 감춘다', async () => {
+    render(<App loadScript={() => Promise.resolve()} />);
+    await userEvent.click(await screen.findByRole('button', { name: '장소 등록' }));
+
+    // 지도 위에 뜨는 것끼리 엄지가 닿는 자리를 두고 경쟁하면 잘못 누릅니다.
+    expect(screen.queryByRole('button', { name: '카페' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '장소 등록' })).not.toBeInTheDocument();
+  });
+
+  it('그만두면 지도로 돌아온다', async () => {
+    render(<App loadScript={() => Promise.resolve()} />);
+    await userEvent.click(await screen.findByRole('button', { name: '장소 등록' }));
+
+    await userEvent.click(screen.getByRole('button', { name: '그만두기' }));
+
+    expect(await screen.findByRole('button', { name: '카페' })).toBeInTheDocument();
   });
 
   it('상세를 여는 동안에는 필터 칩을 감춘다', async () => {

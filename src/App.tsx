@@ -6,6 +6,10 @@ import { MapView } from './maps/MapView';
 import { PlaceMarkers } from './places/PlaceMarkers';
 import { PlaceSheet } from './places/PlaceSheet';
 import { usePlaces } from './places/usePlaces';
+import { PinPicker } from './submit/PinPicker';
+import { SubmitButton } from './submit/SubmitButton';
+import { SubmitFlow } from './submit/SubmitFlow';
+import { logSubmission, type PlaceSubmitter } from './submit/submitPlace';
 import { useTaxonomy } from './taxonomy/useTaxonomy';
 
 // 모듈 스코프에서 한 번만 만듭니다. 렌더마다 새로 만들면 지도를 다시 불러옵니다.
@@ -14,12 +18,18 @@ const defaultLoader = createGoogleMapsLoader(import.meta.env.VITE_GOOGLE_MAPS_AP
 export interface AppProps {
   /** 테스트에서 SDK 로딩을 대신하기 위한 주입 지점입니다. */
   loadScript?: GoogleMapsLoader;
+  /** 서버 함수가 붙기 전까지는 콘솔에 적기만 합니다. */
+  submitPlace?: PlaceSubmitter;
 }
 
-export default function App({ loadScript = defaultLoader }: AppProps) {
+export default function App({
+  loadScript = defaultLoader,
+  submitPlace = logSubmission,
+}: AppProps) {
   const { places } = usePlaces();
   const { categories, attributes, groups } = useTaxonomy();
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [submitting, setSubmitting] = useState(false);
   // 장소 자체가 아니라 id를 들고 있습니다. 그래야 목록이 다시 오거나
   // 필터에서 빠졌을 때 열려 있던 시트가 저절로 닫힙니다.
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
@@ -53,6 +63,31 @@ export default function App({ loadScript = defaultLoader }: AppProps) {
         <MapFocus target={selectedPlace?.location ?? null} bottomInset={sheetHeight} />
       </MapView>
 
+      {submitting && (
+        <SubmitFlow
+          categories={categories}
+          definitions={attributes}
+          places={places}
+          /*
+           * 위치를 고르는 지도는 따로 만듭니다. 지도 인스턴스가 하나 더
+           * 생기므로 지도 로드도 한 번 더 세어집니다. 뒤에 있는 지도를 옮겨
+           * 쓰려면 그 DOM 노드를 들어 옮겨야 하는데, 그건 지도를 만든 쪽과
+           * 쓰는 쪽의 경계를 무너뜨립니다. 폼을 여는 일은 지도를 보는 일보다
+           * 훨씬 드물어서, 이 정도 값은 치를 만합니다.
+           */
+          renderMap={({ center, onChange }) => (
+            <MapView loadScript={loadScript} zoom={17}>
+              <PinPicker center={center} onChange={onChange} />
+            </MapView>
+          )}
+          onSubmit={async (draft) => {
+            await submitPlace(draft);
+            setSubmitting(false);
+          }}
+          onCancel={() => setSubmitting(false)}
+        />
+      )}
+
       {selectedPlace ? (
         <PlaceSheet
           place={selectedPlace}
@@ -63,11 +98,18 @@ export default function App({ loadScript = defaultLoader }: AppProps) {
           onHeightChange={setSheetHeight}
         />
       ) : (
-        <CategoryFilterBar
-          categories={categories}
-          selected={selectedCategories}
-          onChange={setSelectedCategories}
-        />
+        // 시트가 열려 있으면 필터도 등록 버튼도 지웁니다. 지도 위에 뜨는
+        // 것끼리 엄지가 닿는 자리를 두고 경쟁하면 잘못 누르게 됩니다.
+        !submitting && (
+          <>
+            <SubmitButton onClick={() => setSubmitting(true)} />
+            <CategoryFilterBar
+              categories={categories}
+              selected={selectedCategories}
+              onChange={setSelectedCategories}
+            />
+          </>
+        )
       )}
     </main>
   );
