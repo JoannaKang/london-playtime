@@ -35,6 +35,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  window.history.replaceState({}, '', '/');
 });
 
 /** 브라우저가 위치를 돌려준 상황을 흉내냅니다. */
@@ -47,6 +48,10 @@ const failWith = (code: number) => {
   const onFailure = getCurrentPosition.mock.calls[0][1];
   act(() => onFailure({ code, PERMISSION_DENIED: 1 }));
 };
+
+/** 구글이 요청을 거절한 상황. detail에 거절 사유가 담겨 옵니다. */
+const rejectedWith = (detail: string) =>
+  vi.fn(async () => ({ ok: false as const, message: '지금은 찾을 수 없어요.', detail }));
 
 const setup = (props: Partial<React.ComponentProps<typeof LocationStep>> = {}) => {
   const onLocation = vi.fn();
@@ -197,6 +202,28 @@ describe('LocationStep', () => {
     // 편의 기능이지 필수 경로가 아닙니다. 여기서 막히면 안 됩니다.
     expect(await screen.findByText('못 찾았어요.')).toBeInTheDocument();
     expect(onLocation).not.toHaveBeenCalled();
+  });
+
+  it('거절 사유를 평소에는 감춘다', async () => {
+    setup({ placeName: 'Young V&A', findPlace: rejectedWith('429: Quota exceeded') });
+
+    await userEvent.click(screen.getByRole('button', { name: '이 이름으로 찾기' }));
+
+    // 영문 오류 문장은 이 서비스를 쓰는 사람에게는 읽을 수 없는 글자이고,
+    // 프로젝트 번호 같은 내부 값이 섞여 나옵니다.
+    expect(await screen.findByText('지금은 찾을 수 없어요.')).toBeInTheDocument();
+    expect(screen.queryByText(/Quota exceeded/)).not.toBeInTheDocument();
+  });
+
+  it('주소에 debug를 붙이면 거절 사유를 보여준다', async () => {
+    window.history.replaceState({}, '', '/?debug');
+    setup({ placeName: 'Young V&A', findPlace: rejectedWith('429: Quota exceeded') });
+
+    await userEvent.click(screen.getByRole('button', { name: '이 이름으로 찾기' }));
+
+    // 폰에는 개발자 콘솔이 없습니다. 화면이 유일한 창구라서 감추기만 하면
+    // 다음 문제에서 또 이유를 못 봅니다.
+    expect(await screen.findByText(/Quota exceeded/)).toBeInTheDocument();
   });
 
   it('찾는 함수가 없으면 버튼을 그리지 않는다', () => {

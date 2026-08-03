@@ -132,12 +132,7 @@ export function LocationStep({
       {findError && (
         <p className="location-step__error" role="status">
           {findError.message}
-          {/*
-            거절 사유를 그대로 보여줍니다. 폰에서는 개발자 콘솔을 볼 수 없어서,
-            이걸 감추면 왜 안 되는지 알 방법이 없습니다. 지도 키 문제를
-            찾을 때도 이 방법이 유일한 실마리였습니다.
-          */}
-          {findError.detail && (
+          {findError.detail && debugEnabled() && (
             <span className="location-step__error-detail">{findError.detail}</span>
           )}
         </p>
@@ -204,6 +199,19 @@ export function LocationStep({
       </div>
     </section>
   );
+}
+
+/**
+ * 거절 사유를 보여줄지. 주소에 ?debug가 붙어 있을 때만 켭니다.
+ *
+ * 구글이 준 영문 오류 문장은 일반 사용자에게는 읽을 수 없는 글자이고,
+ * 프로젝트 번호 같은 내부 값이 섞여 나옵니다. 그렇다고 지우면 다음에 또
+ * 눈이 가려집니다 — 폰에는 개발자 콘솔이 없어서 화면이 유일한 창구입니다.
+ * 그래서 감추는 대신 스위치를 답니다.
+ */
+function debugEnabled(): boolean {
+  if (typeof window === 'undefined') return false;
+  return new URLSearchParams(window.location.search).has('debug');
 }
 
 /** 걸어서 얼마나 되는지 가늠되게 씁니다. "0.03km"는 거리로 읽히지 않습니다. */
