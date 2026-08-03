@@ -34,8 +34,6 @@ export interface LocationStepProps {
   errors?: Partial<Record<DraftField, string>>;
   /** 이미 지도에 있는 승인된 장소. 중복 제출을 그 자리에서 막기 위해 봅니다. */
   places?: Place[];
-  /** 근처 장소를 눌렀을 때. 없으면 안내만 하고 넘어갈 곳을 주지 않습니다. */
-  onPick?: (place: Place) => void;
 }
 
 export function LocationStep({
@@ -46,7 +44,6 @@ export function LocationStep({
   children,
   errors = {},
   places = [],
-  onPick,
 }: LocationStepProps) {
   const { status, position, message, locate } = useGeolocation();
   // 부모가 새 함수를 넘겨줄 때마다 위치를 다시 밀어넣지 않도록 붙잡아 둡니다.
@@ -103,17 +100,19 @@ export function LocationStep({
         <div className="location-step__nearby">
           <p className="location-step__nearby-title">이 근처에 이미 있어요</p>
           <ul className="location-step__nearby-list">
-            {nearby.map(({ place }) => (
-              <li key={place.id}>
-                <button
-                  type="button"
-                  className="location-step__nearby-item"
-                  onClick={() => onPick?.(place)}
-                  // 볼 곳이 없으면 누를 수 있는 것처럼 보이면 안 됩니다.
-                  disabled={!onPick}
-                >
-                  {place.name}
-                </button>
+            {nearby.map(({ place, distanceKm }) => (
+              <li key={place.id} className="location-step__nearby-item">
+                {/*
+                  버튼이 아닙니다. 누를 곳이 없는데 버튼처럼 그리면, 흰 알약에
+                  그림자까지 있어서 이 화면의 규칙상 "고른 답"으로 읽힙니다.
+                  눌러도 아무 일이 없으면 앱이 고장 난 것으로 보입니다.
+                */}
+                <span className="location-step__nearby-name">{place.name}</span>
+                {/*
+                  거리가 있어야 같은 곳인지 판단합니다. 이름만으로는 자기가
+                  앉아 있는 카페와 같은 곳인지 알 수 없습니다.
+                */}
+                <span className="location-step__nearby-distance">{metres(distanceKm)}</span>
               </li>
             ))}
           </ul>
@@ -151,4 +150,9 @@ export function LocationStep({
       </div>
     </section>
   );
+}
+
+/** 걸어서 얼마나 되는지 가늠되게 씁니다. "0.03km"는 거리로 읽히지 않습니다. */
+function metres(km: number): string {
+  return `${Math.round(km * 1000)}m`;
 }

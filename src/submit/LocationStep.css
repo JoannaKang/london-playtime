@@ -95,30 +95,37 @@
 
 .location-step__nearby-list {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/*
+ * 알약이 아니라 한 줄입니다. 알약으로 그리면 이 화면의 다른 알약들과 같아
+ * 보여서 누를 수 있는 것으로 읽히는데, 여기는 읽기만 하는 자리입니다.
+ */
 .location-step__nearby-item {
-  min-height: 40px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--text-primary);
-  font: inherit;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
   font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-  word-break: keep-all;
-  box-shadow: var(--shadow-chip-low);
-  cursor: pointer;
+  color: var(--text-primary);
 }
 
-.location-step__nearby-item:disabled {
-  cursor: default;
+.location-step__nearby-name {
+  font-weight: var(--weight-semi);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 거리는 이름을 읽은 뒤에 보는 값이라 뒤로 물러나 있어야 합니다. */
+.location-step__nearby-distance {
+  flex: none;
+  font-size: var(--text-sm);
+  color: var(--text-on-sunken);
+  font-variant-numeric: tabular-nums;
 }
 
 .location-step__nearby-hint {

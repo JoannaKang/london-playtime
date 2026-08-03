@@ -159,8 +159,23 @@ describe('LocationStep', () => {
 
     // 익명 제출에서 가장 흔한 나쁜 제출은 악의가 아니라 중복입니다.
     expect(screen.getByText('이 근처에 이미 있어요')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Towpath Café' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '먼 카페' })).not.toBeInTheDocument();
+    expect(screen.getByText('Towpath Café')).toBeInTheDocument();
+    expect(screen.queryByText('먼 카페')).not.toBeInTheDocument();
+  });
+
+  it('얼마나 가까운지 함께 보여준다', () => {
+    setup({ location: YOUNG_VA, places: [nearbyPlace] });
+
+    // 이름만으로는 자기가 앉아 있는 카페와 같은 곳인지 알 수 없습니다.
+    expect(screen.getByText(/^\d+m$/)).toBeInTheDocument();
+  });
+
+  it('근처 안내를 누를 수 있는 것처럼 그리지 않는다', () => {
+    setup({ location: YOUNG_VA, places: [nearbyPlace] });
+
+    // 흰 알약에 그림자까지 있으면 이 화면의 규칙상 "고른 답"으로 읽히는데,
+    // 눌러도 아무 일이 없으면 앱이 고장 난 것으로 보입니다.
+    expect(screen.queryByRole('button', { name: 'Towpath Café' })).not.toBeInTheDocument();
   });
 
   it('중복이어도 막지 않고 이어갈 수 있다고 말한다', () => {
@@ -175,21 +190,6 @@ describe('LocationStep', () => {
     setup({ places: [nearbyPlace] });
 
     expect(screen.queryByText('이 근처에 이미 있어요')).not.toBeInTheDocument();
-  });
-
-  it('근처 장소를 누르면 그 장소를 넘긴다', async () => {
-    const onPick = vi.fn();
-    setup({ location: YOUNG_VA, places: [nearbyPlace], onPick });
-
-    await userEvent.click(screen.getByRole('button', { name: 'Towpath Café' }));
-
-    expect(onPick).toHaveBeenCalledWith(nearbyPlace);
-  });
-
-  it('볼 곳이 없으면 누를 수 있는 것처럼 보이지 않는다', () => {
-    setup({ location: YOUNG_VA, places: [nearbyPlace] });
-
-    expect(screen.getByRole('button', { name: 'Towpath Café' })).toBeDisabled();
   });
 
   it('오류를 해당 칸에 붙여 읽어준다', () => {
