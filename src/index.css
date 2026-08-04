@@ -69,7 +69,7 @@
    */
   --danger: #a4262c;
 
-  /* 카테고리 4톤 — ink on tint 조합이 모두 6.43:1 이상입니다. */
+  /* 카테고리 6톤 — ink on tint 조합이 모두 6.43:1 이상입니다. */
   --category-restaurant-tint: #ffddd2;
   --category-restaurant-tint-hi: #ffede7;
   --category-restaurant-solid: #ef5130;
@@ -89,6 +89,21 @@
   --category-class-tint-hi: #e0f7f1;
   --category-class-solid: #12a594;
   --category-class-ink: #0a5b4f;
+
+  /*
+   * 무료 공공 공간 둘. 상업 공간의 따뜻한 색(주황·노랑)과 갈라지도록
+   * 초록과 파랑으로 둡니다. 색각 이상에서는 카테고리 색끼리 대비가 거의
+   * 사라지므로, 구분의 1차 신호는 색이 아니라 핀 안의 그림입니다.
+   */
+  --category-park-tint: #d8efc9; /* ink 6.47:1 */
+  --category-park-tint-hi: #ebf7e3;
+  --category-park-solid: #4b9e2f;
+  --category-park-ink: #2b5c15;
+
+  --category-library-tint: #cfe4fb; /* ink 7.66:1 */
+  --category-library-tint-hi: #e7f1fd;
+  --category-library-solid: #2b7fd4;
+  --category-library-ink: #12456f;
 
   /* 화면이 모르는 카테고리가 DB에 먼저 들어올 때 씁니다. */
   --category-default-tint: #e9ebf0;
