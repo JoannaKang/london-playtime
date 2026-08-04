@@ -5,7 +5,8 @@ import { MapFocus } from './maps/MapFocus';
 import { MapView } from './maps/MapView';
 import { PlaceMarkers } from './places/PlaceMarkers';
 import { PlaceSheet } from './places/PlaceSheet';
-import { usePlaces } from './places/usePlaces';
+import { createPlacesFetcher } from './places/fetchApprovedPlaces';
+import { usePlaces, type PlacesFetcher } from './places/usePlaces';
 import { createPlaceFinder, type PlaceFinder } from './submit/findPlaceByName';
 import { PinPicker } from './submit/PinPicker';
 import { SubmitButton } from './submit/SubmitButton';
@@ -17,6 +18,11 @@ import { useTaxonomy } from './taxonomy/useTaxonomy';
 const defaultLoader = createGoogleMapsLoader(import.meta.env.VITE_GOOGLE_MAPS_API_KEY);
 // 지도와 같은 키를 씁니다. 콘솔에서 이 키에 Places API를 함께 열어두었습니다.
 const defaultFinder = createPlaceFinder(import.meta.env.VITE_GOOGLE_MAPS_API_KEY);
+/*
+ * 여기도 모듈 스코프입니다. 렌더마다 새 함수를 만들면 불러오기가 끝날 때마다
+ * 다시 불러오기가 시작됩니다. 승인 화면에서 실제로 겪은 무한 루프입니다.
+ */
+const defaultPlaces = createPlacesFetcher(import.meta.env);
 
 export interface AppProps {
   /** 테스트에서 SDK 로딩을 대신하기 위한 주입 지점입니다. */
@@ -25,14 +31,17 @@ export interface AppProps {
   submitPlace?: PlaceSubmitter;
   /** 이름으로 장소를 찾는 함수. 테스트에서 갈아끼웁니다. */
   findPlace?: PlaceFinder;
+  /** 지도에 찍을 장소를 가져오는 함수. 기본값은 Supabase에서 승인된 것만 읽습니다. */
+  fetchPlaces?: PlacesFetcher;
 }
 
 export default function App({
   loadScript = defaultLoader,
   submitPlace = postSubmission,
   findPlace = defaultFinder,
+  fetchPlaces = defaultPlaces,
 }: AppProps) {
-  const { places } = usePlaces();
+  const { places } = usePlaces(fetchPlaces);
   const { categories, attributes, groups } = useTaxonomy();
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);

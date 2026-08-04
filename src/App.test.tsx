@@ -5,6 +5,19 @@ import App from './App';
 
 const neverResolves = () => new Promise<void>(() => {});
 
+/*
+ * 진짜 App은 Supabase에서 승인된 장소를 읽습니다. 여기서는 고정된 목록을
+ * 넣습니다 — 지도가 무엇을 어떻게 그리는지 보는 테스트라, 그 목록이 어디서
+ * 왔는지는 물어볼 것이 아닙니다. 가져오는 쪽은 fetchApprovedPlaces가 봅니다.
+ */
+const fixture = () => Promise.resolve(IMPORTED_PLACES);
+
+const renderApp = (loadScript: () => Promise<void> = neverResolves) =>
+  render(<App loadScript={loadScript} fetchPlaces={fixture} />);
+
+/** 지도가 준비된 상태에서 시작합니다. 핀을 보는 테스트가 씁니다. */
+const renderWithMap = () => renderApp(() => Promise.resolve());
+
 /** 핀 클릭 처리기를 붙잡아 두었다가 테스트에서 눌러봅니다. */
 let markerClicks: Array<() => void> = [];
 
@@ -55,35 +68,36 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 describe('App', () => {
   it('서비스 이름을 제목으로 보여준다', () => {
-    render(<App loadScript={neverResolves} />);
+    renderApp();
 
     expect(screen.getByRole('heading', { name: 'London Playtime' })).toBeInTheDocument();
   });
 
   it('첫 화면에 지도를 띄운다', () => {
-    render(<App loadScript={neverResolves} />);
+    renderApp();
 
     expect(screen.getByRole('region', { name: '장소 지도' })).toBeInTheDocument();
   });
 
   it('지도가 준비되면 장소를 핀으로 찍는다', async () => {
-    render(<App loadScript={() => Promise.resolve()} />);
+    renderWithMap();
 
     await waitFor(() => expect(markerConstructor).toHaveBeenCalledTimes(IMPORTED_PLACES.length));
   });
 
   it('카테고리 필터를 보여준다', async () => {
-    render(<App loadScript={neverResolves} />);
+    renderApp();
 
     expect(await screen.findByRole('button', { name: '카페' })).toBeInTheDocument();
   });
 
   it('카테고리를 고르면 그 카테고리 장소만 지도에 남는다', async () => {
-    render(<App loadScript={() => Promise.resolve()} />);
+    renderWithMap();
     await waitFor(() => expect(markerConstructor).toHaveBeenCalledTimes(IMPORTED_PLACES.length));
     markerConstructor.mockClear();
 
@@ -94,7 +108,7 @@ describe('App', () => {
   });
 
   it('핀을 누르면 그 장소의 상세를 보여준다', async () => {
-    render(<App loadScript={() => Promise.resolve()} />);
+    renderWithMap();
     await waitFor(() => expect(markerClicks).toHaveLength(IMPORTED_PLACES.length));
 
     act(() => markerClicks[0]());
@@ -103,7 +117,7 @@ describe('App', () => {
   });
 
   it('장소를 등록할 수 있다고 알려준다', async () => {
-    render(<App loadScript={neverResolves} />);
+    renderApp();
 
     // 여러 사람이 정보를 보태는 것이 이 서비스의 전부입니다.
     // 보탤 수 있다는 사실을 모르면 아무 일도 일어나지 않습니다.
@@ -111,7 +125,7 @@ describe('App', () => {
   });
 
   it('등록 버튼을 누르면 아는 것부터 묻는다', async () => {
-    render(<App loadScript={() => Promise.resolve()} />);
+    renderWithMap();
 
     await userEvent.click(await screen.findByRole('button', { name: '장소 등록' }));
 
@@ -121,7 +135,7 @@ describe('App', () => {
   });
 
   it('등록하는 동안에는 필터 칩과 등록 버튼을 감춘다', async () => {
-    render(<App loadScript={() => Promise.resolve()} />);
+    renderWithMap();
     await userEvent.click(await screen.findByRole('button', { name: '장소 등록' }));
 
     // 지도 위에 뜨는 것끼리 엄지가 닿는 자리를 두고 경쟁하면 잘못 누릅니다.
@@ -130,7 +144,7 @@ describe('App', () => {
   });
 
   it('그만두면 지도로 돌아온다', async () => {
-    render(<App loadScript={() => Promise.resolve()} />);
+    renderWithMap();
     await userEvent.click(await screen.findByRole('button', { name: '장소 등록' }));
 
     await userEvent.click(screen.getByRole('button', { name: '그만두기' }));
@@ -139,7 +153,7 @@ describe('App', () => {
   });
 
   it('상세를 여는 동안에는 필터 칩을 감춘다', async () => {
-    render(<App loadScript={() => Promise.resolve()} />);
+    renderWithMap();
     await waitFor(() => expect(markerClicks.length).toBeGreaterThan(0));
 
     act(() => markerClicks[0]());
@@ -149,7 +163,7 @@ describe('App', () => {
   });
 
   it('상세를 닫으면 필터 칩이 돌아온다', async () => {
-    render(<App loadScript={() => Promise.resolve()} />);
+    renderWithMap();
     await waitFor(() => expect(markerClicks.length).toBeGreaterThan(0));
     act(() => markerClicks[0]());
 
@@ -158,8 +172,31 @@ describe('App', () => {
     expect(await screen.findByRole('button', { name: '카페' })).toBeInTheDocument();
   });
 
-  it('지도를 가리는 온보딩 없이 바로 지도를 보여준다', () => {
+  it('넘겨주지 않으면 승인된 장소를 DB에서 읽는다', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://project.supabase.co');
+    vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_값');
+    const fetchMock = vi.fn(async (_url: string) => ({
+      ok: true,
+      status: 200,
+      json: async () => [],
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    /*
+     * 다른 테스트가 모두 fetchPlaces를 넣어주기 때문에, 이걸 두지 않으면
+     * 기본값이 무엇을 하는지 아무도 보지 않게 됩니다. 지금까지 지도가
+     * csv에서 만든 파일만 보고 있었다는 사실도 그래서 오래 안 보였습니다.
+     */
     render(<App loadScript={neverResolves} />);
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const [url] = fetchMock.mock.calls[0];
+    expect(url).toContain('/rest/v1/places?');
+    expect(url).toContain('status=eq.approved');
+  });
+
+  it('지도를 가리는 온보딩 없이 바로 지도를 보여준다', () => {
+    renderApp();
 
     // 첫 화면의 유일한 목적은 "지금 여기 근처"를 보는 것입니다.
     // 시작하기 같은 관문을 두면 3초 안에 답을 얻을 수 없습니다.
