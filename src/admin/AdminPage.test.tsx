@@ -146,4 +146,25 @@ describe('AdminPage', () => {
     // 로그인 화면을 보여주면 눌러도 아무 일이 안 일어나는 이유를 알 수 없습니다.
     expect(screen.getByText(/설정이 빠져 있어요/)).toBeInTheDocument();
   });
+
+  it('deps가 매번 새 객체로 와도 목록을 한 번만 부른다', async () => {
+    const fetchQueue = vi.fn(async () => ({ ok: true as const, value: [pending] }));
+    const makeApi = () => ({
+      fetchQueue,
+      decide: async () => ({ ok: true as const, value: undefined }),
+    });
+
+    // 부르는 쪽이 인라인 객체를 넘기는 상황입니다. 이걸 막지 않으면
+    // load가 매번 새로 만들어지고, 효과가 다시 돌고, 상태가 바뀌어 또
+    // 렌더되고... 화면이 "불러오는 중"에서 영영 멈춥니다.
+    const view = render(
+      <AdminPage deps={deps({ resume: async () => session, makeApi })} />,
+    );
+    await screen.findByRole('heading', { name: 'Scenery' });
+
+    view.rerender(<AdminPage deps={deps({ resume: async () => session, makeApi })} />);
+    view.rerender(<AdminPage deps={deps({ resume: async () => session, makeApi })} />);
+
+    expect(fetchQueue).toHaveBeenCalledTimes(1);
+  });
 });

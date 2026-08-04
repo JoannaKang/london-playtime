@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTaxonomy } from '../taxonomy/useTaxonomy';
 import type { PlaceRecord } from '../shared/placeRow';
 import { AdminLogin } from './AdminLogin';
@@ -68,10 +68,31 @@ type Phase =
   | { name: 'ready'; places: PlaceRecord[] }
   | { name: 'failed'; message: string };
 
-export function AdminPage({ deps = defaultDeps() }: { deps?: AdminPageDeps }) {
+/**
+ * 한 번만 만듭니다.
+ *
+ * 기본값 자리에서 defaultDeps()를 부르면 렌더마다 새 객체가 생깁니다. 그러면
+ * 아래 load가 매번 새로 만들어지고, 그걸 보는 효과가 다시 돌고, 상태가 바뀌어
+ * 또 렌더되고... 화면이 "불러오는 중"에서 영영 멈춥니다.
+ *
+ * 실제로 그렇게 배포됐습니다. 테스트는 늘 deps를 직접 넘겨줘서 이 경로가 한
+ * 번도 돌지 않았습니다.
+ */
+const DEFAULT_DEPS = defaultDeps();
+
+export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
   const [session, setSession] = useState<AdminSession | null>(null);
   const [phase, setPhase] = useState<Phase>({ name: 'checking' });
   const { categories, attributes } = useTaxonomy();
+
+  /*
+   * deps를 붙잡아 둡니다.
+   *
+   * 위의 기본값만으로도 지금은 충분하지만, 부르는 쪽이 인라인 객체를 넘기면
+   * 같은 무한 반복이 그대로 돌아옵니다. 이 컴포넌트가 스스로 막습니다.
+   */
+  const depsRef = useRef(deps);
+  depsRef.current = deps;
 
   /*
    * 들어오는 길이 둘입니다.
@@ -82,14 +103,14 @@ export function AdminPage({ deps = defaultDeps() }: { deps?: AdminPageDeps }) {
   useEffect(() => {
     let alive = true;
 
-    const arrived = deps.fromUrl();
+    const arrived = depsRef.current.fromUrl();
     if (arrived) {
       keepSession(arrived);
       setSession(arrived);
       return;
     }
 
-    void deps.resume().then((resumed) => {
+    void depsRef.current.resume().then((resumed) => {
       if (!alive) return;
       setSession(resumed);
       if (!resumed) setPhase({ name: 'login' });
@@ -105,7 +126,7 @@ export function AdminPage({ deps = defaultDeps() }: { deps?: AdminPageDeps }) {
   const load = useCallback(
     async (current: AdminSession) => {
       setPhase({ name: 'loading' });
-      const api = deps.makeApi(current, setSession);
+      const api = depsRef.current.makeApi(current, setSession);
       const result = await api.fetchQueue('pending');
 
       if (result.ok) return setPhase({ name: 'ready', places: result.value });
@@ -118,7 +139,9 @@ export function AdminPage({ deps = defaultDeps() }: { deps?: AdminPageDeps }) {
       }
       setPhase({ name: 'failed', message: result.message });
     },
-    [deps],
+    // deps를 참조로 읽으므로 이 함수는 한 번만 만들어집니다. 여기에 deps를
+    // 넣으면 부르는 쪽이 객체를 새로 만들 때마다 화면이 무한히 다시 그려집니다.
+    [],
   );
 
   useEffect(() => {
@@ -128,7 +151,7 @@ export function AdminPage({ deps = defaultDeps() }: { deps?: AdminPageDeps }) {
   const decide = async (input: DecideInput) => {
     if (!session) return { ok: false, message: '다시 로그인해 주세요.' };
 
-    const result = await deps.makeApi(session, setSession).decide(input);
+    const result = await depsRef.current.makeApi(session, setSession).decide(input);
     if (result.ok) return { ok: true };
 
     if (result.expired) {
