@@ -1,0 +1,112 @@
+import type { AttributeValue } from '../src/shared/attributeValue';
+
+/**
+ * 서버에서만 쓰는 Supabase 접근 계층.
+ *
+ * 클라이언트 라이브러리를 쓰지 않고 REST를 직접 부릅니다. 행 하나 넣는 데
+ * 필요한 것이 URL과 헤더 세 개뿐이라, 의존성을 하나 더 들이는 값이
+ * 여기서는 나오지 않습니다.
+ *
+ * 이 파일은 브라우저 번들에 절대 들어가면 안 됩니다. api/ 아래에 두는 이유가
+ * 그것입니다. Vercel은 이 디렉터리를 서버 함수로만 빌드합니다.
+ */
+
+/** 테이블 컬럼 이름 그대로입니다. 여기서만 snake_case를 씁니다. */
+export interface PlaceRow {
+  name: string;
+  address: string;
+  lat: number;
+  lng: number;
+  category_slug: string;
+  summary: string;
+  attributes: Record<string, AttributeValue>;
+  /**
+   * 제출 시점의 좌표를 거꾸로 주소로 바꾼 값.
+   *
+   * 승인 화면이 "적은 주소"와 나란히 놓고 대조합니다. 제출당 정확히 한 번만
+   * 부르고 저장합니다. 승인 화면에서 매번 부르면 카드를 넘길 때마다 과금되고,
+   * 관리자가 되돌아볼 때마다 또 나갑니다.
+   */
+  geocoded_address?: string;
+}
+
+export interface SupabaseConfig {
+  url: string;
+  secretKey: string;
+}
+
+export type InsertResult = { ok: true } | { ok: false; detail: string };
+
+/**
+ * 환경변수에서 설정을 읽습니다. 하나라도 없으면 null입니다.
+ *
+ * 주소는 VITE_SUPABASE_URL을 그대로 씁니다. 어차피 공개되는 값이고,
+ * 서버용으로 같은 값을 하나 더 두게 하면 언젠가 둘이 어긋납니다.
+ * 비밀 키만은 VITE_가 붙지 않은 것을 씁니다 — 붙이는 순간 브라우저로
+ * 나가고, 그 키는 모든 접근 규칙을 무시합니다.
+ */
+export function readSupabaseConfig(env: NodeJS.ProcessEnv): SupabaseConfig | null {
+  const url = env.VITE_SUPABASE_URL;
+  const secretKey = env.SUPABASE_SECRET_KEY;
+  if (!url || !secretKey) return null;
+
+  return { url: url.replace(/\/+$/, ''), secretKey };
+}
+
+/**
+ * 제출 한 건을 넣습니다.
+ *
+ * id·status·시각은 담지 않습니다. 전부 데이터베이스 기본값이 정합니다.
+ * 특히 status는 컬럼 기본값이 'pending'이라, 서버 코드가 실수해도 승인된
+ * 상태로 들어갈 방법이 없습니다. 보내지 않는 것이 가장 강한 보장입니다.
+ */
+export async function insertPlace(
+  config: SupabaseConfig,
+  row: PlaceRow,
+): Promise<InsertResult> {
+  try {
+    const response = await fetch(`${config.url}/rest/v1/places`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        apikey: config.secretKey,
+        authorization: `Bearer ${config.secretKey}`,
+        // 넣은 행을 돌려받지 않습니다. 쓸 데가 없습니다.
+        prefer: 'return=minimal',
+      },
+      body: JSON.stringify(row),
+    });
+
+    if (response.ok) return { ok: true };
+
+    return { ok: false, detail: await readError(response) };
+  } catch (error) {
+    return { ok: false, detail: `요청 실패: ${describe(error)}` };
+  }
+}
+
+/**
+ * 거절 사유를 읽습니다. 서버 로그용입니다.
+ *
+ * 이 문장을 사용자에게 그대로 보여주지 마세요. 컬럼 이름이나 제약 조건 이름이
+ * 들어 있어서 데이터베이스 구조를 알려주게 됩니다. 익명 제출을 받는 서비스라
+ * 이 문장을 보는 사람이 곧 공격자일 수 있습니다.
+ *
+ * 키 값은 여기에 담기지 않습니다.
+ */
+async function readError(response: Response): Promise<string> {
+  try {
+    const body: unknown = await response.json();
+    const message = (body as { message?: unknown })?.message;
+    if (typeof message === 'string' && message.length > 0) {
+      return `${response.status}: ${message}`;
+    }
+  } catch {
+    // 본문이 JSON이 아닙니다. 상태 코드만이라도 남깁니다.
+  }
+  return `HTTP ${response.status}`;
+}
+
+function describe(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
