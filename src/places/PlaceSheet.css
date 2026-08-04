@@ -7,6 +7,12 @@
   /* 지도를 완전히 덮지 않습니다. 어디쯤인지 보이는 게 판단의 절반입니다. */
   max-height: 70%;
   overflow-y: auto;
+  /*
+   * 시트 끝까지 스크롤한 뒤 계속 밀면 뒤 지도가 딸려 움직여서, 방금 누른
+   * 핀이 화면 밖으로 나갑니다. body의 overscroll-behavior는 문서 스크롤만
+   * 막지 지도 컨테이너로 넘어가는 것은 못 막습니다.
+   */
+  overscroll-behavior: contain;
   padding: var(--space-3) var(--space-4) calc(env(safe-area-inset-bottom, 0px) + var(--space-4));
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--surface);
