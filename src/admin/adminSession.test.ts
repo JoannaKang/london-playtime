@@ -7,6 +7,7 @@ import {
   resumeSession,
   sendMagicLink,
   signOut,
+  verifyCode,
 } from './adminSession';
 
 const config = { url: 'https://project.supabase.co', publishableKey: 'sb_publishable_값' };
@@ -227,5 +228,58 @@ describe('readAuthError', () => {
   it('실패가 아니면 아무 말도 하지 않는다', () => {
     expect(readAuthError(locationWith(''), history())).toBeNull();
     expect(readAuthError(locationWith('#access_token=접근'), history())).toBeNull();
+  });
+});
+
+describe('verifyCode', () => {
+  it('숫자로 들어가면 토큰을 저장한다', async () => {
+    vi.stubGlobal('fetch', async () => tokens());
+
+    const session = await verifyCode(config, 'owner@example.com', '123456');
+
+    expect(session).toMatchObject({ accessToken: '새-접근-토큰' });
+    expect(window.localStorage.getItem(KEY)).toBe('새-갱신-토큰');
+  });
+
+  it('앞뒤 공백을 떼고 보낸다', async () => {
+    const fetchMock = vi.fn(async () => tokens());
+    vi.stubGlobal('fetch', fetchMock);
+
+    await verifyCode(config, ' owner@example.com ', ' 123456 ');
+
+    // 메일에서 복사하면 공백이 딸려옵니다.
+    const [, options] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const body = JSON.parse(options.body as string);
+    expect(body).toMatchObject({ email: 'owner@example.com', token: '123456' });
+  });
+
+  it('한 종류가 안 되면 다른 종류로 한 번 더 시도한다', async () => {
+    const fetchMock = vi.fn(async () =>
+      fetchMock.mock.calls.length === 1 ? { ok: false, status: 403 } : tokens(),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    // 계정이 이미 있으면 magiclink, 새로 만드는 흐름이면 email로 봅니다.
+    // 그 판단을 우리가 정하지 못합니다.
+    expect(await verifyCode(config, 'owner@example.com', '123456')).toMatchObject({
+      accessToken: '새-접근-토큰',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('둘 다 안 되면 못 들어간다고 답한다', async () => {
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 403 }));
+
+    expect(await verifyCode(config, 'owner@example.com', '000000')).toBeNull();
+  });
+
+  it('연결이 끊기면 더 두드리지 않는다', async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new Error('offline');
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    expect(await verifyCode(config, 'owner@example.com', '123456')).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

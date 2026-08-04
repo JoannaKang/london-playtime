@@ -108,6 +108,50 @@ export function readSessionFromUrl(location: Location, history: History): AdminS
 }
 
 /**
+ * 메일로 받은 숫자 코드로 들어갑니다.
+ *
+ * 링크와 같은 요청으로 함께 나갑니다. 다만 링크는 한 번 열면 소모되는데,
+ * 메일 앱이나 보안 필터가 미리 열어보는 일이 있어서 사용자가 누를 때는 이미
+ * 죽어 있곤 합니다. 숫자는 미리 열어봐도 아무 일이 없습니다.
+ *
+ * 폰에서 메일과 브라우저를 오가는 것보다 숫자 여섯 자를 옮겨 적는 편이
+ * 빠르기도 합니다.
+ */
+export async function verifyCode(
+  config: AuthConfig,
+  email: string,
+  code: string,
+): Promise<AdminSession | null> {
+  /*
+   * 종류를 두 번 시도합니다.
+   *
+   * Supabase는 계정이 이미 있으면 'magiclink', 새로 만드는 흐름이면 'email'로
+   * 봅니다. 우리는 create_user를 false로 두어 늘 앞쪽이지만, 그 판단이 언제
+   * 바뀔지 우리가 정하지 못합니다. 한 번 더 물어보는 값이 배포 한 번보다
+   * 쌉니다.
+   */
+  for (const type of ['email', 'magiclink']) {
+    try {
+      const response = await fetch(`${config.url}/auth/v1/verify`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', apikey: config.publishableKey },
+        body: JSON.stringify({ type, email: email.trim(), token: code.trim() }),
+      });
+
+      if (!response.ok) continue;
+
+      const session = remember(await response.json());
+      if (session) return session;
+    } catch {
+      // 연결 문제입니다. 다른 종류로 시도해도 마찬가지라 여기서 멈춥니다.
+      return null;
+    }
+  }
+
+  return null;
+}
+
+/**
  * 로그인이 실패한 이유를 주소에서 읽습니다.
  *
  * Supabase는 실패도 # 뒤에 붙여 보냅니다. 이걸 안 읽으면 링크를 눌렀는데
