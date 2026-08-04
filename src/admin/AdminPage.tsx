@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { debugEnabled } from '../shared/debugMode';
 import { useTaxonomy } from '../taxonomy/useTaxonomy';
 import type { PlaceRecord } from '../shared/placeRow';
 import { AdminLogin } from './AdminLogin';
@@ -65,7 +66,7 @@ type Phase =
   | { name: 'checking' }
   | { name: 'login' }
   | { name: 'loading' }
-  | { name: 'ready'; places: PlaceRecord[] }
+  | { name: 'ready'; places: PlaceRecord[]; debug?: unknown }
   | { name: 'failed'; message: string };
 
 /**
@@ -129,7 +130,7 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
       const api = depsRef.current.makeApi(current, setSession);
       const result = await api.fetchQueue('pending');
 
-      if (result.ok) return setPhase({ name: 'ready', places: result.value });
+      if (result.ok) return setPhase({ name: 'ready', places: result.value, debug: result.debug });
 
       // 만료됐으면 로그인으로 되돌립니다. 다른 실패는 다시 시도할 수 있게 둡니다.
       if (result.expired) {
@@ -204,6 +205,10 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
             다시 시도
           </button>
         </div>
+      )}
+
+      {phase.name === 'ready' && phase.debug !== undefined && debugEnabled() && (
+        <pre className="admin-page__debug">{JSON.stringify(phase.debug, null, 1)}</pre>
       )}
 
       {phase.name === 'ready' && (

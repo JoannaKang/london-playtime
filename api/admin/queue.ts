@@ -40,10 +40,15 @@ export default async function handler(request: ApiRequest, response: ApiResponse
     const admin = await checkAdmin(adminConfig, header(request, 'authorization'));
     if (!admin.ok) return send(response, admin.status, admin.message);
 
-    const outcome = await handleQueue(readQueueKind(param(request, 'status')), {
-      select: (query) => selectPlaces(supabaseConfig, query),
-      log: (detail) => console.error('[승인] 조회 실패', detail),
-    });
+    const outcome = await handleQueue(
+      readQueueKind(param(request, 'status')),
+      {
+        select: (query) => selectPlaces(supabaseConfig, query),
+        log: (detail) => console.error('[승인] 조회 실패', detail),
+      },
+      // 관리자만 지나는 문입니다. 여기까지 온 사람에게는 보여줘도 됩니다.
+      param(request, 'debug') !== undefined,
+    );
 
     response.status(outcome.status).json(outcome.body);
   } catch (error) {

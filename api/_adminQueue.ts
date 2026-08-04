@@ -22,7 +22,18 @@ export type QueueKind = 'pending' | 'reviewed';
 
 export interface QueueResponse {
   status: number;
-  body: { places?: PlaceRecord[]; message?: string };
+  body: {
+    places?: PlaceRecord[];
+    message?: string;
+    /**
+     * 관리자가 ?debug를 붙였을 때만 담깁니다.
+     *
+     * 화면에 아무것도 안 뜰 때, 데이터베이스가 행을 안 준 것인지 우리가 받고
+     * 버린 것인지 구분할 방법이 없었습니다. 폰에서는 서버 로그도 볼 수 없어서
+     * 화면이 유일한 창구입니다. 관리자만 지나는 문 뒤라 여기 담아도 됩니다.
+     */
+    debug?: { query: string; received: number; kept: number; first?: unknown };
+  };
 }
 
 export interface QueueDeps {
@@ -31,8 +42,13 @@ export interface QueueDeps {
   log?: (detail: string) => void;
 }
 
-export async function handleQueue(kind: QueueKind, deps: QueueDeps): Promise<QueueResponse> {
-  const result = await deps.select(queryFor(kind));
+export async function handleQueue(
+  kind: QueueKind,
+  deps: QueueDeps,
+  debug = false,
+): Promise<QueueResponse> {
+  const query = queryFor(kind);
+  const result = await deps.select(query);
 
   if (!result.ok) {
     deps.log?.(result.detail);
@@ -41,7 +57,24 @@ export async function handleQueue(kind: QueueKind, deps: QueueDeps): Promise<Que
     return { status: 502, body: { message: '목록을 가져오지 못했어요.' } };
   }
 
-  return { status: 200, body: { places: toPlaceRecords(result.rows) } };
+  const places = toPlaceRecords(result.rows);
+  if (!debug) return { status: 200, body: { places } };
+
+  const received = Array.isArray(result.rows) ? result.rows.length : -1;
+  return {
+    status: 200,
+    body: {
+      places,
+      // 받은 수와 남은 수가 다르면 우리가 버린 것입니다. 둘 다 0이면
+      // 데이터베이스가 애초에 안 준 것이고, 그러면 조회 문자열을 봅니다.
+      debug: { query, received, kept: places.length, first: firstRow(result.rows) },
+    },
+  };
+}
+
+/** 첫 행 하나만 봅니다. 어떤 칸이 어떤 모양으로 오는지 알면 충분합니다. */
+function firstRow(rows: unknown): unknown {
+  return Array.isArray(rows) ? rows[0] : rows;
 }
 
 /**

@@ -72,3 +72,23 @@
   outline: none;
   box-shadow: var(--focus-ring);
 }
+
+/* 진단. ?debug를 붙였을 때만 나옵니다. 원인을 찾으면 지웁니다. */
+.admin-page__debug {
+  position: absolute;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: var(--space-3);
+  z-index: 1;
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 40dvh;
+  overflow-y: auto;
+}

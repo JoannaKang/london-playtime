@@ -99,3 +99,20 @@ describe('readQueueKind', () => {
     expect(readQueueKind(undefined)).toBe('pending');
   });
 });
+
+describe('진단', () => {
+  it('평소에는 담지 않는다', async () => {
+    const response = await handleQueue('pending', { select: returning([row]) });
+
+    expect(response.body.debug).toBeUndefined();
+  });
+
+  it('부탁하면 받은 수와 남은 수를 알려준다', async () => {
+    // 화면이 비었을 때 데이터베이스가 안 준 것인지 우리가 버린 것인지
+    // 구분할 방법이 이것 말고 없습니다.
+    const response = await handleQueue('pending', { select: returning([row, { 엉망: true }]) }, true);
+
+    expect(response.body.debug).toMatchObject({ received: 2, kept: 1 });
+    expect(response.body.debug?.query).toContain('status=eq.pending');
+  });
+});

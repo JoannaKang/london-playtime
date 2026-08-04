@@ -1,3 +1,4 @@
+import { debugEnabled } from '../shared/debugMode';
 import type { PlaceRecord } from '../shared/placeRow';
 import type { ReviewNote } from '../shared/reviewNote';
 import type { AdminSession, AuthConfig } from './adminSession';
@@ -26,7 +27,7 @@ export interface DecideInput {
 }
 
 export type ApiResult<T> =
-  | { ok: true; value: T }
+  | { ok: true; value: T; /** ?debug일 때만. 서버가 무엇을 받았는지. */ debug?: unknown }
   | { ok: false; message: string; /** 다시 로그인해야 하는 상황인지. */ expired?: boolean };
 
 export interface AdminApi {
@@ -66,7 +67,10 @@ export function createAdminApi({ config, session, onSession }: AdminApiDeps): Ad
   return {
     async fetchQueue(kind) {
       try {
-        const response = await send(`/api/admin/queue?status=${kind}`);
+        // 진단은 관리자만 지나는 문 뒤에 있습니다. 붙일 때만 서버가 담아줍니다.
+        const response = await send(
+          `/api/admin/queue?status=${kind}${debugEnabled() ? '&debug=1' : ''}`,
+        );
         if (!response) return expired();
         if (response.status === 401 || response.status === 403) return expired();
         if (!response.ok) return { ok: false, message: await readMessage(response) };
@@ -81,9 +85,13 @@ export function createAdminApi({ config, session, onSession }: AdminApiDeps): Ad
          *
          * 변환의 주인은 데이터베이스와 말하는 쪽입니다.
          */
-        const body: unknown = await response.json();
-        const places = (body as { places?: unknown })?.places;
-        return { ok: true, value: Array.isArray(places) ? (places as PlaceRecord[]) : [] };
+        const body = (await response.json()) as { places?: unknown; debug?: unknown };
+        const places = body?.places;
+        return {
+          ok: true,
+          value: Array.isArray(places) ? (places as PlaceRecord[]) : [],
+          debug: body?.debug,
+        };
       } catch {
         return { ok: false, message: '연결이 끊겼어요. 다시 시도해주세요.' };
       }
