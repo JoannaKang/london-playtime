@@ -16,6 +16,17 @@ export interface Category {
   colorToken: string;
   order: number;
   isActive: boolean;
+  /**
+   * 핀을 어디에 맞춰야 하는지 알려주는 한 줄.
+   *
+   * 카테고리마다 "정확한 자리"의 뜻이 다릅니다. 카페는 가게 입구지만
+   * 공원은 정문이 아니라 놀이터 자리입니다. 넓은 공원의 정문에 핀이 찍히면
+   * 유모차로 십 분을 더 걸어야 합니다.
+   *
+   * 화면이 아니라 정의가 이걸 압니다. 화면에 슬러그별 분기를 두면
+   * 카테고리 하나 늘 때마다 배포해야 합니다.
+   */
+  pinHint?: string;
 }
 
 export type AttributeType = 'boolean' | 'text' | 'number' | 'select' | 'multiselect';
@@ -170,12 +181,67 @@ export const INITIAL_ATTRIBUTE_GROUPS: AttributeGroup[] = [
  * 놀이터만 찾는 사람은 울타리·연령 속성으로 걸러낼 수 있습니다.
  */
 export const INITIAL_CATEGORIES: Category[] = [
-  { slug: 'restaurant', label: '레스토랑', iconKey: 'utensils', colorToken: 'category-restaurant', order: 1, isActive: true },
-  { slug: 'cafe', label: '카페', iconKey: 'cup', colorToken: 'category-cafe', order: 2, isActive: true },
-  { slug: 'museum', label: '뮤지엄·갤러리', iconKey: 'building-columns', colorToken: 'category-museum', order: 3, isActive: true },
-  { slug: 'class', label: '베이비 클래스', iconKey: 'sparkles', colorToken: 'category-class', order: 4, isActive: true },
-  { slug: 'park', label: '공원·놀이터', iconKey: 'tree', colorToken: 'category-park', order: 5, isActive: true },
-  { slug: 'library', label: '도서관', iconKey: 'book', colorToken: 'category-library', order: 6, isActive: true },
+  {
+    slug: 'restaurant',
+    label: '레스토랑',
+    iconKey: 'utensils',
+    colorToken: 'category-restaurant',
+    order: 1,
+    isActive: true,
+    pinHint: '핀이 가게 입구에 있나요? 지도를 움직여 맞춰주세요.',
+  },
+  {
+    slug: 'cafe',
+    label: '카페',
+    iconKey: 'cup',
+    colorToken: 'category-cafe',
+    order: 2,
+    isActive: true,
+    pinHint: '핀이 가게 입구에 있나요? 지도를 움직여 맞춰주세요.',
+  },
+  {
+    slug: 'museum',
+    label: '뮤지엄·갤러리',
+    iconKey: 'building-columns',
+    colorToken: 'category-museum',
+    order: 3,
+    isActive: true,
+    // 큰 건물은 문이 여럿입니다. 유모차로 들어갈 수 있는 문이 따로 있으면
+    // 그쪽이 맞습니다.
+    pinHint: '핀이 입구에 있나요? 들어가는 문이 여럿이면 유모차로 들어갈 문에 맞춰주세요.',
+  },
+  {
+    slug: 'class',
+    label: '베이비 클래스',
+    iconKey: 'sparkles',
+    colorToken: 'category-class',
+    order: 4,
+    isActive: true,
+    pinHint: '핀이 수업하는 건물 입구에 있나요? 지도를 움직여 맞춰주세요.',
+  },
+  {
+    slug: 'park',
+    label: '공원·놀이터',
+    iconKey: 'tree',
+    colorToken: 'category-park',
+    order: 5,
+    isActive: true,
+    /*
+     * 공원은 정문이 아닙니다. 런던 공원은 넓어서 정문에 핀이 찍히면
+     * 유모차를 밀고 한참을 더 걸어야 합니다. 찾아가는 목적지는 공원이 아니라
+     * 놀이터고, 피크닉하러 간다면 그 자리입니다.
+     */
+    pinHint: '공원이 넓으면 정문 말고 놀이터 자리에 맞춰주세요. 피크닉하기 좋은 자리라면 그쪽도 좋아요.',
+  },
+  {
+    slug: 'library',
+    label: '도서관',
+    iconKey: 'book',
+    colorToken: 'category-library',
+    order: 6,
+    isActive: true,
+    pinHint: '핀이 도서관 입구에 있나요? 어린이 공간이 다른 층이어도 입구에 맞춰주세요.',
+  },
 ];
 
 /**

@@ -8,6 +8,17 @@ describe('카테고리 시드', () => {
     expect(new Set(slugs).size).toBe(slugs.length);
   });
 
+  it('핀을 어디에 맞출지 카테고리마다 알려준다', () => {
+    // "정확한 자리"의 뜻이 카테고리마다 다릅니다. 카페는 가게 입구지만
+    // 공원은 정문이 아니라 놀이터 자리입니다.
+    for (const category of INITIAL_CATEGORIES) {
+      expect(category.pinHint, `${category.slug}에 핀 안내가 없습니다`).toBeTruthy();
+    }
+
+    const park = INITIAL_CATEGORIES.find((category) => category.slug === 'park');
+    expect(park?.pinHint).toContain('놀이터');
+  });
+
   it('slug는 URL에 그대로 쓸 수 있는 형태다', () => {
     for (const category of INITIAL_CATEGORIES) {
       expect(category.slug).toMatch(/^[a-z][a-z0-9-]*$/);
