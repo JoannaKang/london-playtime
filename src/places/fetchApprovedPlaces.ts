@@ -1,4 +1,4 @@
-import { readSupabaseConfig, type SupabaseConfig } from '../data/supabaseConfig';
+import { readSupabaseConfig, type SupabaseConfig, type SupabaseEnv } from '../data/supabaseConfig';
 import { toPlaceRecords } from '../shared/placeRow';
 import type { Place } from '../shared/place';
 
@@ -72,11 +72,16 @@ export async function fetchApprovedPlaces(config: SupabaseConfig): Promise<Place
  *
  * 키 없이 요청하면 401이 돌아오고, 화면에는 "불러오지 못했어요"만 뜹니다.
  * 그 문구로는 서버가 죽은 건지 환경변수를 빠뜨린 건지 알 수 없습니다.
+ *
+ * 설정은 부를 때 읽습니다. 만들 때 한 번 읽고 붙잡아 두면, 이 함수를 모듈
+ * 스코프에서 만드는 App에서는 그 시점이 곧 파일을 불러오는 시점이 됩니다.
+ * 그러면 테스트가 환경변수를 갈아끼울 수 있는 자리가 없어집니다.
  */
-export function createPlacesFetcher(env: Parameters<typeof readSupabaseConfig>[0]) {
-  const config = readSupabaseConfig(env);
-  return () =>
-    config
+export function createPlacesFetcher(env: SupabaseEnv) {
+  return () => {
+    const config = readSupabaseConfig(env);
+    return config
       ? fetchApprovedPlaces(config)
       : Promise.reject(new PlacesUnavailable('설정이 빠져 있어요. 환경변수를 확인해주세요.'));
+  };
 }

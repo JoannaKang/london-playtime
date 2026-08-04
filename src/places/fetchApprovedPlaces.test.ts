@@ -127,6 +127,22 @@ describe('createPlacesFetcher', () => {
     expect(places).toHaveLength(1);
   });
 
+  it('설정을 만들 때가 아니라 부를 때 읽는다', async () => {
+    const fetchMock = responding([]);
+    vi.stubGlobal('fetch', fetchMock);
+
+    // 이 함수는 App의 모듈 스코프에서 만들어집니다. 만들 때 한 번 읽고
+    // 붙잡아 두면 그 시점이 곧 파일을 불러오는 시점이라, 테스트가
+    // 환경변수를 갈아끼울 자리가 없어집니다.
+    const env: { VITE_SUPABASE_URL?: string; VITE_SUPABASE_PUBLISHABLE_KEY?: string } = {};
+    const fetchPlaces = createPlacesFetcher(env);
+
+    env.VITE_SUPABASE_URL = 'https://project.supabase.co';
+    env.VITE_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_값';
+
+    await expect(fetchPlaces()).resolves.toEqual([]);
+  });
+
   it('설정이 없으면 부르지도 않고 그렇게 말한다', async () => {
     const fetchMock = responding([]);
     vi.stubGlobal('fetch', fetchMock);
