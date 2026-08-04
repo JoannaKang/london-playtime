@@ -107,6 +107,36 @@ export function readSessionFromUrl(location: Location, history: History): AdminS
   return { accessToken, refreshToken, email: '' };
 }
 
+/**
+ * 로그인이 실패한 이유를 주소에서 읽습니다.
+ *
+ * Supabase는 실패도 # 뒤에 붙여 보냅니다. 이걸 안 읽으면 링크를 눌렀는데
+ * 로그인 화면만 다시 뜨고, 왜 안 됐는지 알 방법이 없습니다. 만료된 링크를
+ * 다시 누르며 시간을 씁니다.
+ *
+ * 읽은 뒤 주소에서 지웁니다. 새로고침할 때마다 지난 실패가 다시 뜨면
+ * 방금 보낸 링크가 또 실패한 것처럼 보입니다.
+ */
+export function readAuthError(location: Location, history: History): string | null {
+  const hash = location.hash.startsWith('#') ? location.hash.slice(1) : location.hash;
+  if (!hash) return null;
+
+  const params = new URLSearchParams(hash);
+  const code = params.get('error_code');
+  const error = params.get('error');
+  if (!code && !error) return null;
+
+  history.replaceState(null, '', `${location.pathname}${location.search}`);
+
+  // 만료가 압도적으로 흔합니다. 링크는 한 번만 쓸 수 있고, 메일 앱이
+  // 미리 열어보다 먼저 써버리는 일도 있습니다.
+  if (code === 'otp_expired') return '링크가 만료됐어요. 새로 보내서 바로 눌러주세요.';
+  if (code === 'access_denied' || error === 'access_denied') {
+    return '이 링크로는 들어올 수 없어요. 새로 보내주세요.';
+  }
+  return '로그인하지 못했어요. 새로 보내주세요.';
+}
+
 /** 저장해둔 갱신용 토큰으로 다시 들어갑니다. 없으면 null입니다. */
 export async function resumeSession(config: AuthConfig): Promise<AdminSession | null> {
   const stored = readStored();

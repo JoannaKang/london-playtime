@@ -1,6 +1,7 @@
 import {
   keepSession,
   readAuthConfig,
+  readAuthError,
   readSessionFromUrl,
   refreshSession,
   resumeSession,
@@ -192,5 +193,39 @@ describe('keepSession과 signOut', () => {
     signOut();
 
     expect(window.localStorage.getItem(KEY)).toBeNull();
+  });
+});
+
+describe('readAuthError', () => {
+  const locationWith = (hash: string) =>
+    ({ hash, pathname: '/admin', search: '' }) as unknown as Location;
+  const history = () => ({ replaceState: vi.fn() }) as unknown as History;
+
+  it('만료된 링크임을 알려준다', () => {
+    // 이걸 안 읽으면 링크를 눌렀는데 로그인 화면만 다시 뜨고, 왜 안 됐는지
+    // 알 방법이 없어서 만료된 링크를 계속 누릅니다.
+    const message = readAuthError(
+      locationWith('#error=access_denied&error_code=otp_expired&error_description=Email+link'),
+      history(),
+    );
+
+    expect(message).toMatch(/만료/);
+  });
+
+  it('읽은 뒤 주소에서 지운다', () => {
+    const replaceState = vi.fn();
+
+    readAuthError(locationWith('#error_code=otp_expired'), {
+      replaceState,
+    } as unknown as History);
+
+    // 새로고침마다 지난 실패가 다시 뜨면 방금 보낸 링크가 또 실패한 것처럼
+    // 보입니다.
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/admin');
+  });
+
+  it('실패가 아니면 아무 말도 하지 않는다', () => {
+    expect(readAuthError(locationWith(''), history())).toBeNull();
+    expect(readAuthError(locationWith('#access_token=접근'), history())).toBeNull();
   });
 });

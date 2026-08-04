@@ -31,6 +31,7 @@ const deps = (overrides: Partial<AdminPageDeps> = {}): AdminPageDeps => ({
   config: { url: 'https://project.supabase.co', publishableKey: 'sb_publishable_값' },
   resume: async () => null,
   fromUrl: () => null,
+  authError: () => null,
   send: async () => ({ ok: true }),
   makeApi: () => ({
     fetchQueue: async () => ({ ok: true, value: [pending] }),

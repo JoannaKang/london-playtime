@@ -32,4 +32,21 @@ describe('isAdminPath', () => {
     expect(isAdminPath('/', '?debug')).toBe(false);
     expect(isAdminPath('/', '')).toBe(false);
   });
+
+  it('토큰이 딸려 오면 주소가 어디든 승인 화면을 연다', () => {
+    // Supabase는 우리가 보낸 "돌아올 주소"가 허용 목록에 없으면 조용히
+    // 무시하고 Site URL로 보냅니다. 그러면 토큰이 지도 화면에 떨어지고
+    // 아무도 안 읽어서 로그인이 영영 완성되지 않습니다.
+    expect(isAdminPath('/', '', '#access_token=abc&refresh_token=def')).toBe(true);
+  });
+
+  it('로그인 실패도 승인 화면에서 알려준다', () => {
+    // 지도를 보여주면 왜 로그인이 안 됐는지 알 방법이 없습니다.
+    expect(isAdminPath('/', '', '#error=access_denied&error_code=otp_expired')).toBe(true);
+  });
+
+  it('그냥 해시가 붙은 주소는 지도 그대로 둔다', () => {
+    expect(isAdminPath('/', '', '#')).toBe(false);
+    expect(isAdminPath('/', '', '#section')).toBe(false);
+  });
 });

@@ -15,6 +15,8 @@ import './AdminLogin.css';
 
 export interface AdminLoginProps {
   onSend: (email: string) => Promise<SendResult>;
+  /** 왜 다시 로그인해야 하는지. 링크가 만료됐을 때 등. */
+  notice?: string;
 }
 
 type Phase =
@@ -23,7 +25,7 @@ type Phase =
   | { name: 'sent' }
   | { name: 'failed'; message: string };
 
-export function AdminLogin({ onSend }: AdminLoginProps) {
+export function AdminLogin({ onSend, notice }: AdminLoginProps) {
   const [email, setEmail] = useState('');
   const [phase, setPhase] = useState<Phase>({ name: 'idle' });
 
@@ -41,6 +43,16 @@ export function AdminLogin({ onSend }: AdminLoginProps) {
       <form className="admin-login__form" onSubmit={send}>
         <h1 className="admin-login__title">관리자 전용이에요</h1>
         <p className="admin-login__lede">메일로 보내드린 링크를 누르면 들어옵니다.</p>
+
+        {/*
+          왜 여기 다시 왔는지 먼저 말해줍니다. 이게 없으면 만료된 링크를
+          계속 누르며 시간을 씁니다.
+        */}
+        {notice && (
+          <p className="admin-login__error" role="alert">
+            {notice}
+          </p>
+        )}
 
         <label className="admin-login__label" htmlFor="admin-email">
           이메일

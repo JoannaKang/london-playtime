@@ -8,6 +8,7 @@ import { createAdminApi, type AdminApi, type DecideInput } from './adminApi';
 import {
   keepSession,
   readAuthConfig,
+  readAuthError,
   readSessionFromUrl,
   resumeSession,
   sendMagicLink,
@@ -33,6 +34,8 @@ export interface AdminPageDeps {
   config: AuthConfig | null;
   resume: () => Promise<AdminSession | null>;
   fromUrl: () => AdminSession | null;
+  /** 로그인 링크가 실패했으면 그 이유. 없으면 null입니다. */
+  authError: () => string | null;
   send: (email: string) => Promise<SendResult>;
   makeApi: (session: AdminSession, onSession: (next: AdminSession) => void) => AdminApi;
 }
@@ -45,6 +48,7 @@ export function defaultDeps(): AdminPageDeps {
     config,
     resume: () => (config ? resumeSession(config) : Promise.resolve(null)),
     fromUrl: () => readSessionFromUrl(window.location, window.history),
+    authError: () => readAuthError(window.location, window.history),
     send: (email) =>
       config
         ? // 지금 있는 자리로 돌아옵니다. /admin으로 못 박으면 /?admin으로
@@ -84,6 +88,8 @@ const DEFAULT_DEPS = defaultDeps();
 export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
   const [session, setSession] = useState<AdminSession | null>(null);
   const [phase, setPhase] = useState<Phase>({ name: 'checking' });
+  // 주소에서 한 번만 읽습니다. 읽는 순간 주소에서 지워지기 때문입니다.
+  const [notice] = useState(() => deps.authError());
   const { categories, attributes } = useTaxonomy();
 
   /*
@@ -186,7 +192,7 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
     );
   }
 
-  if (phase.name === 'login') return <AdminLogin onSend={deps.send} />;
+  if (phase.name === 'login') return <AdminLogin onSend={deps.send} notice={notice ?? undefined} />;
 
   return (
     <main className="admin-page">

@@ -14,31 +14,51 @@ import App from './App';
  */
 
 /**
- * 들어오는 주소가 둘입니다.
+ * 들어오는 길이 셋입니다.
  *
- *   /admin   보기 좋고 기억하기 쉽습니다. 다만 dist에 그런 파일이 없어서,
- *            서버가 "없는 주소는 index.html을 주라"고 알고 있어야 합니다.
- *            그 설정이 빠지면 404가 뜹니다.
+ *   /admin      보기 좋고 기억하기 쉽습니다. 다만 dist에 그런 파일이 없어서,
+ *               서버가 "없는 주소는 index.html을 주라"고 알고 있어야 합니다.
  *
- *   /?admin  물음표 뒤는 파일 이름의 일부가 아닙니다. 서버는 언제나 /를
- *            찾아 index.html을 주고, 갈래는 브라우저가 정합니다.
- *            서버 설정이 하나도 필요 없습니다.
+ *   /?admin     물음표 뒤는 파일 이름의 일부가 아닙니다. 서버는 언제나 /를
+ *               찾아 index.html을 주므로 설정이 필요 없습니다.
  *
- * 둘 다 받는 이유는 앞의 것이 배포 설정에 기대기 때문입니다. 실제로 그
- * 설정이 안 먹어 404를 봤고, 관리자가 로그인하려는 바로 그 순간에만 나타나는
- * 문제라서 대비를 하나 더 둡니다.
+ *   # 뒤에 토큰  로그인 링크를 누르고 돌아온 경우입니다.
+ *
+ * 셋째가 왜 필요한가. Supabase는 우리가 보낸 "돌아올 주소"를 허용 목록에
+ * 있을 때만 따릅니다. 없으면 조용히 무시하고 Site URL로 보냅니다. 그러면
+ * 토큰이 지도 화면에 떨어지고 아무도 안 읽어서, 로그인이 영영 완성되지
+ * 않습니다. 실제로 그렇게 됐습니다.
+ *
+ * 주소가 어디로 떨어지든 토큰이 함께 왔으면 관리자 화면을 엽니다. 실패
+ * 사유가 왔을 때도 마찬가지입니다 — 지도를 보여주면 왜 로그인이 안 됐는지
+ * 알 방법이 없습니다.
+ *
+ * 위험하지 않습니다. 이 화면은 가리개일 뿐이고, 실제 방어선은 서버가 토큰을
+ * 확인하고 ADMIN_EMAIL과 대조하는 것입니다.
  */
-export function isAdminPath(pathname: string, search = ''): boolean {
+export function isAdminPath(pathname: string, search = '', hash = ''): boolean {
+  if (isAuthCallback(hash)) return true;
   if (new URLSearchParams(search).has('admin')) return true;
+
+  // 끝의 빗금을 무시합니다. 주소를 손으로 치는 사람에게 빗금 하나로 다른
+  // 화면을 보여줄 이유가 없습니다.
   return pathname.replace(/\/+$/, '') === '/admin';
+}
+
+/** Supabase가 토큰이나 실패 사유를 # 뒤에 붙여 보냈는지. */
+function isAuthCallback(hash: string): boolean {
+  const params = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
+  return params.has('access_token') || params.has('error_code') || params.has('error');
 }
 
 export function Root({
   pathname = window.location.pathname,
   search = window.location.search,
+  hash = window.location.hash,
 }: {
   pathname?: string;
   search?: string;
+  hash?: string;
 }) {
-  return isAdminPath(pathname, search) ? <AdminPage /> : <App />;
+  return isAdminPath(pathname, search, hash) ? <AdminPage /> : <App />;
 }
