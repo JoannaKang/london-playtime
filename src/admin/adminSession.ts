@@ -14,11 +14,18 @@
  * 확인하고 ADMIN_EMAIL과 대조하는 것입니다. 여기를 뚫어도 얻는 것이 없습니다.
  */
 
-export interface AuthConfig {
-  url: string;
-  /** 공개 키입니다. 브라우저에 노출되라고 만든 값입니다. */
-  publishableKey: string;
-}
+import { readSupabaseConfig, type SupabaseConfig, type SupabaseEnv } from '../data/supabaseConfig';
+
+/*
+ * 설정 읽기는 지도와 함께 씁니다. 여기 있던 것을 옮겼습니다 — 지도가
+ * 승인된 장소를 직접 읽게 되면서 같은 값을 두 곳에서 쓰게 됐고,
+ * 환경변수 이름을 두 군데 적어두면 한쪽만 고치는 날이 옵니다.
+ *
+ * 부르는 쪽은 그대로 두려고 이름을 남깁니다.
+ */
+export type AuthConfig = SupabaseConfig;
+export type AuthEnv = SupabaseEnv;
+export const readAuthConfig = readSupabaseConfig;
 
 export interface AdminSession {
   accessToken: string;
@@ -33,20 +40,6 @@ export interface AdminSession {
  * 쓰지 않습니다. 갱신용 토큰만 남기고 접근 토큰은 메모리에만 둡니다.
  */
 const STORAGE_KEY = 'london-playtime.admin-refresh';
-
-/** 실제로 읽는 두 값만 요구합니다. import.meta.env 전체를 받으면 테스트에서 가짜를 만들 수 없습니다. */
-export interface AuthEnv {
-  VITE_SUPABASE_URL?: string;
-  VITE_SUPABASE_PUBLISHABLE_KEY?: string;
-}
-
-export function readAuthConfig(env: AuthEnv): AuthConfig | null {
-  const url = env.VITE_SUPABASE_URL;
-  const publishableKey = env.VITE_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !publishableKey) return null;
-
-  return { url: url.replace(/\/+$/, ''), publishableKey };
-}
 
 export type SendResult = { ok: true } | { ok: false; message: string };
 
