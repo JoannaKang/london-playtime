@@ -9,6 +9,7 @@ import { AttributeStep } from './AttributeStep';
 import { BasicsStep } from './BasicsStep';
 import { LocationStep } from './LocationStep';
 import { ReviewStep } from './ReviewStep';
+import { debugEnabled } from '../shared/debugMode';
 import { clearDraft, readDraft, writeDraft } from './draftStorage';
 import './SubmitFlow.css';
 
@@ -64,7 +65,7 @@ const ORDER: StepName[] = ['basics', 'attributes', 'review'];
 type SubmitState =
   | { phase: 'idle' }
   | { phase: 'sending' }
-  | { phase: 'failed'; message: string }
+  | { phase: 'failed'; message: string; detail?: string }
   | { phase: 'done'; name: string };
 
 export interface SubmitFlowProps {
@@ -196,7 +197,11 @@ export function SubmitFlow({
 
     if (!outcome.ok) {
       // 초안을 그대로 둡니다. 실패했을 때 폼이 비면 그 사람은 다시 쓰지 않습니다.
-      return setSubmitState({ phase: 'failed', message: outcome.message });
+      return setSubmitState({
+        phase: 'failed',
+        message: outcome.message,
+        detail: outcome.detail,
+      });
     }
 
     // 보관은 여기서 끝냅니다. 보내기 전에 지우면, 못 보냈는데 적은 것만
@@ -313,6 +318,14 @@ export function SubmitFlow({
       {submitState.phase === 'failed' && (
         <p className="submit-flow__error" role="alert">
           {submitState.message}
+          {/*
+            주소에 ?debug를 붙였을 때만 보입니다. 서버가 우리 메시지를
+            돌려주지 못한 경우 사용자 문구만으로는 함수가 없는 건지 죽은
+            건지 알 수 없는데, 폰에는 개발자 콘솔이 없습니다.
+          */}
+          {submitState.detail && debugEnabled() && (
+            <span className="submit-flow__error-detail">{submitState.detail}</span>
+          )}
         </p>
       )}
 

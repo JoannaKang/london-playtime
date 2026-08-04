@@ -171,6 +171,15 @@
   word-break: keep-all;
 }
 
+/* 진단 문구. ?debug를 붙였을 때만 나옵니다. */
+.submit-flow__error-detail {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
 /*
  * 즉시 올라가지 않는다는 사실을 누르기 전에 알려줍니다. 보낸 뒤에 알려주면
  * 지도에서 자기 장소를 찾다가 실패한 줄 알고 다시 보냅니다.

@@ -83,7 +83,7 @@ describe('postSubmission', () => {
     });
 
     // 이동 중 모바일 데이터로 보내는 요청은 자주 끊깁니다. 흔한 일입니다.
-    await expect(postSubmission(draft)).resolves.toEqual({
+    await expect(postSubmission(draft)).resolves.toMatchObject({
       ok: false,
       message: '연결이 끊겼어요. 적은 내용은 그대로 있어요.',
     });
@@ -96,5 +96,31 @@ describe('postSubmission', () => {
 
     // 흔한 일을 예외로 다루면 부르는 쪽이 매번 try를 두르게 됩니다.
     await expect(postSubmission(draft)).resolves.toBeDefined();
+  });
+});
+
+describe('원인 알려주기', () => {
+  it('우리 서버의 응답이 아니면 상태 코드를 남긴다', async () => {
+    vi.stubGlobal('fetch', async () => ({
+      ok: false,
+      status: 404,
+      json: async () => {
+        throw new Error('JSON이 아닙니다');
+      },
+    }));
+
+    // 함수가 배포되지 않았거나, 프록시가 끼어들었거나, 죽은 경우입니다.
+    // 사용자 문구만으로는 어느 쪽인지 구분할 수 없습니다.
+    const result = await postSubmission(draft);
+    expect(result).toMatchObject({ ok: false, detail: 'HTTP 404' });
+  });
+
+  it('연결이 끊긴 이유도 남긴다', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new Error('Failed to fetch');
+    });
+
+    const result = await postSubmission(draft);
+    expect(result).toHaveProperty('detail', 'Failed to fetch');
   });
 });

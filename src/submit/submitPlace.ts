@@ -16,6 +16,14 @@ export interface SubmitFailure {
   ok: false;
   /** 사용자에게 그대로 보여줄 한국어 문구입니다. */
   message: string;
+  /**
+   * 무엇 때문에 실패했는지. 주소에 ?debug를 붙였을 때만 화면에 나옵니다.
+   *
+   * 폰에는 개발자 콘솔이 없어서 화면이 유일한 창구입니다. 서버가 우리
+   * 메시지를 돌려주지 못한 경우 — 함수가 배포되지 않았거나, 프록시가
+   * 끼어들었거나, 죽은 경우 — 사용자 문구만으로는 어느 쪽인지 알 수 없습니다.
+   */
+  detail?: string;
 }
 
 export type SubmitResult = SubmitSuccess | SubmitFailure;
@@ -40,11 +48,23 @@ export const postSubmission: PlaceSubmitter = async (draft) => {
 
     // 서버가 무엇이 문제인지 한국어로 알려주면 그대로 전합니다.
     // 우리가 다시 지어내면 서버가 아는 것보다 부정확해집니다.
-    const detail = await readMessage(response);
-    return { ok: false, message: detail ?? '보내지 못했어요. 적은 내용은 그대로 있어요.' };
-  } catch {
+    const message = await readMessage(response);
+    if (message) return { ok: false, message };
+
+    // 우리 서버가 만든 응답이 아닙니다. 함수가 배포되지 않았거나, 프록시가
+    // 끼어들었거나, 죽은 경우입니다. 사용자 문구만으로는 구분이 안 됩니다.
+    return {
+      ok: false,
+      message: '보내지 못했어요. 적은 내용은 그대로 있어요.',
+      detail: `HTTP ${response.status}`,
+    };
+  } catch (error) {
     // 네트워크가 끊긴 경우입니다. 사용자가 잘못한 것이 아니므로 그렇게 말합니다.
-    return { ok: false, message: '연결이 끊겼어요. 적은 내용은 그대로 있어요.' };
+    return {
+      ok: false,
+      message: '연결이 끊겼어요. 적은 내용은 그대로 있어요.',
+      detail: error instanceof Error ? error.message : String(error),
+    };
   }
 };
 
