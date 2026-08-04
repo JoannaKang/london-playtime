@@ -79,6 +79,22 @@ describe('카테고리별 속성 구성', () => {
     }
   });
 
+  it('도서관에는 어린이 공간을 먼저 묻고 라임타임을 함께 받는다', () => {
+    // 어린이 공간이 없으면 들어갈 수 있어도 갈 이유가 없습니다.
+    expect(keysFor('library')[0]).toBe('kidsArea');
+    expect(keysFor('library')).toEqual(expect.arrayContaining(['rhymeTime', 'noiseTolerance']));
+  });
+
+  it('라임타임은 필터로 만들지 않되 등록 폼에서는 접지 않는다', () => {
+    // 자유 텍스트라 값이 제각각이어서 칩으로는 묶이지 않지만,
+    // 도서관에 갈지 정하는 세 가지 중 하나라 접어두면 아무도 안 적습니다.
+    const rhymeTime = INITIAL_ATTRIBUTES.find((attribute) => attribute.key === 'rhymeTime');
+
+    expect(rhymeTime?.showInFilter).toBe(false);
+    expect(rhymeTime?.importance).toBe('primary');
+    expect(rhymeTime?.displaySpan).toBe('full');
+  });
+
   it('공통 속성은 모든 카테고리에 나타난다', () => {
     for (const category of INITIAL_CATEGORIES) {
       expect(keysFor(category.slug)).toEqual(
@@ -159,16 +175,18 @@ describe('요약에 올릴 속성', () => {
       (attribute) => attribute.importance === 'primary',
     ).length;
 
-  it('카테고리마다 세 개를 넘지 않는다', () => {
-    // 요약 줄이 세 줄이 되면 이미 요약이 아닙니다.
+  it('카테고리마다 정확히 세 개다', () => {
+    /*
+     * 위아래로 다 막습니다.
+     *
+     * 넘치면 요약 줄이 세 줄이 되어 이미 요약이 아니고, 모자라면 등록 폼이
+     * 그 카테고리에서만 질문 두 개로 열립니다. 폼은 primary를 펼치고
+     * 나머지를 접는데, 그 규칙이 카테고리마다 달라지면 안 됩니다.
+     *
+     * 도서관을 넣을 때 실제로 두 개로 열려서 이 테스트가 걸렸습니다.
+     */
     for (const category of INITIAL_CATEGORIES) {
-      expect(primaryCount(category.slug), `${category.slug}`).toBeLessThanOrEqual(3);
-    }
-  });
-
-  it('카테고리마다 하나 이상 있다', () => {
-    for (const category of INITIAL_CATEGORIES) {
-      expect(primaryCount(category.slug), `${category.slug}`).toBeGreaterThan(0);
+      expect(primaryCount(category.slug), `${category.slug}`).toBe(3);
     }
   });
 });

@@ -252,6 +252,31 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     // 모르고 가면 결국 계속 붙잡고 있어야 합니다.
     showWhenUnknown: true,
   },
+  /*
+   * 도서관에서 이것이 첫 질문입니다. 어린이 공간이 없으면 유모차로 들어갈 수
+   * 있어도 갈 이유가 없고, 있으면 나머지가 조금 아쉬워도 갑니다.
+   *
+   * 층으로 나뉜 곳과 방으로 나뉜 곳은 아이를 데리고 있는 경험이 다릅니다.
+   * 한 층을 통째로 쓰면 뛰어다녀도 되고, 구석의 책장 몇 칸이면 결국
+   * 조용히 시켜야 합니다.
+   */
+  {
+    key: 'kidsArea',
+    label: '어린이 공간',
+    type: 'select',
+    options: [
+      { value: 'dedicated', label: '어린이 전용 층·공간', shortLabel: '전용 공간', tone: 'positive' },
+      { value: 'corner', label: '어린이 책 코너 정도', shortLabel: '코너만', tone: 'caution' },
+      { value: 'none', label: '따로 없음', shortLabel: '없음', tone: 'negative' },
+    ],
+    categorySlugs: ['library'],
+    order: 1,
+    isActive: true,
+    showInFilter: true,
+    groupSlug: 'care',
+    importance: 'primary',
+    showWhenUnknown: true,
+  },
   {
     key: 'changingTable',
     label: '기저귀 갈이대',
@@ -391,7 +416,9 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
       { value: 'moderate', label: '보통', shortLabel: '보통', tone: 'caution' },
       { value: 'quiet', label: '조용히 해야 함', shortLabel: '조용히', tone: 'negative' },
     ],
-    categorySlugs: ['restaurant', 'cafe', 'museum'],
+    // 도서관에 이 질문이 특히 유용합니다. 어린이 층은 떠들어도 되는 곳이고
+    // 열람실은 아닌데, 같은 건물 안에 둘 다 있는 곳이 많습니다.
+    categorySlugs: ['restaurant', 'cafe', 'museum', 'library'],
     order: 6,
     isActive: true,
     showInFilter: true,
@@ -418,6 +445,34 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
       min: 5,
       max: 600,
     },
+  },
+  /*
+   * 라임타임(노래·율동 시간)은 도서관에 가는 이유 자체가 되기도 합니다.
+   * 무료이고, 또래를 만나고, 30분이 그냥 갑니다.
+   *
+   * 요일과 시간을 구조로 쪼개지 않고 자유 텍스트로 둡니다. 쪼개면 폼이
+   * 무거워지는데(요일 여러 개, 시간, 연령대, 학기 중만 하는 곳도 있음)
+   * 정작 이 값은 반년이면 바뀝니다. 무거운 구조를 만들어놓고 낡은 값을
+   * 담는 것보다, 가볍게 적고 언제 확인됐는지를 보여주는 편이 정직합니다.
+   */
+  {
+    key: 'rhymeTime',
+    label: '라임타임',
+    type: 'text',
+    categorySlugs: ['library'],
+    order: 5,
+    isActive: true,
+    // 자유 텍스트라 값이 제각각이어서 필터로 묶이지 않습니다.
+    showInFilter: false,
+    groupSlug: 'plan',
+    /*
+     * 필터에는 안 올리지만 무게는 primary입니다. 둘은 별개입니다 —
+     * 이건 도서관에 갈지 정하는 세 가지 중 하나라 등록 폼에서 접히면
+     * 안 됩니다. 접어두면 아무도 안 적고, 안 적히면 아무도 안 봅니다.
+     */
+    importance: 'primary',
+    // "매주 화요일 10:30, 0~2세" 같은 문장이 들어옵니다. 자기 줄을 줍니다.
+    displaySpan: 'full',
   },
   {
     key: 'freeAdmission',
