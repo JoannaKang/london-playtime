@@ -63,6 +63,16 @@
   letter-spacing: var(--tracking-tight);
 }
 
+/* 숫자 여섯 자는 붙여 놓으면 옮겨 적다 자리를 놓칩니다. */
+.admin-login__input--code {
+  letter-spacing: 0.3em;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-login__input:disabled {
+  color: var(--text-secondary);
+}
+
 .admin-login__input::placeholder {
   color: var(--text-secondary);
 }
