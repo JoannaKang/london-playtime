@@ -1,16 +1,8 @@
 import { useMemo } from 'react';
-import { IMPORTED_PLACES } from '../data/places.generated';
 import { useAsyncResource, type AsyncStatus } from '../data/useAsyncResource';
 import type { Place } from '../shared/place';
 
 export type PlacesFetcher = () => Promise<Place[]>;
-
-/**
- * DB를 붙이기 전까지 쓰는 임시 공급원입니다.
- * data/places.csv에서 가져온 데이터를 그대로 돌려줍니다.
- * 나중에 GET /api/places를 부르는 함수로 바꾸면 화면 코드는 그대로입니다.
- */
-export const fetchImportedPlaces: PlacesFetcher = () => Promise.resolve(IMPORTED_PLACES);
 
 export interface PlacesState {
   status: AsyncStatus;
@@ -21,7 +13,12 @@ export interface PlacesState {
 
 const NO_PLACES: Place[] = [];
 
-export function usePlaces(fetchPlaces: PlacesFetcher = fetchImportedPlaces): PlacesState {
+/*
+ * 가져오는 함수를 반드시 받습니다. 기본값을 두지 않습니다 — 예전에는
+ * csv에서 만든 파일이 기본값이었고, 그래서 App이 DB를 부르지 않는데도
+ * 지도에 장소가 그려졌습니다. 안 이어진 것이 이어진 것처럼 보였습니다.
+ */
+export function usePlaces(fetchPlaces: PlacesFetcher): PlacesState {
   const { status, data, retry } = useAsyncResource(fetchPlaces);
 
   const places = useMemo(() => {

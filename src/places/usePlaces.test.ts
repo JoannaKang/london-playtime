@@ -19,6 +19,13 @@ const place = (id: string, status: PlaceStatus): Place => ({
   updatedAt: '2026-01-01T00:00:00.000Z',
 });
 
+/*
+ * 고정된 목록이 필요할 때 씁니다. 예전에는 이게 usePlaces의 기본값이어서,
+ * App이 DB를 부르지 않는데도 지도에 장소가 그려졌습니다. 이제 넣어주는
+ * 쪽에서만 씁니다.
+ */
+const imported = () => Promise.resolve(IMPORTED_PLACES);
+
 describe('usePlaces', () => {
   it('불러오기 전에는 빈 목록이다', () => {
     const { result } = renderHook(() => usePlaces(() => new Promise(() => {})));
@@ -27,8 +34,8 @@ describe('usePlaces', () => {
     expect(result.current.places).toEqual([]);
   });
 
-  it('기본값으로 가져온 장소를 준다', async () => {
-    const { result } = renderHook(() => usePlaces());
+  it('가져온 장소를 그대로 준다', async () => {
+    const { result } = renderHook(() => usePlaces(imported));
 
     await waitFor(() => expect(result.current.status).toBe('ready'));
     expect(result.current.places).toHaveLength(IMPORTED_PLACES.length);
@@ -51,7 +58,7 @@ describe('usePlaces', () => {
   });
 
   it('같은 데이터면 배열 참조를 유지한다', async () => {
-    const { result, rerender } = renderHook(() => usePlaces());
+    const { result, rerender } = renderHook(() => usePlaces(imported));
     await waitFor(() => expect(result.current.status).toBe('ready'));
 
     const before = result.current.places;
