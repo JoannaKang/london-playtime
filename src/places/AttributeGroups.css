@@ -1,15 +1,38 @@
 .attribute-groups {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  margin-top: var(--space-5);
+  /* 선이 경계를 대신하므로 여백은 줄입니다. */
+  gap: var(--space-4);
+  margin-top: var(--space-4);
 }
 
+/*
+ * 묶음마다 경계를 줍니다.
+ *
+ * 여백만으로는 "이 줄부터 저 줄까지가 한 덩어리"를 말하지 못합니다.
+ * 위계를 읽지 않아도 소속이 보여야 합니다.
+ */
+.attribute-group {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-divider);
+}
+
+/*
+ * 제목이 제목으로 안 읽히던 이유는 크기가 아니었습니다.
+ *
+ * 제목(14px/600/secondary)이 자기 아래 항목의 답(15px/600/primary)보다
+ * 약했습니다. 부모 눈에는 "없음"이 제목처럼 보이고 "아이 돌보기"가
+ * 거기 붙은 부제처럼 보입니다.
+ *
+ * 그리고 제목 아래 여백이 12px, 격자 내부 간격도 12px이라 제목이 격자의
+ * 한 행처럼 보였습니다. 아래 간격(8px)을 격자 내부 간격(12px)보다 좁혀야
+ * 제목이 자기 묶음에 붙습니다. 위는 선과 16px이라 위:아래가 2:1입니다.
+ */
 .attribute-group__title {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-base);
-  font-weight: var(--weight-semi);
-  color: var(--text-secondary);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  color: var(--text-primary);
   letter-spacing: var(--tracking-tight);
 }
 
@@ -40,17 +63,28 @@
  */
 .attribute-grid__label {
   margin: 0;
-  font-size: var(--text-xs);
+  /*
+   * 12px에서 13px로 올립니다. 위계를 좁히는 것처럼 보이지만 제목이 색과
+   * 굵기로 올라갔기 때문에 안전하고, 야외에서 읽기가 나아집니다.
+   */
+  font-size: var(--text-sm);
   color: var(--text-secondary);
   word-break: keep-all;
+  /*
+   * 공백 없는 긴 값이 들어오면 시트가 통째로 가로 스크롤이 됩니다
+   * (overflow-y: auto라 가로축이 auto로 계산됩니다). 그러면 이름과 주소가
+   * 화면 밖으로 밀려납니다. 승인 카드에서 실제로 겪은 사고입니다.
+   */
+  overflow-wrap: anywhere;
 }
 
 .attribute-grid__value {
-  margin: 2px 0 0;
+  margin: var(--space-1) 0 0;
   font-size: var(--text-body);
   font-weight: var(--weight-semi);
   color: var(--text-primary);
   word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 /*
