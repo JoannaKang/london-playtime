@@ -24,8 +24,9 @@ const visibleQuestions = () =>
   );
 
 describe('AttributeStep', () => {
-  it('어느 카테고리든 처음 보이는 질문은 세 개다', () => {
+  it('어느 카테고리든 처음 보이는 질문은 서너 개다', () => {
     // 속성이 열 개가 넘는데 다 물으면 아무도 끝까지 채우지 않습니다.
+    // 넷까지는 허용합니다 — 공원은 모래놀이와 물놀이가 둘 다 앞에 옵니다.
     for (const category of INITIAL_CATEGORIES) {
       const { unmount } = render(
         <AttributeStep
@@ -36,7 +37,9 @@ describe('AttributeStep', () => {
         />,
       );
 
-      expect(visibleQuestions(), `${category.label}에서`).toHaveLength(3);
+      const shown = visibleQuestions().length;
+      expect(shown, `${category.label}에서`).toBeGreaterThanOrEqual(3);
+      expect(shown, `${category.label}에서`).toBeLessThanOrEqual(4);
       unmount();
     }
   });
