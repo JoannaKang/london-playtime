@@ -46,11 +46,19 @@ export function defaultDeps(): AdminPageDeps {
     fromUrl: () => readSessionFromUrl(window.location, window.history),
     send: (email) =>
       config
-        ? sendMagicLink(config, email, `${window.location.origin}/admin`)
+        ? // 지금 있는 자리로 돌아옵니다. /admin으로 못 박으면 /?admin으로
+          // 들어온 사람이 링크를 눌렀을 때 없는 주소로 갑니다.
+          sendMagicLink(config, email, currentUrl())
         : Promise.resolve({ ok: false, message: '설정이 빠져 있어요.' }),
     makeApi: (session, onSession) =>
       createAdminApi({ config: config as AuthConfig, session, onSession }),
   };
+}
+
+/** 돌아올 주소. 해시는 뺍니다 — Supabase가 그 자리에 토큰을 붙여 보냅니다. */
+function currentUrl(): string {
+  const { origin, pathname, search } = window.location;
+  return `${origin}${pathname}${search}`;
 }
 
 type Phase =

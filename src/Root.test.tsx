@@ -19,4 +19,17 @@ describe('isAdminPath', () => {
     expect(isAdminPath('/x/admin')).toBe(false);
     expect(isAdminPath('')).toBe(false);
   });
+
+  it('물음표 뒤로도 들어갈 수 있다', () => {
+    // /admin은 배포 설정에 기댑니다. 그 설정이 빠지면 404가 뜨는데,
+    // 물음표 뒤는 파일 이름의 일부가 아니라 서버가 언제나 /를 찾습니다.
+    expect(isAdminPath('/', '?admin')).toBe(true);
+    expect(isAdminPath('/', '?admin=1')).toBe(true);
+    expect(isAdminPath('/', '?debug&admin')).toBe(true);
+  });
+
+  it('다른 물음표 값은 지도 그대로 둔다', () => {
+    expect(isAdminPath('/', '?debug')).toBe(false);
+    expect(isAdminPath('/', '')).toBe(false);
+  });
 });
