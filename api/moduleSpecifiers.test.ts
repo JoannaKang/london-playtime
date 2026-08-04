@@ -24,11 +24,22 @@ const WATCHED = ['api', join('src', 'shared')];
 const SPECIFIER = /^\s*(?:import|export)\s+(?!type\s)[^'"]*from\s+['"]([^'"]+)['"]/gm;
 const DYNAMIC = /\bimport\(\s*['"]([^'"]+)['"]\s*\)/g;
 
-const sources = WATCHED.flatMap((dir) =>
-  readdirSync(dir)
-    .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
-    .map((name) => ({ path: join(dir, name), text: readFileSync(join(dir, name), 'utf8') })),
-);
+/**
+ * 하위 폴더까지 훑습니다.
+ *
+ * 처음에는 한 겹만 봤습니다. 그러면 api/admin/ 같은 폴더를 만드는 순간
+ * 이 가드가 조용히 눈을 감고, 배포에서만 죽는 그 실수가 그대로 재발합니다.
+ */
+function collect(dir: string): { path: string; text: string }[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return collect(path);
+    if (!entry.name.endsWith('.ts') || entry.name.endsWith('.test.ts')) return [];
+    return [{ path, text: readFileSync(path, 'utf8') }];
+  });
+}
+
+const sources = WATCHED.flatMap(collect);
 
 /** 확장자 없이 상대 경로를 가리키는 곳을 모읍니다. */
 function offenders(): string[] {
