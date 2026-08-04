@@ -68,15 +68,23 @@ describe('카테고리별 속성 구성', () => {
     }
   });
 
-  it('공원에는 울타리·화장실을 묻고 실내용 속성은 묻지 않는다', () => {
-    // 걷기 시작한 아이를 데리고 갔을 때 놀이터가 막혀 있느냐가
-    // 공원에서는 유모차 반입 자리에 놓이는 질문입니다.
-    expect(keysFor('park')[0]).toBe('fencedPlayground');
-    expect(keysFor('park')).toEqual(expect.arrayContaining(['parkToilet', 'waterPlay']));
+  it('공원에는 시설을 묻고 실내용 속성은 묻지 않는다', () => {
+    // 모래는 사철 있고 물놀이는 여름에만 엽니다. 오늘 어디로 갈지 정할 때
+    // 더 믿을 만한 쪽이 앞자리를 갖습니다.
+    expect(keysFor('park')[0]).toBe('sandPlay');
+    expect(keysFor('park')).toEqual(
+      expect.arrayContaining(['waterPlay', 'parkToilet', 'picnicTable', 'waterFountain']),
+    );
 
     for (const key of ['highChair', 'kidsMenu', 'strollerIndoor', 'liftAccess']) {
       expect(keysFor('park'), `공원에 ${key}를 묻고 있습니다`).not.toContain(key);
     }
+  });
+
+  it('모든 곳에서 답이 같은 질문은 두지 않는다', () => {
+    // 런던 놀이터는 사실상 다 울타리가 있습니다. 답이 늘 같은 질문은
+    // 고를 때 아무 도움이 안 되고 폼에서 자리만 차지합니다.
+    expect(INITIAL_ATTRIBUTES.map((attribute) => attribute.key)).not.toContain('fencedPlayground');
   });
 
   it('도서관에는 어린이 공간을 먼저 묻고 라임타임을 함께 받는다', () => {

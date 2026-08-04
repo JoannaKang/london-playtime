@@ -228,31 +228,6 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
 
   // ---- 아이 돌보기 ----
   /*
-   * 공원에서 부모가 가장 먼저 묻는 것입니다. 걷기 시작한 아이를 데리고
-   * 갔을 때 놀이터가 막혀 있지 않으면 부모는 앉지도 못하고, 차도가 가까우면
-   * 아예 못 갑니다. 실내의 "유모차를 끌고 들어갈 수 있나"와 같은 자리에
-   * 놓이는 질문이라 order도 1입니다.
-   */
-  {
-    key: 'fencedPlayground',
-    label: '울타리',
-    type: 'select',
-    options: [
-      { value: 'enclosed', label: '사방이 막혀 있음', shortLabel: '막혀 있음', tone: 'positive' },
-      { value: 'partial', label: '일부만 막혀 있음', shortLabel: '일부만', tone: 'caution' },
-      { value: 'open', label: '트여 있음', shortLabel: '트여 있음', tone: 'negative' },
-    ],
-    categorySlugs: ['park'],
-    order: 1,
-    isActive: true,
-    showInFilter: true,
-    groupSlug: 'care',
-    importance: 'primary',
-    // 모른다는 사실 자체가 위험 신호입니다. 아이를 풀어놔도 되는지를
-    // 모르고 가면 결국 계속 붙잡고 있어야 합니다.
-    showWhenUnknown: true,
-  },
-  /*
    * 도서관에서 이것이 첫 질문입니다. 어린이 공간이 없으면 유모차로 들어갈 수
    * 있어도 갈 이유가 없고, 있으면 나머지가 조금 아쉬워도 갑니다.
    *
@@ -386,6 +361,33 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     displaySpan: 'full',
   },
   /*
+   * 공원끼리 가르는 것은 안전이 아니라 시설입니다.
+   *
+   * 처음에는 울타리를 첫 질문으로 뒀는데, 런던 놀이터는 사실상 다 막혀
+   * 있습니다. 모든 곳에서 답이 같은 질문은 고를 때 아무 도움이 안 되고
+   * 폼에서 자리만 차지합니다. 실제로 아이를 데리고 세 곳을 돌아본
+   * 관찰에서 나온 정정입니다.
+   *
+   * 모래는 사철 있고 물놀이는 여름에만 엽니다. 오늘 어디로 갈지 정할 때
+   * 더 믿을 만한 쪽은 모래라, 이쪽이 앞자리를 갖습니다.
+   */
+  {
+    key: 'sandPlay',
+    label: '모래놀이',
+    type: 'boolean',
+    categorySlugs: ['park'],
+    order: 1,
+    isActive: true,
+    showInFilter: true,
+    groupSlug: 'plan',
+    importance: 'primary',
+    booleanDisplay: {
+      true: { text: '있음', tone: 'positive' },
+      // 없다고 안 갈 이유는 아닙니다. 있으면 그곳을 고를 이유가 됩니다.
+      false: { text: '없음', tone: 'neutral' },
+    },
+  },
+  /*
    * 여름에만 여는 곳이 많아서 이 값은 유독 빨리 낡습니다. 갈아입힐 옷을
    * 챙길지 말지가 걸린 정보라, 낡은 채로 두면 오히려 손해를 끼칩니다.
    * "이 정보가 언제 확인됐는지"를 화면에 넣기로 한 이유가 이런 속성입니다.
@@ -403,6 +405,44 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     booleanDisplay: {
       true: { text: '있음', tone: 'positive' },
       // 없다고 안 갈 이유는 아닙니다. 있으면 반가운 정보입니다.
+      false: { text: '없음', tone: 'neutral' },
+    },
+  },
+  /*
+   * 앉을 자리가 있으면 도시락을 싸 가고, 없으면 사 먹거나 일찍 돌아옵니다.
+   * 반나절을 어떻게 보낼지가 이 한 줄에서 갈립니다.
+   */
+  {
+    key: 'picnicTable',
+    label: '피크닉 테이블',
+    type: 'boolean',
+    categorySlugs: ['park'],
+    order: 6,
+    isActive: true,
+    showInFilter: true,
+    groupSlug: 'plan',
+    importance: 'secondary',
+    booleanDisplay: {
+      true: { text: '있음', tone: 'positive' },
+      false: { text: '없음', tone: 'neutral' },
+    },
+  },
+  /*
+   * 물병을 채울 수 있으면 짐이 줄고, 여름에는 오래 머물 수 있느냐가
+   * 여기서 갈립니다. 유모차에 실을 것이 하나 줄어드는 일이기도 합니다.
+   */
+  {
+    key: 'waterFountain',
+    label: '음수대',
+    type: 'boolean',
+    categorySlugs: ['park'],
+    order: 7,
+    isActive: true,
+    showInFilter: true,
+    groupSlug: 'plan',
+    importance: 'secondary',
+    booleanDisplay: {
+      true: { text: '있음', tone: 'positive' },
       false: { text: '없음', tone: 'neutral' },
     },
   },
