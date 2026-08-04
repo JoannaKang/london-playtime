@@ -21,6 +21,58 @@ const OUT_DIR = 'screenshots';
 /** 아이폰 13 기준. 이 서비스는 사실상 모바일 전용입니다. */
 const VIEWPORT = { width: 390, height: 844 };
 
+/*
+ * 지도에 세울 장소. 데이터베이스 행 모양 그대로입니다.
+ *
+ * 화면이 아니라 서버가 주는 모양으로 적습니다. camelCase로 적어두면
+ * toPlaceRecords를 지나지 않는 길로 화면을 시험하게 되고, 그러면 실제
+ * 배포에서만 깨지는 것을 여기서 못 잡습니다.
+ *
+ * 첫 번째가 시트를 여는 장소입니다. 묶음이 둘 이상 나오도록 속성을
+ * 골고루 채웠습니다 — 묶음 하나짜리 시트로는 묶음 사이 경계를 볼 수 없습니다.
+ */
+const PLACE_ROWS = [
+  {
+    id: 'scenery',
+    schema_version: 1,
+    name: 'Scenery Cafe',
+    address: '171 Union St, London SE1 0LN, UK',
+    lat: 51.50366,
+    lng: -0.0993,
+    category_slug: 'cafe',
+    summary:
+      '스페셜티 커피 종류가 다양하고 테이블 간격이 넓어서 유모차 진입이 쉬워요. 안쪽에 아이들 책이 몇 권 있습니다.',
+    attributes: {
+      strollerIndoor: 'welcome',
+      changingTable: false,
+      highChair: true,
+      noiseTolerance: 'relaxed',
+      ageBands: ['baby', 'toddler'],
+    },
+    tags: [],
+    photos: [],
+    status: 'approved',
+    created_at: '2026-07-14T09:00:00.000Z',
+    updated_at: '2026-07-14T09:00:00.000Z',
+  },
+  {
+    id: 'london-fields',
+    schema_version: 1,
+    name: 'London Fields Playground',
+    address: 'London Fields West Side, London E8 3EU, UK',
+    lat: 51.5405,
+    lng: -0.0625,
+    category_slug: 'park',
+    summary: '모래놀이터가 넓고 그늘이 있어요. 물놀이는 여름에만 열어요.',
+    attributes: { sandPlay: true, parkToilet: true, waterPlay: true, picnicTable: true },
+    tags: [],
+    photos: [],
+    status: 'approved',
+    created_at: '2026-07-20T09:00:00.000Z',
+    updated_at: '2026-07-20T09:00:00.000Z',
+  },
+];
+
 /**
  * 이 환경에는 브라우저가 미리 깔려 있습니다. Playwright가 자기 버전에 맞는
  * 브라우저를 새로 받으려 하지 않도록 있는 것을 직접 가리킵니다.
@@ -56,6 +108,18 @@ async function capture() {
   // 미리 심어둔 스텁으로 화면이 그려집니다. 실제 요청은 나가지 않습니다.
   await page.route('https://maps.googleapis.com/**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }),
+  );
+
+  /*
+   * 장소 목록도 가로챕니다.
+   *
+   * 지도가 Supabase에서 직접 읽게 되면서 이 도구가 통째로 멈췄습니다.
+   * 키가 없으니 목록이 비고, 핀이 없으니 시트를 열 수 없어 02번 이후가
+   * 전부 안 찍혔습니다. 진짜 데이터베이스를 붙이면 그림이 그날 등록된
+   * 장소에 따라 달라져서 비교할 수가 없기도 합니다.
+   */
+  await page.route('**/rest/v1/places*', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(PLACE_ROWS) }),
   );
   await page.addInitScript({ content: stubSource() });
 
@@ -200,9 +264,12 @@ function startDevServer(): ChildProcess {
     detached: false,
     env: {
       ...process.env,
-      // 키가 없으면 앱이 곧바로 설정 오류 화면으로 갑니다. 지도 요청은
-      // 어차피 가로채므로 값 자체는 쓰이지 않습니다.
+      // 키가 없으면 앱이 곧바로 설정 오류 화면으로 갑니다. 요청은 어차피
+      // 가로채므로 값 자체는 쓰이지 않습니다. 다만 있어야 부르기는 합니다 —
+      // 설정이 없으면 목록을 아예 부르지 않아서 가로챌 요청도 없습니다.
       VITE_GOOGLE_MAPS_API_KEY: 'screenshot-stub',
+      VITE_SUPABASE_URL: 'https://screenshot.stub',
+      VITE_SUPABASE_PUBLISHABLE_KEY: 'screenshot-stub',
     },
   });
 }
