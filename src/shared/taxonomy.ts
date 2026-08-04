@@ -161,11 +161,21 @@ export const INITIAL_ATTRIBUTE_GROUPS: AttributeGroup[] = [
   },
 ];
 
+/*
+ * 처음 넷은 모두 실내 상업 공간이었습니다. 돈을 쓰러 가는 곳만 있고
+ * 하루를 실제로 굴러가게 하는 무료 공공 공간이 빠져 있었습니다.
+ *
+ * 공원과 놀이터를 하나로 둡니다. 런던 공원은 대부분 안에 놀이터가 있어서
+ * 나누면 같은 장소를 두 번 등록하거나, 등록하다 어느 쪽인지 몰라 멈춥니다.
+ * 놀이터만 찾는 사람은 울타리·연령 속성으로 걸러낼 수 있습니다.
+ */
 export const INITIAL_CATEGORIES: Category[] = [
   { slug: 'restaurant', label: '레스토랑', iconKey: 'utensils', colorToken: 'category-restaurant', order: 1, isActive: true },
   { slug: 'cafe', label: '카페', iconKey: 'cup', colorToken: 'category-cafe', order: 2, isActive: true },
   { slug: 'museum', label: '뮤지엄·갤러리', iconKey: 'building-columns', colorToken: 'category-museum', order: 3, isActive: true },
   { slug: 'class', label: '베이비 클래스', iconKey: 'sparkles', colorToken: 'category-class', order: 4, isActive: true },
+  { slug: 'park', label: '공원·놀이터', iconKey: 'tree', colorToken: 'category-park', order: 5, isActive: true },
+  { slug: 'library', label: '도서관', iconKey: 'book', colorToken: 'category-library', order: 6, isActive: true },
 ];
 
 /**

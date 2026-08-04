@@ -90,11 +90,16 @@ describe('카테고리별 속성 구성', () => {
     }
   });
 
-  it('유모차 관련 속성을 각 카테고리에서 가장 먼저 묻는다', () => {
-    // 부모가 갈지 말지 정하는 가장 결정적인 정보라 맨 앞에 옵니다.
-    // 상세 화면 배지도 이 순서를 따르므로 순서가 곧 중요도입니다.
+  it('카테고리마다 가장 결정적인 질문을 맨 앞에 둔다', () => {
+    // 부모가 갈지 말지 정하는 정보가 맨 앞에 옵니다. 상세 화면 요약도
+    // 이 순서를 따르므로 순서가 곧 중요도입니다.
+    //
+    // "결정적"이 무엇인지는 카테고리마다 다릅니다. 카페에서는 유모차를
+    // 끌고 들어갈 수 있느냐지만, 공원에서는 아이가 뛰쳐나갈 수 있느냐입니다.
+    // 그래서 특정 속성 이름이 아니라 무게로 검사합니다.
     for (const category of INITIAL_CATEGORIES) {
-      expect(keysFor(category.slug)[0]).toMatch(/^(strollerIndoor|liftAccess)$/);
+      const first = attributesForCategory(INITIAL_ATTRIBUTES, category.slug)[0];
+      expect(first?.importance, `${category.slug}의 첫 질문이 primary가 아닙니다`).toBe('primary');
     }
   });
 
