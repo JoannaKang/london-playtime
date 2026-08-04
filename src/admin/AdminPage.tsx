@@ -13,6 +13,7 @@ import {
   resumeSession,
   sendMagicLink,
   signOut,
+  verifyCode,
   type AdminSession,
   type AuthConfig,
   type SendResult,
@@ -37,6 +38,8 @@ export interface AdminPageDeps {
   /** 로그인 링크가 실패했으면 그 이유. 없으면 null입니다. */
   authError: () => string | null;
   send: (email: string) => Promise<SendResult>;
+  /** 메일로 온 숫자로 들어갑니다. */
+  verify: (email: string, code: string) => Promise<AdminSession | null>;
   makeApi: (session: AdminSession, onSession: (next: AdminSession) => void) => AdminApi;
 }
 
@@ -55,6 +58,8 @@ export function defaultDeps(): AdminPageDeps {
           // 들어온 사람이 링크를 눌렀을 때 없는 주소로 갑니다.
           sendMagicLink(config, email, currentUrl())
         : Promise.resolve({ ok: false, message: '설정이 빠져 있어요.' }),
+    verify: (email, code) =>
+      config ? verifyCode(config, email, code) : Promise.resolve(null),
     makeApi: (session, onSession) =>
       createAdminApi({ config: config as AuthConfig, session, onSession }),
   };
@@ -192,7 +197,18 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
     );
   }
 
-  if (phase.name === 'login') return <AdminLogin onSend={deps.send} notice={notice ?? undefined} />;
+  if (phase.name === 'login')
+    return (
+      <AdminLogin
+        onSend={deps.send}
+        onVerify={async (email, code) => {
+          const entered = await depsRef.current.verify(email, code);
+          if (entered) setSession(entered);
+          return entered !== null;
+        }}
+        notice={notice ?? undefined}
+      />
+    );
 
   return (
     <main className="admin-page">

@@ -33,6 +33,7 @@ const deps = (overrides: Partial<AdminPageDeps> = {}): AdminPageDeps => ({
   fromUrl: () => null,
   authError: () => null,
   send: async () => ({ ok: true }),
+  verify: async () => null,
   makeApi: () => ({
     fetchQueue: async () => ({ ok: true, value: [pending] }),
     decide: async () => ({ ok: true, value: undefined }),
