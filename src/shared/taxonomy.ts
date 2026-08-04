@@ -227,6 +227,31 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
   },
 
   // ---- 아이 돌보기 ----
+  /*
+   * 공원에서 부모가 가장 먼저 묻는 것입니다. 걷기 시작한 아이를 데리고
+   * 갔을 때 놀이터가 막혀 있지 않으면 부모는 앉지도 못하고, 차도가 가까우면
+   * 아예 못 갑니다. 실내의 "유모차를 끌고 들어갈 수 있나"와 같은 자리에
+   * 놓이는 질문이라 order도 1입니다.
+   */
+  {
+    key: 'fencedPlayground',
+    label: '울타리',
+    type: 'select',
+    options: [
+      { value: 'enclosed', label: '사방이 막혀 있음', shortLabel: '막혀 있음', tone: 'positive' },
+      { value: 'partial', label: '일부만 막혀 있음', shortLabel: '일부만', tone: 'caution' },
+      { value: 'open', label: '트여 있음', shortLabel: '트여 있음', tone: 'negative' },
+    ],
+    categorySlugs: ['park'],
+    order: 1,
+    isActive: true,
+    showInFilter: true,
+    groupSlug: 'care',
+    importance: 'primary',
+    // 모른다는 사실 자체가 위험 신호입니다. 아이를 풀어놔도 되는지를
+    // 모르고 가면 결국 계속 붙잡고 있어야 합니다.
+    showWhenUnknown: true,
+  },
   {
     key: 'changingTable',
     label: '기저귀 갈이대',
@@ -257,6 +282,27 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
       true: { text: '있음', tone: 'positive' },
       false: { text: '없음', tone: 'negative' },
     },
+  },
+  /*
+   * 카페·식당은 있는 것이 당연해서 묻지 않지만 공원은 아닙니다. 없는 곳이
+   * 흔하고, 기저귀를 갈 데가 없으면 머무는 시간이 통째로 정해집니다.
+   * 기저귀 갈이대는 이미 공통 속성이라 함께 따라옵니다.
+   */
+  {
+    key: 'parkToilet',
+    label: '화장실',
+    type: 'boolean',
+    categorySlugs: ['park'],
+    order: 4,
+    isActive: true,
+    showInFilter: true,
+    groupSlug: 'care',
+    importance: 'primary',
+    booleanDisplay: {
+      true: { text: '있음', tone: 'positive' },
+      false: { text: '없음', tone: 'negative' },
+    },
+    showWhenUnknown: true,
   },
   {
     key: 'kidsMenu',
@@ -313,6 +359,27 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     importance: 'secondary',
     // 연령대를 여러 개 고르면 길어져서 옆 칸을 밀어냅니다. 자기 줄을 줍니다.
     displaySpan: 'full',
+  },
+  /*
+   * 여름에만 여는 곳이 많아서 이 값은 유독 빨리 낡습니다. 갈아입힐 옷을
+   * 챙길지 말지가 걸린 정보라, 낡은 채로 두면 오히려 손해를 끼칩니다.
+   * "이 정보가 언제 확인됐는지"를 화면에 넣기로 한 이유가 이런 속성입니다.
+   */
+  {
+    key: 'waterPlay',
+    label: '물놀이',
+    type: 'boolean',
+    categorySlugs: ['park'],
+    order: 5,
+    isActive: true,
+    showInFilter: true,
+    groupSlug: 'plan',
+    importance: 'secondary',
+    booleanDisplay: {
+      true: { text: '있음', tone: 'positive' },
+      // 없다고 안 갈 이유는 아닙니다. 있으면 반가운 정보입니다.
+      false: { text: '없음', tone: 'neutral' },
+    },
   },
   // 클래스는 원래 시끄러운 곳이라 물을 필요가 없습니다.
   {

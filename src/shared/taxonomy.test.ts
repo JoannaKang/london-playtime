@@ -68,6 +68,17 @@ describe('카테고리별 속성 구성', () => {
     }
   });
 
+  it('공원에는 울타리·화장실을 묻고 실내용 속성은 묻지 않는다', () => {
+    // 걷기 시작한 아이를 데리고 갔을 때 놀이터가 막혀 있느냐가
+    // 공원에서는 유모차 반입 자리에 놓이는 질문입니다.
+    expect(keysFor('park')[0]).toBe('fencedPlayground');
+    expect(keysFor('park')).toEqual(expect.arrayContaining(['parkToilet', 'waterPlay']));
+
+    for (const key of ['highChair', 'kidsMenu', 'strollerIndoor', 'liftAccess']) {
+      expect(keysFor('park'), `공원에 ${key}를 묻고 있습니다`).not.toContain(key);
+    }
+  });
+
   it('공통 속성은 모든 카테고리에 나타난다', () => {
     for (const category of INITIAL_CATEGORIES) {
       expect(keysFor(category.slug)).toEqual(
