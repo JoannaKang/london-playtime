@@ -1,0 +1,119 @@
+/*
+ * 로그인 화면.
+ *
+ * 화면에 있는 것이 적습니다. 로그인 전에는 대기 건수도, 제출이 있다는
+ * 사실도 보여주지 않기로 했으니 보여줄 것이 정말 이것뿐입니다.
+ * 비어 보이는 것이 아니라 조용해 보이도록 가운데로 모읍니다.
+ */
+.admin-login {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+  padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+  background: var(--surface-sunken);
+}
+
+.admin-login__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 22rem;
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-chip-low);
+}
+
+.admin-login__title {
+  margin: 0;
+  font-size: var(--text-title);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
+  word-break: keep-all;
+}
+
+.admin-login__lede {
+  margin: calc(var(--space-3) * -1) 0 0;
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+.admin-login__label {
+  margin-top: var(--space-2);
+  font-size: var(--text-body);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+}
+
+.admin-login__input {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  color: var(--text-primary);
+  font: inherit;
+  /* 16px입니다. 더 작으면 iOS가 칸을 누를 때 화면을 확대합니다. */
+  font-size: var(--text-input);
+  letter-spacing: var(--tracking-tight);
+}
+
+.admin-login__input::placeholder {
+  color: var(--text-secondary);
+}
+
+.admin-login__input:focus {
+  outline: none;
+  background: var(--surface);
+  box-shadow: var(--focus-ring);
+}
+
+.admin-login__submit {
+  min-height: 48px;
+  margin-top: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: var(--text-on-fill);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+  letter-spacing: var(--tracking-tight);
+  cursor: pointer;
+}
+
+.admin-login__submit:disabled {
+  background: var(--surface-trough);
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.admin-login__submit:not(:disabled):active {
+  background: var(--brand-pressed);
+}
+
+.admin-login__submit:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.admin-login__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+.admin-login__error {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--danger);
+  word-break: keep-all;
+}
