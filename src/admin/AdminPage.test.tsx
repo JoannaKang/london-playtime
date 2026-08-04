@@ -1,0 +1,149 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { CURRENT_PLACE_SCHEMA_VERSION } from '../shared/place';
+import type { PlaceRecord } from '../shared/placeRow';
+import { AdminPage, type AdminPageDeps } from './AdminPage';
+import type { AdminSession } from './adminSession';
+
+const session: AdminSession = {
+  accessToken: '접근',
+  refreshToken: '갱신',
+  email: 'owner@example.com',
+};
+
+const pending: PlaceRecord = {
+  id: 'a',
+  schemaVersion: CURRENT_PLACE_SCHEMA_VERSION,
+  name: 'Scenery',
+  address: '171 Union St, London SE1 0LN, UK',
+  location: { lat: 51.50366, lng: -0.0993 },
+  categorySlug: 'cafe',
+  summary: '스페셜티커피 종류가 다양하고 테이블 간격이 넓어서 유모차 진입이 쉬워요.',
+  attributes: {},
+  tags: [],
+  photos: [],
+  status: 'pending',
+  createdAt: '2026-08-04T07:00:00.000Z',
+  updatedAt: '2026-08-04T07:00:00.000Z',
+};
+
+const deps = (overrides: Partial<AdminPageDeps> = {}): AdminPageDeps => ({
+  config: { url: 'https://project.supabase.co', publishableKey: 'sb_publishable_값' },
+  resume: async () => null,
+  fromUrl: () => null,
+  send: async () => ({ ok: true }),
+  makeApi: () => ({
+    fetchQueue: async () => ({ ok: true, value: [pending] }),
+    decide: async () => ({ ok: true, value: undefined }),
+  }),
+  ...overrides,
+});
+
+const setup = (overrides: Partial<AdminPageDeps> = {}) => {
+  const resolved = deps(overrides);
+  render(<AdminPage deps={resolved} />);
+  return resolved;
+};
+
+beforeEach(() => {
+  window.localStorage.clear();
+});
+
+describe('AdminPage', () => {
+  it('세션이 없으면 로그인 화면을 보여준다', async () => {
+    setup();
+
+    expect(await screen.findByRole('heading', { name: '관리자 전용이에요' })).toBeInTheDocument();
+  });
+
+  it('확인이 끝나기 전에는 로그인 화면을 보여주지 않는다', () => {
+    setup({ resume: () => new Promise(() => undefined) });
+
+    // 먼저 번쩍 보여주면 이미 로그인한 사람이 로그아웃된 줄 압니다.
+    expect(screen.getByText('확인하는 중…')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: '관리자 전용이에요' })).not.toBeInTheDocument();
+  });
+
+  it('저장해둔 토큰이 있으면 바로 줄을 보여준다', async () => {
+    setup({ resume: async () => session });
+
+    expect(await screen.findByRole('heading', { name: 'Scenery' })).toBeInTheDocument();
+  });
+
+  it('메일 링크로 돌아오면 그 토큰을 먼저 쓴다', async () => {
+    const resume = vi.fn(async () => null);
+    setup({ fromUrl: () => session, resume });
+
+    // 링크로 왔다면 그게 가장 최신입니다.
+    expect(await screen.findByRole('heading', { name: 'Scenery' })).toBeInTheDocument();
+    expect(resume).not.toHaveBeenCalled();
+  });
+
+  it('메일 링크로 받은 토큰을 저장한다', async () => {
+    setup({ fromUrl: () => session });
+
+    await screen.findByRole('heading', { name: 'Scenery' });
+    // 다음에 열 때 다시 메일을 받게 하면 아무도 쓰지 않습니다.
+    expect(window.localStorage.getItem('london-playtime.admin-refresh')).toBe('갱신');
+  });
+
+  it('세션이 만료되면 로그인으로 되돌린다', async () => {
+    setup({
+      resume: async () => session,
+      makeApi: () => ({
+        fetchQueue: async () => ({ ok: false, message: '다시 로그인해 주세요.', expired: true }),
+        decide: async () => ({ ok: true, value: undefined }),
+      }),
+    });
+
+    expect(await screen.findByRole('heading', { name: '관리자 전용이에요' })).toBeInTheDocument();
+  });
+
+  it('목록을 못 가져오면 다시 시도할 수 있다', async () => {
+    const fetchQueue = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, message: '목록을 가져오지 못했어요.' })
+      .mockResolvedValue({ ok: true, value: [pending] });
+
+    setup({
+      resume: async () => session,
+      makeApi: () => ({ fetchQueue, decide: async () => ({ ok: true, value: undefined }) }),
+    });
+
+    // 만료가 아닌 실패는 로그인으로 되돌리지 않습니다. 다시 로그인해도
+    // 같은 일이 반복될 뿐입니다.
+    expect(await screen.findByRole('alert')).toHaveTextContent('목록을 가져오지 못했어요.');
+    await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(await screen.findByRole('heading', { name: 'Scenery' })).toBeInTheDocument();
+  });
+
+  it('판정하면 목록을 다시 받아온다', async () => {
+    const fetchQueue = vi.fn(async () => ({ ok: true as const, value: [pending] }));
+    setup({
+      resume: async () => session,
+      makeApi: () => ({ fetchQueue, decide: async () => ({ ok: true, value: undefined }) }),
+    });
+
+    await screen.findByRole('heading', { name: 'Scenery' });
+    await userEvent.click(screen.getByRole('button', { name: '승인' }));
+
+    expect(fetchQueue.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it('로그아웃하면 저장된 토큰을 지운다', async () => {
+    setup({ fromUrl: () => session });
+
+    await screen.findByRole('heading', { name: 'Scenery' });
+    await userEvent.click(screen.getByRole('button', { name: '로그아웃' }));
+
+    expect(window.localStorage.getItem('london-playtime.admin-refresh')).toBeNull();
+    expect(await screen.findByRole('heading', { name: '관리자 전용이에요' })).toBeInTheDocument();
+  });
+
+  it('설정이 빠져 있으면 그렇게 말한다', () => {
+    setup({ config: null });
+
+    // 로그인 화면을 보여주면 눌러도 아무 일이 안 일어나는 이유를 알 수 없습니다.
+    expect(screen.getByText(/설정이 빠져 있어요/)).toBeInTheDocument();
+  });
+});
