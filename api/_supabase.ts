@@ -39,6 +39,9 @@ export type InsertResult = { ok: true } | { ok: false; detail: string };
 
 export type SelectResult = { ok: true; rows: unknown } | { ok: false; detail: string };
 
+/** changed가 0이면 조건에 맞는 행이 없었다는 뜻입니다. 오류가 아닙니다. */
+export type UpdateResult = { ok: true; changed: number } | { ok: false; detail: string };
+
 /**
  * 환경변수에서 설정을 읽습니다. 하나라도 없으면 null입니다.
  *
@@ -106,6 +109,50 @@ export async function selectPlaces(config: SupabaseConfig, query: string): Promi
     if (!response.ok) return { ok: false, detail: await readError(response) };
 
     return { ok: true, rows: await response.json() };
+  } catch (error) {
+    return { ok: false, detail: `요청 실패: ${describe(error)}` };
+  }
+}
+
+/**
+ * 지금 상태가 기대한 것과 같을 때만 바꿉니다.
+ *
+ * 조건 없이 바꾸면 낡은 화면이 지나간 판정을 되살립니다. 관리자가 승인한 뒤
+ * 뒤로가기로 캐시된 목록이 뜨고, 거기 아직 대기 중으로 보이는 그 카드를
+ * 거절하면, 이미 지도에 올라간 장소가 조용히 내려갑니다. from을 함께 보내면
+ * 그 갱신은 아무 행에도 닿지 않습니다.
+ *
+ * 관리자가 한 명이라 잠금은 과하지만, 화면이 낡는 문제는 한 명이어도 그대로
+ * 생깁니다. 조건 하나로 공짜로 막습니다.
+ *
+ * 바뀐 행을 돌려받아 세는 이유는 그것 말고 몇 개가 바뀌었는지 알 방법이
+ * 없어서입니다. 0이면 조건에 맞는 행이 없었다는 뜻이고, 그건 실패가 아니라
+ * "네가 본 상태가 아니다"라는 답입니다.
+ */
+export async function updatePlace(
+  config: SupabaseConfig,
+  id: string,
+  from: string,
+  patch: Record<string, unknown>,
+): Promise<UpdateResult> {
+  const query = `id=eq.${encodeURIComponent(id)}&status=eq.${encodeURIComponent(from)}`;
+
+  try {
+    const response = await fetch(`${config.url}/rest/v1/places?${query}`, {
+      method: 'PATCH',
+      headers: {
+        'content-type': 'application/json',
+        apikey: config.secretKey,
+        authorization: `Bearer ${config.secretKey}`,
+        prefer: 'return=representation',
+      },
+      body: JSON.stringify(patch),
+    });
+
+    if (!response.ok) return { ok: false, detail: await readError(response) };
+
+    const rows: unknown = await response.json();
+    return { ok: true, changed: Array.isArray(rows) ? rows.length : 0 };
   } catch (error) {
     return { ok: false, detail: `요청 실패: ${describe(error)}` };
   }

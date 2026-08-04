@@ -1,4 +1,10 @@
-import { insertPlace, readSupabaseConfig, selectPlaces, type PlaceRow } from './_supabase';
+import {
+  insertPlace,
+  readSupabaseConfig,
+  selectPlaces,
+  updatePlace,
+  type PlaceRow,
+} from './_supabase';
 
 const config = { url: 'https://project.supabase.co', secretKey: 'secret' };
 
@@ -176,5 +182,66 @@ describe('selectPlaces', () => {
     });
 
     expect(await selectPlaces(config, '')).toMatchObject({ ok: false });
+  });
+});
+
+describe('updatePlace', () => {
+  const changing = (rows: unknown[]) =>
+    vi.fn(async () => ({ ok: true, status: 200, json: async () => rows }));
+
+  it('id와 지금 상태를 둘 다 조건으로 건다', async () => {
+    const fetchMock = changing([{ id: 'a' }]);
+    vi.stubGlobal('fetch', fetchMock);
+
+    await updatePlace(config, 'a', 'pending', { status: 'approved' });
+
+    // 조건 없이 바꾸면 낡은 화면이 지나간 판정을 되살립니다.
+    const [url, options] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toContain('id=eq.a');
+    expect(url).toContain('status=eq.pending');
+    expect(options.method).toBe('PATCH');
+  });
+
+  it('바꾼 행 수를 알려준다', async () => {
+    vi.stubGlobal('fetch', changing([{ id: 'a' }]));
+
+    expect(await updatePlace(config, 'a', 'pending', {})).toEqual({ ok: true, changed: 1 });
+  });
+
+  it('조건에 맞는 행이 없으면 0을 알려준다', async () => {
+    vi.stubGlobal('fetch', changing([]));
+
+    // 실패가 아닙니다. "네가 본 상태가 아니다"라는 답입니다.
+    expect(await updatePlace(config, 'a', 'pending', {})).toEqual({ ok: true, changed: 0 });
+  });
+
+  it('id에 이상한 값이 와도 조회 문자열이 깨지지 않는다', async () => {
+    const fetchMock = changing([]);
+    vi.stubGlobal('fetch', fetchMock);
+
+    await updatePlace(config, 'a&status=eq.approved', 'pending', {});
+
+    // 감싸지 않으면 조건을 덧붙여 다른 행을 건드릴 수 있습니다.
+    const [url] = fetchMock.mock.calls[0] as unknown as [string];
+    expect(url).toContain('id=eq.a%26status%3Deq.approved');
+    expect(url).toContain('status=eq.pending');
+  });
+
+  it('거절당하면 이유를 남긴다', async () => {
+    vi.stubGlobal('fetch', async () => ({
+      ok: false,
+      status: 403,
+      json: async () => ({ message: 'permission denied for table places' }),
+    }));
+
+    expect(await updatePlace(config, 'a', 'pending', {})).toMatchObject({ ok: false });
+  });
+
+  it('연결이 끊겨도 던지지 않는다', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new Error('ECONNRESET');
+    });
+
+    expect(await updatePlace(config, 'a', 'pending', {})).toMatchObject({ ok: false });
   });
 });
