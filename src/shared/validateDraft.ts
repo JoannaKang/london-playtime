@@ -1,9 +1,9 @@
 import type { AttributeValue } from './attributeValue';
 import type { Coordinates } from './place';
 import type { PlaceDraft } from './placeDraft';
-import { isInsideServiceArea, SERVICE_RADIUS_KM } from './serviceArea';
+import { isInsideServiceArea, SERVICE_RADIUS_KM } from './serviceArea.js';
 import type { AttributeDefinition, Category } from './taxonomy';
-import { validateAttributes } from './validateAttributes';
+import { validateAttributes } from './validateAttributes.js';
 
 /**
  * 제출 초안의 고정 코어를 검증합니다. 속성은 validateAttributes에 맡깁니다.

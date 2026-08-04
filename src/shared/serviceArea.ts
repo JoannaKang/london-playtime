@@ -1,4 +1,4 @@
-import { distanceKm } from './distance';
+import { distanceKm } from './distance.js';
 import type { Coordinates } from './place';
 
 /**

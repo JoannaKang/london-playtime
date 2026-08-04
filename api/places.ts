@@ -1,5 +1,5 @@
-import { handleSubmit } from './_submitPlace';
-import { insertPlace, readSupabaseConfig } from './_supabase';
+import { handleSubmit } from './_submitPlace.js';
+import { insertPlace, readSupabaseConfig } from './_supabase.js';
 
 /**
  * POST /api/places — 장소 제출을 받습니다.

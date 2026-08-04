@@ -1,7 +1,7 @@
 import type { Coordinates } from '../src/shared/place';
 import type { PlaceDraft } from '../src/shared/placeDraft';
-import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from '../src/shared/taxonomy';
-import { validateDraft } from '../src/shared/validateDraft';
+import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from '../src/shared/taxonomy.js';
+import { validateDraft } from '../src/shared/validateDraft.js';
 import type { InsertResult, PlaceRow } from './_supabase';
 
 /**

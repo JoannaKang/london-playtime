@@ -25,11 +25,11 @@ export default async function handler(_request: unknown, response: ApiResponse) 
     hasSupabaseUrl: Boolean(process.env.VITE_SUPABASE_URL),
     hasSupabaseSecret: Boolean(process.env.SUPABASE_SECRET_KEY),
     // api/ 바깥의 src/를 빌드가 따라오는지.
-    shared: await tryImport(() => import('../src/shared/serviceArea')),
+    shared: await tryImport(() => import('../src/shared/serviceArea.js')),
     // 같은 폴더 안의 도우미 파일을 따라오는지.
-    sibling: await tryImport(() => import('./_supabase')),
+    sibling: await tryImport(() => import('./_supabase.js')),
     // 실제로 /api/places가 쓰는 것. 여기가 실패하면 그게 원인입니다.
-    logic: await tryImport(() => import('./_submitPlace')),
+    logic: await tryImport(() => import('./_submitPlace.js')),
   });
 }
 
