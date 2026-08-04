@@ -1,0 +1,125 @@
+/*
+ * 판정을 기다리는 줄.
+ *
+ * 카드가 화면 높이를 꽉 채우고 안쪽만 스크롤합니다. 이 컨테이너는 그 위에
+ * 진행 표시를, 아래에 되돌리기 띠를 얹습니다.
+ */
+.review-queue {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  position: relative;
+  background: var(--surface);
+}
+
+.review-queue__progress {
+  flex: none;
+  margin: 0;
+  padding: var(--space-3) var(--space-4) 0;
+  padding-top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 카드가 남은 높이를 전부 차지합니다. */
+.review-queue > .review-card {
+  flex: 1;
+  min-height: 0;
+}
+
+.review-queue--empty {
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+}
+
+/*
+ * 빈 상태.
+ *
+ * 오류처럼 보이면 안 됩니다. 대부분의 날은 이게 정상이고, 여기 붉은색이나
+ * 느낌표를 두면 매일 아침 뭔가 잘못된 것처럼 읽힙니다.
+ */
+.review-queue__empty {
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--text-secondary);
+  text-align: center;
+  word-break: keep-all;
+}
+
+.review-queue__error {
+  flex: none;
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--danger);
+  word-break: keep-all;
+}
+
+/*
+ * 되돌리기 띠.
+ *
+ * 카드 위에 얹습니다. 아래에 붙이면 카드 액션 줄의 안전 영역 계산이 깨지고,
+ * 그 값은 헤드리스 브라우저에서 0이라 스크린샷으로 절대 안 보입니다.
+ * 안전 영역의 주인은 카드의 판정 줄 하나로 둡니다.
+ */
+.review-queue__undo {
+  position: absolute;
+  left: var(--space-3);
+  right: var(--space-3);
+  /* 카드 판정 줄 위입니다. 판정 버튼을 가리지 않아야 합니다. */
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  /* 지도 위 칩과 같은 방식으로 띄웁니다. 아래 카드에서 떨어져 보여야 합니다. */
+  background: var(--text-primary);
+  color: var(--text-on-fill);
+  box-shadow: var(--shadow-chip);
+}
+
+.review-queue__undo-label {
+  flex: 1;
+  font-size: var(--text-base);
+  word-break: keep-all;
+}
+
+.review-queue__undo-action {
+  flex: none;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-on-fill);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.review-queue__undo-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-on-fill);
+  cursor: pointer;
+}
+
+.review-queue__undo-action:focus-visible,
+.review-queue__undo-close:focus-visible {
+  outline: none;
+  /* 어두운 띠 위라서 링의 안쪽 흰 겹이 여기서 특히 필요합니다. */
+  box-shadow: var(--focus-ring);
+}
