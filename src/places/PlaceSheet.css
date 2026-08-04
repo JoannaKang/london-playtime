@@ -77,52 +77,21 @@
   cursor: pointer;
 }
 
-.place-sheet__highlights {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.place-sheet__highlight {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--chip-tint, var(--surface-sunken));
-  color: var(--chip-ink, var(--text-on-sunken));
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  word-break: keep-all;
-}
-
 /*
- * 나쁜 소식을 후퇴시키지 않습니다. "계단만 있음"은 가지 않기로 결정시키는
- * 정보라 오히려 먼저 보여야 합니다. 다만 경고색으로 혼내지는 않습니다.
+ * 여기 있던 __highlights/__highlight(요약 알약)와 __badges/__badge를
+ * 지웠습니다.
+ *
+ * 알약은 아래 목록에서 골라 만든 것이라, 채워진 속성이 셋 이하인 장소에서는
+ * 목록과 통째로 겹쳤습니다. 대부분의 장소가 그렇습니다.
+ *
+ * 겹치는 것 말고도 알약 쪽이 정보를 덜 정확하게 전했습니다. select 값은
+ * 주어 없이 "매장 안까지 가능"만 남았고, tone은 negative만 회색으로
+ * 내려앉아 "나쁜 소식을 후퇴시키지 않는다"던 의도와 반대로 그려졌습니다.
+ * 목록은 이름과 답을 쌓아 주어가 살아 있고, 나쁜 소식을 색이 아니라
+ * 물결 밑줄로 표시해 색각 이상에서도 남습니다.
+ *
+ * __badges는 어느 화면에서도 쓰지 않던 죽은 규칙이었습니다.
  */
-.place-sheet__highlight[data-tone='negative'] {
-  background: var(--surface-inset);
-  color: var(--text-primary);
-  font-weight: var(--weight-semi);
-}
-
-.place-sheet__badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.place-sheet__badge {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--surface-sunken);
-  color: var(--text-on-sunken);
-  font-size: var(--text-sm);
-  word-break: keep-all;
-}
 
 .place-sheet__summary {
   margin: var(--space-4) 0 0;

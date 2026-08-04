@@ -4,7 +4,6 @@ import type { Place } from '../shared/place';
 import type { AttributeDefinition, AttributeGroup, Category } from '../shared/taxonomy';
 import { AttributeGroups } from './AttributeGroups';
 import { describeAttribute } from './describeAttribute';
-import { summaryAttributes } from './summaryAttributes';
 import './PlaceSheet.css';
 
 export interface PlaceSheetProps {
@@ -57,7 +56,6 @@ export function PlaceSheet({
   const displays = attributesForCategory(attributes, place.categorySlug).map((definition) =>
     describeAttribute(place, definition),
   );
-  const summary = summaryAttributes(displays, groups);
 
   // 이름과 주소를 함께 넘겨야 같은 이름의 다른 지점으로 가지 않습니다.
   const query = encodeURIComponent(`${place.name} ${place.address}`);
@@ -94,23 +92,21 @@ export function PlaceSheet({
       </header>
 
       {/*
-        훑는 데 반 초면 되는 줄을 추천 이유보다 먼저 둡니다.
-        아래 묶음의 요약이라 화면 낭독에서는 건너뜁니다.
+        시설 정보를 추천 이유보다 먼저 둡니다.
+        훑는 데 반 초면 되는 쪽이 먼저 와야 합니다.
+
+        원래 이 자리에는 같은 사실을 알약으로 요약한 줄이 있었고 목록이
+        그 아래에 또 있었습니다. 채워진 속성이 셋 이하인 장소가 대부분이라
+        요약과 목록이 통째로 겹쳤습니다. 요약을 지우고 목록을 올렸습니다.
+
+        알약이 하던 "먼저 훑을 것"은 묶음 제목이 대신합니다. 굵은 제목이
+        왼쪽 끝에 세로로 정렬되고 답이 그 아래 붙습니다. 주어 없이 가로로
+        흐르던 알약보다 눈이 따라가기 쉽습니다.
       */}
-      {summary.length > 0 && (
-        <ul className="place-sheet__highlights" aria-hidden="true">
-          {summary.map((item) => (
-            <li key={item.key} className="place-sheet__highlight" data-tone={item.tone}>
-              {item.headline}
-            </li>
-          ))}
-        </ul>
-      )}
+      <AttributeGroups displays={displays} groups={groups} />
 
       <p className="place-sheet__summary">{place.summary}</p>
       <p className="place-sheet__address">{place.address}</p>
-
-      <AttributeGroups displays={displays} groups={groups} />
 
       <div className="place-sheet__actions">
         <a

@@ -100,13 +100,35 @@ describe('PlaceSheet', () => {
     expect(valueOf('입장료')).toBe('유료');
   });
 
-  it('중요한 것 몇 개를 맨 위에 요약해 보여준다', () => {
+  it('시설 정보를 추천 이유보다 먼저 보여준다', () => {
     setup();
 
-    // 추천 이유는 읽는 데 몇 초가 걸리지만 이 줄은 훑으면 됩니다.
-    const highlights = document.querySelectorAll('.place-sheet__highlight');
-    expect(highlights.length).toBeGreaterThan(0);
-    expect(highlights.length).toBeLessThanOrEqual(3);
+    // 추천 이유는 한국어 산문이라 읽는 데 몇 초가 걸리지만 시설 정보는
+    // 훑으면 됩니다. 급한 사람이 먼저 만나야 하는 건 훑을 수 있는 쪽입니다.
+    const sheet = document.querySelector('.place-sheet') as HTMLElement;
+    const facts = sheet.querySelector('.attribute-groups') as HTMLElement;
+    const prose = sheet.querySelector('.place-sheet__summary') as HTMLElement;
+
+    expect(facts).not.toBeNull();
+    expect(prose).not.toBeNull();
+    // DOCUMENT_POSITION_FOLLOWING = 뒤에 온다
+    expect(facts.compareDocumentPosition(prose) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('같은 사실을 두 번 그리지 않는다', () => {
+    setup();
+
+    /*
+     * 예전에는 맨 위에 요약 알약 줄이 있고 아래에 목록이 또 있었습니다.
+     * 알약은 목록에서 골라 만든 것이라, 채워진 속성이 셋 이하인 장소에서는
+     * 통째로 겹쳤습니다. 대부분의 장소가 그렇습니다.
+     */
+    // 값이 아니라 항목 이름으로 셉니다. "있음"은 기저귀 갈이대와
+    // 하이체어 양쪽에 나올 수 있고 그건 겹침이 아닙니다.
+    const shown = screen.getAllByRole('term').map((node) => node.textContent);
+
+    expect(new Set(shown).size).toBe(shown.length);
+    expect(document.querySelector('.place-sheet__highlight')).toBeNull();
   });
 
   it('길찾기는 이름과 주소를 함께 넘긴다', () => {
