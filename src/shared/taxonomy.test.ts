@@ -76,6 +76,12 @@ describe('카테고리별 속성 구성', () => {
       expect.arrayContaining(['waterPlay', 'parkToilet', 'picnicTable', 'waterFountain']),
     );
 
+    // 여름에는 물놀이 하나로 그날 어디 갈지가 정해집니다. 모래와 같은
+    // 무게라 등록 폼에서 접히지 않습니다.
+    const weightOf = (key: string) =>
+      INITIAL_ATTRIBUTES.find((attribute) => attribute.key === key)?.importance;
+    expect(weightOf('waterPlay')).toBe(weightOf('sandPlay'));
+
     for (const key of ['highChair', 'kidsMenu', 'strollerIndoor', 'liftAccess']) {
       expect(keysFor('park'), `공원에 ${key}를 묻고 있습니다`).not.toContain(key);
     }
@@ -183,18 +189,23 @@ describe('요약에 올릴 속성', () => {
       (attribute) => attribute.importance === 'primary',
     ).length;
 
-  it('카테고리마다 정확히 세 개다', () => {
+  it('카테고리마다 세 개 이상 네 개 이하다', () => {
     /*
-     * 위아래로 다 막습니다.
+     * 위아래를 다 막되 정확히 셋을 요구하지는 않습니다.
      *
-     * 넘치면 요약 줄이 세 줄이 되어 이미 요약이 아니고, 모자라면 등록 폼이
-     * 그 카테고리에서만 질문 두 개로 열립니다. 폼은 primary를 펼치고
-     * 나머지를 접는데, 그 규칙이 카테고리마다 달라지면 안 됩니다.
+     * 원래 상한이 3이었던 이유는 시트 맨 위 요약 알약 줄이었습니다.
+     * "요약 줄이 세 줄이 되면 이미 요약이 아니다". 그 알약을 지웠으니
+     * 그 이유도 함께 사라졌습니다. 지금 이 값을 읽는 곳은 등록 폼 하나이고,
+     * 폼에서 질문이 셋이냐 넷이냐는 큰 차이가 아닙니다.
      *
-     * 도서관을 넣을 때 실제로 두 개로 열려서 이 테스트가 걸렸습니다.
+     * 아래쪽은 그대로 막습니다. 도서관을 넣을 때 실제로 둘로 열렸습니다.
+     * 폼이 그 카테고리에서만 유난히 빈약해 보입니다.
+     *
+     * 다섯을 넘으면 "다 묻지는 않는다"는 약속이 무너지므로 넷에서 끊습니다.
      */
     for (const category of INITIAL_CATEGORIES) {
-      expect(primaryCount(category.slug), `${category.slug}`).toBe(3);
+      expect(primaryCount(category.slug), `${category.slug}`).toBeGreaterThanOrEqual(3);
+      expect(primaryCount(category.slug), `${category.slug}`).toBeLessThanOrEqual(4);
     }
   });
 });

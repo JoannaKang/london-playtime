@@ -388,20 +388,28 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     },
   },
   /*
-   * 여름에만 여는 곳이 많아서 이 값은 유독 빨리 낡습니다. 갈아입힐 옷을
-   * 챙길지 말지가 걸린 정보라, 낡은 채로 두면 오히려 손해를 끼칩니다.
-   * "이 정보가 언제 확인됐는지"를 화면에 넣기로 한 이유가 이런 속성입니다.
+   * 모래와 같은 무게입니다. 여름에는 이것 하나로 그날 어디 갈지가 정해지고,
+   * 갈아입힐 옷과 수건을 챙길지도 여기서 갈립니다.
+   *
+   * 처음에는 "여름에만 열어서 덜 믿을 만하다"는 이유로 뒤에 뒀는데,
+   * 거꾸로였습니다. 여름에 유용하다는 것이 뒤로 미룰 이유가 아니라
+   * 앞으로 당길 이유입니다. 낡기 쉽다는 것은 무게의 문제가 아니라
+   * 언제 확인됐는지를 함께 보여줄 이유입니다.
    */
   {
     key: 'waterPlay',
     label: '물놀이',
     type: 'boolean',
     categorySlugs: ['park'],
+    // order는 그리는 차례, importance는 폼에서 접느냐 마느냐입니다. 둘은
+    // 별개라, 무게를 올리려고 순서를 당기지 않습니다. 2로 당기면 공통
+    // 속성인 기저귀 갈이대와 같은 값이 되어 둘의 앞뒤가 배열 순서에
+    // 암묵적으로 기대게 됩니다.
     order: 5,
     isActive: true,
     showInFilter: true,
     groupSlug: 'plan',
-    importance: 'secondary',
+    importance: 'primary',
     booleanDisplay: {
       true: { text: '있음', tone: 'positive' },
       // 없다고 안 갈 이유는 아닙니다. 있으면 반가운 정보입니다.
