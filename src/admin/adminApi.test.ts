@@ -3,21 +3,31 @@ import { createAdminApi } from './adminApi';
 const config = { url: 'https://project.supabase.co', publishableKey: 'sb_publishable_값' };
 const session = { accessToken: '접근-토큰', refreshToken: '갱신-토큰', email: 'owner@example.com' };
 
+/**
+ * 서버가 실제로 보내는 모양입니다.
+ *
+ * 처음에는 여기에 데이터베이스 행(snake_case)을 적어뒀습니다. 그래서 이
+ * 계층이 한 번 더 변환하는 코드가 테스트를 통과했고, 배포에서는 그 변환이
+ * 찾는 칸을 못 찾아 모든 행을 버렸습니다. 화면에는 "지금 볼 게 없어요"만
+ * 떴습니다.
+ *
+ * 픽스처는 상대가 실제로 보내는 것이어야 합니다. 지어낸 모양으로 적으면
+ * 그 순간 테스트는 틀린 계약을 지키게 됩니다.
+ */
 const row = {
   id: '37eb2ee8',
-  schema_version: 1,
+  schemaVersion: 1,
   name: 'Scenery',
   address: '171 Union St, London SE1 0LN, UK',
-  lat: 51.50366,
-  lng: -0.0993,
-  category_slug: 'cafe',
+  location: { lat: 51.50366, lng: -0.0993 },
+  categorySlug: 'cafe',
   summary: '스페셜티커피 종류가 다양해요.',
   attributes: {},
   tags: [],
   photos: [],
   status: 'pending',
-  created_at: '2026-08-04T07:31:10.261125+00:00',
-  updated_at: '2026-08-04T07:31:10.261125+00:00',
+  createdAt: '2026-08-04T07:31:10.261125+00:00',
+  updatedAt: '2026-08-04T07:31:10.261125+00:00',
 };
 
 const json = (status: number, body: unknown) => ({

@@ -1,4 +1,4 @@
-import { toPlaceRecords, type PlaceRecord } from '../shared/placeRow';
+import type { PlaceRecord } from '../shared/placeRow';
 import type { ReviewNote } from '../shared/reviewNote';
 import type { AdminSession, AuthConfig } from './adminSession';
 import { refreshSession } from './adminSession';
@@ -6,12 +6,11 @@ import { refreshSession } from './adminSession';
 /**
  * 관리자 화면이 서버 함수와 말하는 곳.
  *
- * 여기가 감추는 것이 셋입니다.
+ * 여기가 감추는 것이 둘입니다.
  *   1. 요청마다 토큰을 붙이는 일
  *   2. 토큰이 만료되면 갱신하고 한 번 더 시도하는 일
- *   3. 서버의 응답을 화면이 쓰는 모양으로 바꾸는 일
  *
- * 특히 두 번째가 중요합니다. 접근 토큰은 한 시간이면 만료되는데, 그때마다
+ * 뒤의 것이 이 파일이 있는 진짜 이유입니다. 접근 토큰은 한 시간이면 만료되는데, 그때마다
  * 관리자를 로그인 화면으로 보내면 아무도 쓰지 않습니다. 화면은 이 사실을
  * 몰라도 됩니다 — 부르면 결과가 오거나 오류가 옵니다.
  */
@@ -72,8 +71,19 @@ export function createAdminApi({ config, session, onSession }: AdminApiDeps): Ad
         if (response.status === 401 || response.status === 403) return expired();
         if (!response.ok) return { ok: false, message: await readMessage(response) };
 
+        /*
+         * 서버가 이미 화면이 쓰는 모양으로 바꿔서 보냅니다.
+         *
+         * 여기서 또 toPlaceRecords를 부르면 안 됩니다. 그 함수는 데이터베이스
+         * 행(category_slug)을 기대하는데 서버가 보낸 것은 이미 categorySlug라,
+         * 찾는 칸이 없어서 모든 행을 버립니다. 목록이 통째로 비어 "지금 볼 게
+         * 없어요"가 뜹니다. 실제로 그렇게 배포됐습니다.
+         *
+         * 변환의 주인은 데이터베이스와 말하는 쪽입니다.
+         */
         const body: unknown = await response.json();
-        return { ok: true, value: toPlaceRecords((body as { places?: unknown })?.places) };
+        const places = (body as { places?: unknown })?.places;
+        return { ok: true, value: Array.isArray(places) ? (places as PlaceRecord[]) : [] };
       } catch {
         return { ok: false, message: '연결이 끊겼어요. 다시 시도해주세요.' };
       }
