@@ -1,4 +1,4 @@
-import { insertPlace, readSupabaseConfig, type PlaceRow } from './_supabase';
+import { insertPlace, readSupabaseConfig, selectPlaces, type PlaceRow } from './_supabase';
 
 const config = { url: 'https://project.supabase.co', secretKey: 'secret' };
 
@@ -128,5 +128,53 @@ describe('insertPlace', () => {
 
     // 부르는 쪽이 매번 try를 두르지 않아도 되게 합니다.
     expect(await insertPlace(config, row)).toMatchObject({ ok: false });
+  });
+});
+
+describe('selectPlaces', () => {
+  it('비밀 키로 조회한다', async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await selectPlaces(config, 'status=eq.pending&order=created_at.asc');
+
+    const [url, options] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe(
+      'https://project.supabase.co/rest/v1/places?status=eq.pending&order=created_at.asc',
+    );
+    expect((options.headers as Record<string, string>).apikey).toBe('secret');
+  });
+
+  it('받은 행을 그대로 돌려준다', async () => {
+    vi.stubGlobal('fetch', async () => ({
+      ok: true,
+      status: 200,
+      json: async () => [{ id: 'a' }],
+    }));
+
+    // 모양을 다듬는 것은 toPlaceRecords의 일입니다. 여기서 또 하면
+    // 같은 판단이 두 군데에 생깁니다.
+    expect(await selectPlaces(config, '')).toEqual({ ok: true, rows: [{ id: 'a' }] });
+  });
+
+  it('거절당하면 이유를 남긴다', async () => {
+    vi.stubGlobal('fetch', async () => ({
+      ok: false,
+      status: 403,
+      json: async () => ({ message: 'permission denied for table places' }),
+    }));
+
+    expect(await selectPlaces(config, '')).toMatchObject({
+      ok: false,
+      detail: expect.stringContaining('permission denied'),
+    });
+  });
+
+  it('연결이 끊겨도 던지지 않는다', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new Error('ECONNRESET');
+    });
+
+    expect(await selectPlaces(config, '')).toMatchObject({ ok: false });
   });
 });

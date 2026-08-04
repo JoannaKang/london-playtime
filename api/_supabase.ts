@@ -37,6 +37,8 @@ export interface SupabaseConfig {
 
 export type InsertResult = { ok: true } | { ok: false; detail: string };
 
+export type SelectResult = { ok: true; rows: unknown } | { ok: false; detail: string };
+
 /**
  * 환경변수에서 설정을 읽습니다. 하나라도 없으면 null입니다.
  *
@@ -80,6 +82,30 @@ export async function insertPlace(
     if (response.ok) return { ok: true };
 
     return { ok: false, detail: await readError(response) };
+  } catch (error) {
+    return { ok: false, detail: `요청 실패: ${describe(error)}` };
+  }
+}
+
+/**
+ * 장소를 조회합니다.
+ *
+ * 비밀 키를 쓰므로 접근 규칙을 건너뜁니다. 즉 미승인 제출도 보입니다.
+ * 이 함수를 부르기 전에 반드시 관리자인지 확인하세요. 지도가 쓰는 공개
+ * 조회는 이 경로가 아니라 브라우저가 공개 키로 직접 가져갑니다.
+ */
+export async function selectPlaces(config: SupabaseConfig, query: string): Promise<SelectResult> {
+  try {
+    const response = await fetch(`${config.url}/rest/v1/places?${query}`, {
+      headers: {
+        apikey: config.secretKey,
+        authorization: `Bearer ${config.secretKey}`,
+      },
+    });
+
+    if (!response.ok) return { ok: false, detail: await readError(response) };
+
+    return { ok: true, rows: await response.json() };
   } catch (error) {
     return { ok: false, detail: `요청 실패: ${describe(error)}` };
   }
