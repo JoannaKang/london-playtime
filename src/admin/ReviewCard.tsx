@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { describeAttribute } from '../places/describeAttribute';
 import { attributesForCategory } from '../shared/attributesForCategory';
 import type { Place } from '../shared/place';
+import { REJECT_REASONS, type ReviewNote } from '../shared/reviewNote';
 import type { AttributeDefinition, Category } from '../shared/taxonomy';
 import './ReviewCard.css';
 
@@ -18,25 +19,8 @@ import './ReviewCard.css';
  * 끝나야 로그인이나 서버를 붙이기 전에 싸게 고칠 수 있습니다.
  */
 
-/**
- * 거절 사유.
- *
- * 카테고리·속성과 달리 이건 DB 정의 문서로 관리하지 않습니다. 사용자에게
- * 보이는 분류가 아니라 관리자 한 명이 자기 기억을 위해 남기는 메모라서,
- * 운영 중에 바뀔 이유가 없습니다.
- */
-export type RejectReason = 'spam' | 'duplicate' | 'thin';
-
 /** 화면에 보이는 라벨과 묶음의 접근성 이름이 같은 문자열이어야 합니다. */
 const REASON_LABEL_ID = 'review-card-reason-label';
-
-const REJECT_REASONS: { code: RejectReason; label: string }[] = [
-  { code: 'spam', label: '광고·스팸' },
-  // 셋 중 유일하게 데이터입니다. 같은 곳이 세 번 들어왔다는 건 인기 신호입니다.
-  { code: 'duplicate', label: '이미 있는 곳' },
-  // 나중에 관리자가 직접 채워 살릴 후보가 됩니다.
-  { code: 'thin', label: '정보가 부족함' },
-];
 
 export interface ReviewCardProps {
   place: Place;
@@ -49,7 +33,7 @@ export interface ReviewCardProps {
    */
   geocodedAddress?: string;
   onApprove: () => void;
-  onReject: (reason: RejectReason) => void;
+  onReject: (reason: ReviewNote) => void;
   /** 판단이 안 서는 건. DB를 건드리지 않고 줄 뒤로 보냅니다. */
   onSkip: () => void;
   /**
