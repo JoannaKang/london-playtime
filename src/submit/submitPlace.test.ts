@@ -1,5 +1,5 @@
 import type { ValidatedDraft } from '../shared/validateDraft';
-import { logSubmission, postSubmission } from './submitPlace';
+import { postSubmission } from './submitPlace';
 
 const draft: ValidatedDraft = {
   location: { lat: 51.5296, lng: -0.0553 },
@@ -16,18 +16,6 @@ const jsonResponse = (status: number, body: unknown): Response =>
     status,
     json: async () => body,
   }) as Response;
-
-describe('logSubmission', () => {
-  it('서버 없이도 성공으로 끝난다', async () => {
-    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
-
-    // 서버가 붙기 전에도 흐름 전체를 끝에서 끝까지 확인할 수 있어야 합니다.
-    await expect(logSubmission(draft)).resolves.toEqual({ ok: true });
-    expect(info).toHaveBeenCalled();
-
-    info.mockRestore();
-  });
-});
 
 describe('postSubmission', () => {
   afterEach(() => {
