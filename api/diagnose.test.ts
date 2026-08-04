@@ -29,7 +29,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async () => ({
     ok: false,
     status: 400,
-    json: async () => ({ message: 'violates check constraint "places_name_check"' }),
+    text: async () => '{"message":"violates check constraint \\"places_name_check\\""}',
   }));
 });
 
@@ -66,15 +66,25 @@ describe('GET /api/diagnose', () => {
   it('거절 사유를 그대로 전한다', async () => {
     vi.stubEnv('SUPABASE_SECRET_KEY', 'sb_secret_값');
 
-    // 어느 단계에서 막혔는지가 답을 정합니다. 접근 규칙인지, 제약 조건인지.
-    expect((await call()).write).toContain('check constraint');
+    // 어느 단계에서 막혔는지가 답을 정합니다. 접근 규칙인지, 권한인지.
+    expect((await call()).쓰기_둘다).toContain('check constraint');
+  });
+
+  it('헤더 조합을 바꿔가며 재본다', async () => {
+    vi.stubEnv('SUPABASE_SECRET_KEY', 'sb_secret_값');
+
+    // 어느 헤더가 역할 해석을 정하는지 알아야 고칠 곳이 정해집니다.
+    const payload = await call();
+    expect(payload.쓰기_apikey만).toBeDefined();
+    expect(payload.쓰기_bearer만).toBeDefined();
+    expect(payload.읽기_둘다).toBeDefined();
   });
 
   it('저장될 수 없는 행으로만 두드린다', async () => {
     const fetchMock = vi.fn(async () => ({
       ok: false,
       status: 400,
-      json: async () => ({ message: '거절' }),
+      text: async () => '거절',
     }));
     vi.stubGlobal('fetch', fetchMock);
     vi.stubEnv('SUPABASE_SECRET_KEY', 'sb_secret_값');
@@ -83,7 +93,12 @@ describe('GET /api/diagnose', () => {
 
     // 이름이 비어 있으면 테이블의 CHECK 제약에 반드시 걸립니다. 이 주소를
     // 여러 번 열어도 남는 행이 없어야 합니다.
-    const [, options] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(JSON.parse(options.body as string).name).toBe('');
+    const writes = (fetchMock.mock.calls as unknown as [string, RequestInit][]).filter(
+      ([, options]) => options.method === 'POST',
+    );
+    expect(writes.length).toBeGreaterThan(0);
+    for (const [, options] of writes) {
+      expect(JSON.parse(options.body as string).name).toBe('');
+    }
   });
 });
