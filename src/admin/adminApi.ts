@@ -1,0 +1,120 @@
+import { toPlaceRecords, type PlaceRecord } from '../shared/placeRow';
+import type { ReviewNote } from '../shared/reviewNote';
+import type { AdminSession, AuthConfig } from './adminSession';
+import { refreshSession } from './adminSession';
+
+/**
+ * 관리자 화면이 서버 함수와 말하는 곳.
+ *
+ * 여기가 감추는 것이 셋입니다.
+ *   1. 요청마다 토큰을 붙이는 일
+ *   2. 토큰이 만료되면 갱신하고 한 번 더 시도하는 일
+ *   3. 서버의 응답을 화면이 쓰는 모양으로 바꾸는 일
+ *
+ * 특히 두 번째가 중요합니다. 접근 토큰은 한 시간이면 만료되는데, 그때마다
+ * 관리자를 로그인 화면으로 보내면 아무도 쓰지 않습니다. 화면은 이 사실을
+ * 몰라도 됩니다 — 부르면 결과가 오거나 오류가 옵니다.
+ */
+
+export type Decision = 'approve' | 'reject' | 'undo';
+
+export interface DecideInput {
+  id: string;
+  /** 내가 보고 있던 상태. 서버는 지금도 이것과 같을 때만 바꿉니다. */
+  from: PlaceRecord['status'];
+  decision: Decision;
+  reason?: ReviewNote;
+}
+
+export type ApiResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; message: string; /** 다시 로그인해야 하는 상황인지. */ expired?: boolean };
+
+export interface AdminApi {
+  fetchQueue: (kind: 'pending' | 'reviewed') => Promise<ApiResult<PlaceRecord[]>>;
+  decide: (input: DecideInput) => Promise<ApiResult<void>>;
+}
+
+export interface AdminApiDeps {
+  config: AuthConfig;
+  session: AdminSession;
+  /** 토큰이 갱신되면 알려줍니다. 화면이 새 토큰을 들고 있어야 다음 요청이 됩니다. */
+  onSession: (session: AdminSession) => void;
+}
+
+export function createAdminApi({ config, session, onSession }: AdminApiDeps): AdminApi {
+  // 갱신된 토큰을 이 안에서도 들고 있어야 이어지는 요청이 옛 토큰을 쓰지 않습니다.
+  let current = session;
+
+  /**
+   * 부르고, 토큰이 만료됐으면 갱신해서 한 번만 더 부릅니다.
+   *
+   * 한 번만입니다. 갱신한 토큰으로도 401이면 갱신으로 풀릴 문제가 아니라서,
+   * 계속 시도해봐야 서버만 두드립니다.
+   */
+  const send = async (path: string, init: RequestInit = {}): Promise<Response | null> => {
+    const first = await fetch(path, withToken(init, current.accessToken));
+    if (first.status !== 401) return first;
+
+    const renewed = await refreshSession(config, current.refreshToken);
+    if (!renewed) return null;
+
+    current = renewed;
+    onSession(renewed);
+    return fetch(path, withToken(init, renewed.accessToken));
+  };
+
+  return {
+    async fetchQueue(kind) {
+      try {
+        const response = await send(`/api/admin/queue?status=${kind}`);
+        if (!response) return expired();
+        if (response.status === 401 || response.status === 403) return expired();
+        if (!response.ok) return { ok: false, message: await readMessage(response) };
+
+        const body: unknown = await response.json();
+        return { ok: true, value: toPlaceRecords((body as { places?: unknown })?.places) };
+      } catch {
+        return { ok: false, message: '연결이 끊겼어요. 다시 시도해주세요.' };
+      }
+    },
+
+    async decide(input) {
+      try {
+        const response = await send('/api/admin/decide', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(input),
+        });
+        if (!response) return expired();
+        if (response.status === 401 || response.status === 403) return expired();
+        // 409는 "이 건은 이미 처리했어요"입니다. 서버가 준 문구를 그대로 씁니다.
+        if (!response.ok) return { ok: false, message: await readMessage(response) };
+
+        return { ok: true, value: undefined };
+      } catch {
+        return { ok: false, message: '연결이 끊겼어요. 다시 시도해주세요.' };
+      }
+    },
+  };
+}
+
+function withToken(init: RequestInit, token: string): RequestInit {
+  return { ...init, headers: { ...init.headers, authorization: `Bearer ${token}` } };
+}
+
+function expired(): ApiResult<never> {
+  return { ok: false, message: '다시 로그인해 주세요.', expired: true };
+}
+
+/** 서버가 무엇이 문제인지 한국어로 알려주면 그대로 전합니다. */
+async function readMessage(response: Response): Promise<string> {
+  try {
+    const body: unknown = await response.json();
+    const message = (body as { message?: unknown })?.message;
+    if (typeof message === 'string' && message.length > 0) return message;
+  } catch {
+    // 본문이 JSON이 아닙니다. 우리 서버가 만든 응답이 아닙니다.
+  }
+  return '문제가 생겼어요. 잠시 뒤 다시 시도해주세요.';
+}

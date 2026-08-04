@@ -53,6 +53,48 @@ Vercel 서버리스 함수입니다. `api/` 아래의 파일은 그대로 주소
 `Response`를 돌려주는)으로 썼다가 배포에서 죽었습니다. 껍데기 한 파일만
 갈아끼우고 판단과 테스트는 한 글자도 안 건드렸습니다.
 
+### 브라우저까지 이어 보면
+
+관리자 화면도 같은 방식으로 세 겹입니다. 서버와 정확히 대응합니다.
+
+```
+ 브라우저 (src/admin/)                    서버 (api/)
+ ──────────────────────────               ──────────────────────────
+
+  화면        AdminLogin
+  그리기만     ReviewCard
+       │
+       ▼
+  흐름        ReviewQueue                  껍데기   admin/queue.ts
+  상태 쥐기    AdminPage                    주소가 됨 admin/decide.ts
+       │                                        │
+       ▼                                        ▼
+  데이터      adminApi     ──HTTP──▶       판단     _adminQueue.ts
+             adminSession                        _adminDecide.ts
+                    │                            │
+                    │                            ▼
+                    │                        데이터  _supabase.ts
+                    │                            │
+                    ▼                            ▼
+              Supabase Auth                  Supabase REST
+              (토큰 받기·갱신)                 (읽기·쓰기)
+```
+
+| 브라우저 | 서버 | 공통점 |
+| --- | --- | --- |
+| `ReviewCard` | `_adminDecide` | 순수. 바깥을 모름 |
+| `ReviewQueue` | `admin/decide.ts` | 흐름을 잇고 오류를 처리 |
+| `adminApi` | `_supabase` | 바깥과 실제로 말함 |
+
+**`ReviewQueue`는 `fetch`를 직접 부르지 않습니다.** 그러면 "다음에 뭘 보여줄까"와
+"서버와 어떻게 말할까"가 한 파일에 섞이고, 큐를 테스트할 때마다 HTTP를 흉내내야
+합니다.
+
+그리고 `adminApi`에는 큐가 몰라도 되는 일이 하나 더 있습니다. **접근 토큰이
+만료되면 갱신하고 다시 시도하는 것**입니다. 토큰은 한 시간이면 만료되는데 그때마다
+관리자가 다시 로그인할 수는 없습니다. 큐는 목록을 부르면 목록이 오거나 오류가
+온다는 것만 알면 됩니다.
+
 ## 요청이 지나는 길
 
 ### 장소 제출
