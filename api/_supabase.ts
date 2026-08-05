@@ -181,6 +181,149 @@ export async function signPhotoUpload(
 }
 
 /**
+ * 후기를 조회합니다.
+ *
+ * 비밀 키를 쓰므로 접근 규칙을 건너뜁니다. 즉 미승인 후기도 보입니다.
+ * 이 함수를 부르기 전에 반드시 관리자인지 확인하세요. 지도가 쓰는 공개
+ * 조회는 이 경로가 아니라 브라우저가 공개 키로 직접 가져갑니다.
+ */
+export async function selectReviews(
+  config: SupabaseConfig,
+  query: string,
+): Promise<SelectResult> {
+  try {
+    const response = await fetch(`${config.url}/rest/v1/place_reviews?${query}`, {
+      headers: {
+        apikey: config.secretKey,
+        authorization: `Bearer ${config.secretKey}`,
+      },
+    });
+
+    if (!response.ok) return { ok: false, detail: await readError(response) };
+
+    return { ok: true, rows: await response.json() };
+  } catch (error) {
+    return { ok: false, detail: `요청 실패: ${describe(error)}` };
+  }
+}
+
+/**
+ * 후기 한 건의 상태를 바꿉니다.
+ *
+ * updatePlace와 같은 규칙입니다. 지금 상태가 from일 때만 바꾸고, 바뀐 행
+ * 수를 세어 돌려줍니다. 그래야 "이미 처리한 건"을 구분할 수 있습니다.
+ */
+export async function updateReview(
+  config: SupabaseConfig,
+  id: string,
+  from: string,
+  patch: Record<string, unknown>,
+): Promise<UpdateResult> {
+  try {
+    const query = `id=eq.${encodeURIComponent(id)}&status=eq.${encodeURIComponent(from)}`;
+    const response = await fetch(`${config.url}/rest/v1/place_reviews?${query}`, {
+      method: 'PATCH',
+      headers: {
+        'content-type': 'application/json',
+        apikey: config.secretKey,
+        authorization: `Bearer ${config.secretKey}`,
+        // 바뀐 행을 돌려받아야 몇 건이 바뀌었는지 셀 수 있습니다.
+        prefer: 'return=representation',
+      },
+      body: JSON.stringify(patch),
+    });
+
+    if (!response.ok) return { ok: false, detail: await readError(response) };
+
+    const rows: unknown = await response.json();
+    return { ok: true, changed: Array.isArray(rows) ? rows.length : 0 };
+  } catch (error) {
+    return { ok: false, detail: `요청 실패: ${describe(error)}` };
+  }
+}
+
+/**
+ * 사진을 버킷 사이로 옮깁니다.
+ *
+ * 복사가 아니라 이동입니다. 복사하면 승인된 사진이 대기 버킷에도 남는데,
+ * 그 버킷은 오래된 것을 지우는 자리라 언젠가 원본만 사라진 상태가 됩니다.
+ *
+ * 경로는 그대로 둡니다. 후기 행에 담긴 값이 곧 경로라, 버킷만 바뀌면
+ * 화면이 어느 쪽을 보든 같은 이름으로 찾습니다.
+ */
+export async function movePhotoBetweenBuckets(
+  config: SupabaseConfig,
+  from: string,
+  to: string,
+  path: string,
+): Promise<{ ok: true } | { ok: false; detail: string }> {
+  try {
+    const response = await fetch(`${config.url}/storage/v1/object/move`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        apikey: config.secretKey,
+        authorization: `Bearer ${config.secretKey}`,
+      },
+      body: JSON.stringify({
+        bucketId: from,
+        sourceKey: path,
+        destinationBucket: to,
+        destinationKey: path,
+      }),
+    });
+
+    if (response.ok) return { ok: true };
+
+    return { ok: false, detail: await readError(response) };
+  } catch (error) {
+    return { ok: false, detail: `요청 실패: ${describe(error)}` };
+  }
+}
+
+/**
+ * 대기 중인 사진을 관리자가 볼 수 있는 짧은 수명의 주소를 만듭니다.
+ *
+ * 비공개 버킷이라 공개 주소가 없습니다. 공개 키로 읽을 수 있게 규칙을 열면
+ * 승인 전 사진이 그 키를 가진 누구에게나 보이는데, 그 키는 브라우저에 그대로
+ * 들어 있습니다. 그래서 서버가 비밀 키로 만들어 건넵니다.
+ */
+export async function signPhotoView(
+  config: SupabaseConfig,
+  bucket: string,
+  path: string,
+  expiresIn = 600,
+): Promise<{ ok: true; url: string } | { ok: false; detail: string }> {
+  try {
+    const response = await fetch(`${config.url}/storage/v1/object/sign/${bucket}/${path}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        apikey: config.secretKey,
+        authorization: `Bearer ${config.secretKey}`,
+      },
+      body: JSON.stringify({ expiresIn }),
+    });
+
+    if (!response.ok) return { ok: false, detail: await readError(response) };
+
+    const payload: unknown = await response.json();
+    const signed =
+      typeof payload === 'object' && payload !== null
+        ? (payload as { signedURL?: unknown }).signedURL
+        : null;
+
+    if (typeof signed !== 'string' || signed.length === 0) {
+      return { ok: false, detail: `서명 주소를 받지 못했습니다: ${JSON.stringify(payload)}` };
+    }
+
+    return { ok: true, url: `${config.url}/storage/v1${signed.startsWith('/') ? '' : '/'}${signed}` };
+  } catch (error) {
+    return { ok: false, detail: `요청 실패: ${describe(error)}` };
+  }
+}
+
+/**
  * 장소를 조회합니다.
  *
  * 비밀 키를 쓰므로 접근 규칙을 건너뜁니다. 즉 미승인 제출도 보입니다.
