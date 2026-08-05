@@ -113,7 +113,11 @@ describe('App', () => {
 
     act(() => markerClicks[0]());
 
-    expect(await screen.findByRole('dialog', { name: IMPORTED_PLACES[0].name })).toBeInTheDocument();
+    // 시트는 dialog가 아닙니다. 뒤의 지도를 계속 보라고 만든 형태라
+    // 모달이라고 알리면 거짓말이 됩니다.
+    expect(
+      await screen.findByRole('complementary', { name: IMPORTED_PLACES[0].name }),
+    ).toBeInTheDocument();
   });
 
   it('장소를 등록할 수 있다고 알려준다', async () => {
@@ -201,6 +205,8 @@ describe('App', () => {
     // 첫 화면의 유일한 목적은 "지금 여기 근처"를 보는 것입니다.
     // 시작하기 같은 관문을 두면 3초 안에 답을 얻을 수 없습니다.
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // 상세 시트도 뜨면 안 됩니다. 등록 폼과 달리 dialog가 아니라 따로 셉니다.
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /시작/ })).not.toBeInTheDocument();
   });
 });

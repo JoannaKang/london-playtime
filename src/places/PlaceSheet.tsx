@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
+import { useCallback, useEffect, useId, useRef, type CSSProperties } from 'react';
 import { attributesForCategory } from '../shared/attributesForCategory';
 import type { Place } from '../shared/place';
 import type { AttributeDefinition, AttributeGroup, Category } from '../shared/taxonomy';
@@ -34,15 +34,46 @@ export function PlaceSheet({
   onClose,
   onHeightChange,
 }: PlaceSheetProps) {
+  const nameId = useId();
+
   // 부모가 인라인 함수를 넘겨도 ref가 떼었다 붙었다 하지 않게 고정합니다.
   const onHeightRef = useRef(onHeightChange);
   useEffect(() => {
     onHeightRef.current = onHeightChange;
   }, [onHeightChange]);
 
-  const measure = useCallback((node: HTMLElement | null) => {
+  const sheet = useRef<HTMLElement | null>(null);
+  const attach = useCallback((node: HTMLElement | null) => {
+    sheet.current = node;
     if (node) onHeightRef.current?.(node.getBoundingClientRect().height);
   }, []);
+
+  /*
+   * 닫을 때 원래 있던 자리로 포커스를 돌려놓습니다.
+   *
+   * 아래 포커스 이동 효과보다 먼저 선언해야 합니다. 효과는 적은 순서대로
+   * 도는데, 순서가 뒤바뀌면 여기서 기억하는 "이전 요소"가 방금 우리가
+   * 포커스를 준 시트 자신이 됩니다. 그러면 닫아도 제자리입니다.
+   */
+  useEffect(() => {
+    const returning = document.activeElement as HTMLElement | null;
+    return () => returning?.focus?.();
+  }, []);
+
+  /*
+   * 열릴 때 시트로 포커스를 옮깁니다.
+   *
+   * 이 시트는 지도 위를 덮지만 모달이 아닙니다. 뒤의 지도를 계속 보라고
+   * 만든 형태라 aria-modal을 붙이면 거짓말이 됩니다. 대신 포커스를 옮겨
+   * "여기가 지금 읽을 곳"이라고 알립니다.
+   *
+   * place.id로 다시 도는 이유는 다른 핀을 눌러도 이 컴포넌트가 언마운트되지
+   * 않기 때문입니다. 부모가 자리만 같으면 React는 같은 노드를 재사용하고,
+   * 그러면 장소가 통째로 바뀌었는데 낭독은 아무 말도 하지 않습니다.
+   */
+  useEffect(() => {
+    sheet.current?.focus();
+  }, [place.id]);
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -63,9 +94,12 @@ export function PlaceSheet({
   return (
     <aside
       className="place-sheet"
-      role="dialog"
-      aria-label={place.name}
-      ref={measure}
+      // 제목을 가리킵니다. aria-label로 이름을 한 번 더 적으면 h2와 겹쳐
+      // 같은 이름이 두 번 읽힙니다.
+      aria-labelledby={nameId}
+      // 포커스를 받되 Tab 순서에는 끼지 않습니다.
+      tabIndex={-1}
+      ref={attach}
       style={sheetColor(category)}
     >
       {/* 바텀시트에 손잡이가 없으면 미완성처럼 보입니다. */}
@@ -73,7 +107,9 @@ export function PlaceSheet({
 
       <header className="place-sheet__header">
         <div className="place-sheet__heading">
-          <h2 className="place-sheet__name">{place.name}</h2>
+          <h2 className="place-sheet__name" id={nameId}>
+            {place.name}
+          </h2>
           {/* 방금 누른 핀과 같은 색이라 "이 핀 = 이 카드"가 바로 읽힙니다. */}
           <p className="place-sheet__meta">{category?.label ?? place.categorySlug}</p>
         </div>

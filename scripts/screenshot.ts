@@ -247,14 +247,15 @@ async function openSheet(page: Page, index: number) {
   const close = page.getByRole('button', { name: '닫기' });
   if (await close.isVisible().catch(() => false)) {
     await close.click();
-    await page.waitForSelector('[role="dialog"]', { state: 'detached' });
+    await page.waitForSelector('.place-sheet', { state: 'detached' });
   }
 
   await page.evaluate((which: number) => {
     const markers = (window as unknown as Record<string, MarkerStub[]>).__mapStubMarkers;
     markers[which]?.listeners.click?.();
   }, index);
-  await page.waitForSelector('[role="dialog"]');
+  // 시트는 role="dialog"가 아닙니다. 모달이 아니라서 뗐고, 대신 클래스로 찾습니다.
+  await page.waitForSelector('.place-sheet');
 }
 
 async function shoot(page: Page, name: string, fullPage = false) {

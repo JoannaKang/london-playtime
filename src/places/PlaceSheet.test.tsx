@@ -194,4 +194,53 @@ describe('PlaceSheet', () => {
     expect(screen.queryByRole('term')).not.toBeInTheDocument();
     expect(document.querySelector('.place-sheet__highlight')).toBeNull();
   });
+
+  it('열리면 시트로 포커스를 옮긴다', () => {
+    setup();
+
+    // 이 시트에는 우리 화면 안에만 있는 길이 생깁니다. 뜬 사실을 알리지
+    // 않으면 화면 낭독으로는 그 길에 닿을 방법이 없습니다.
+    expect(document.querySelector('.place-sheet')).toHaveFocus();
+  });
+
+  it('다른 핀을 눌러 장소가 바뀌어도 다시 알린다', () => {
+    const park: Place = { ...museum, id: 'london-fields', name: 'London Fields' };
+    const { rerender } = render(
+      <PlaceSheet place={museum} attributes={INITIAL_ATTRIBUTES} onClose={vi.fn()} />,
+    );
+
+    // 포커스를 다른 데로 옮겨두고, 장소만 바꿉니다.
+    screen.getByRole('button', { name: '닫기' }).focus();
+    rerender(<PlaceSheet place={park} attributes={INITIAL_ATTRIBUTES} onClose={vi.fn()} />);
+
+    // 시트는 언마운트되지 않고 내용만 바뀝니다. 다시 옮기지 않으면 장소가
+    // 통째로 달라졌는데 낭독은 아무 말도 하지 않습니다.
+    expect(document.querySelector('.place-sheet')).toHaveFocus();
+  });
+
+  it('닫으면 원래 있던 자리로 포커스를 돌려놓는다', () => {
+    const opener = document.createElement('button');
+    document.body.append(opener);
+    opener.focus();
+
+    const { unmount } = render(
+      <PlaceSheet place={museum} attributes={INITIAL_ATTRIBUTES} onClose={vi.fn()} />,
+    );
+    unmount();
+
+    // 돌려놓지 않으면 포커스가 body로 떨어져 Tab을 처음부터 다시 돌려야 합니다.
+    expect(opener).toHaveFocus();
+    opener.remove();
+  });
+
+  it('시트 이름을 제목에서 가져와 두 번 읽히지 않게 한다', () => {
+    setup();
+
+    const sheet = document.querySelector('.place-sheet');
+    // aria-label로 이름을 한 번 더 적으면 h2와 겹쳐 같은 이름이 두 번 들립니다.
+    expect(sheet).not.toHaveAttribute('aria-label');
+    expect(sheet).toHaveAccessibleName('Young V&A');
+    // 모달이 아닙니다. 뒤의 지도를 계속 보라고 만든 형태입니다.
+    expect(sheet).not.toHaveAttribute('role', 'dialog');
+  });
 });
