@@ -136,7 +136,7 @@ export async function signPhotoUpload(
   config: SupabaseConfig,
   bucket: string,
   path: string,
-): Promise<{ ok: true; url: string } | { ok: false; detail: string }> {
+): Promise<{ ok: true; url: string } | { ok: false; detail: string; status?: number }> {
   try {
     const response = await fetch(
       `${config.url}/storage/v1/object/upload/sign/${bucket}/${path}`,
@@ -147,10 +147,20 @@ export async function signPhotoUpload(
           apikey: config.secretKey,
           authorization: `Bearer ${config.secretKey}`,
         },
+        /*
+         * 빈 묶음이라도 본문을 보냅니다.
+         *
+         * content-type만 json이라고 해놓고 본문을 안 보내면 저장소가 읽을
+         * 것이 없다고 거절합니다. supabase의 클라이언트도 여기에 빈 묶음을
+         * 실어 보냅니다.
+         */
+        body: '{}',
       },
     );
 
-    if (!response.ok) return { ok: false, detail: await readError(response) };
+    if (!response.ok) {
+      return { ok: false, detail: await readError(response), status: response.status };
+    }
 
     const payload: unknown = await response.json();
     const signed = typeof payload === 'object' && payload !== null ? (payload as { url?: unknown }).url : null;
@@ -161,7 +171,7 @@ export async function signPhotoUpload(
      * 조립하게 두면 Supabase 주소가 화면 코드에도 박힙니다.
      */
     if (typeof signed !== 'string' || signed.length === 0) {
-      return { ok: false, detail: '서명 주소를 받지 못했습니다.' };
+      return { ok: false, detail: `서명 주소를 받지 못했습니다: ${JSON.stringify(payload)}` };
     }
 
     return { ok: true, url: `${config.url}/storage/v1${signed.startsWith('/') ? '' : '/'}${signed}` };

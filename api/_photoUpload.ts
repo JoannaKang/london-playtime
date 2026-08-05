@@ -37,8 +37,16 @@ export interface PhotoUploadResponse {
 }
 
 export interface PhotoUploadDeps {
-  /** 그 경로에 한 번 올릴 수 있는 주소를 만듭니다. */
-  sign: (path: string) => Promise<{ ok: true; url: string } | { ok: false; detail: string }>;
+  /**
+   * 그 경로에 한 번 올릴 수 있는 주소를 만듭니다.
+   *
+   * 실패하면 저장소가 준 상태 번호를 함께 줍니다. 사유 자체는 사용자에게
+   * 보내지 않지만 번호는 보냅니다 -- 폰에는 서버 로그를 볼 창구가 없어서,
+   * 그 번호가 없으면 무엇이 잘못됐는지 물어볼 수조차 없습니다.
+   */
+  sign: (
+    path: string,
+  ) => Promise<{ ok: true; url: string } | { ok: false; detail: string; status?: number }>;
   /** 새 경로. 테스트에서 고정할 수 있게 받습니다. */
   newPath?: () => string;
   log?: (detail: string) => void;
@@ -50,8 +58,14 @@ export async function handlePhotoUpload(deps: PhotoUploadDeps): Promise<PhotoUpl
 
   if (!result.ok) {
     deps.log?.(result.detail);
-    // 사유를 그대로 전하지 않습니다. 버킷 이름과 키 설정이 들어 있습니다.
-    return { status: 502, body: { message: '사진을 올릴 준비를 못 했어요.' } };
+    /*
+     * 사유를 그대로 전하지 않습니다. 버킷 이름과 키 설정이 들어 있습니다.
+     * 대신 저장소가 준 상태 번호만 덧붙입니다. 숫자 하나로는 구조가 드러나지
+     * 않고, 그것만으로도 버킷이 없는 것(404)과 권한(401·403)과 설정(400)이
+     * 갈립니다.
+     */
+    const from = result.status ? ` (저장소 ${result.status})` : '';
+    return { status: 502, body: { message: `사진을 올릴 준비를 못 했어요.${from}` } };
   }
 
   return { status: 200, body: { path, url: result.url } };

@@ -46,6 +46,7 @@ describe('handlePhotoUpload', () => {
     const sign = vi.fn(async (_path: string) => ({
       ok: false as const,
       detail: 'Bucket not found: place-photos-pending',
+      status: 404,
     }));
 
     const outcome = await handlePhotoUpload({ sign, log });
@@ -55,6 +56,33 @@ describe('handlePhotoUpload', () => {
     expect(outcome.body.message).not.toContain('place-photos-pending');
     expect(outcome.body).not.toHaveProperty('url');
     expect(log).toHaveBeenCalledWith(expect.stringContaining('Bucket not found'));
+  });
+
+  it('저장소가 준 상태 번호는 사용자에게 전한다', async () => {
+    const sign = vi.fn(async (_path: string) => ({
+      ok: false as const,
+      detail: 'Bucket not found',
+      status: 404,
+    }));
+
+    const outcome = await handlePhotoUpload({ sign });
+
+    /*
+     * 폰에는 서버 로그를 볼 창구가 없습니다. 번호가 없으면 무엇이 잘못됐는지
+     * 물어볼 수조차 없고, 숫자 하나로는 구조가 드러나지 않으면서 버킷이
+     * 없는 것과 권한과 설정이 갈립니다.
+     */
+    expect(outcome.body.message).toContain('404');
+  });
+
+  it('상태 번호를 모르면 덧붙이지 않는다', async () => {
+    const sign = vi.fn(async (_path: string) => ({ ok: false as const, detail: '연결 실패' }));
+
+    const outcome = await handlePhotoUpload({ sign });
+
+    // "(저장소 undefined)"는 아무것도 알려주지 않으면서 고장 난 것처럼 보입니다.
+    expect(outcome.body.message).not.toContain('undefined');
+    expect(outcome.body.message).not.toContain('저장소');
   });
 
   it('로그를 안 넘겨도 죽지 않는다', async () => {
