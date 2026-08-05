@@ -56,6 +56,14 @@ export interface QueuedReview extends PlaceReview {
   photoUrls: string[];
   /** 어느 장소의 후기인지. 글만 떼어놓고는 판정할 수 없습니다. */
   placeName?: string;
+  /**
+   * 그 장소의 추천 이유. 판정에 쓰는 맥락입니다.
+   *
+   * "여기 그늘이 없어요"가 사실인지 광고인지는 이 장소가 무엇인지 알아야
+   * 갈립니다. 이름만으로는 모자랍니다 -- 이름은 어느 장소인지만 말하고,
+   * 어떤 곳인지는 말하지 않습니다.
+   */
+  placeSummary?: string;
 }
 
 const STATUSES: PlaceStatus[] = ['pending', 'approved', 'rejected'];

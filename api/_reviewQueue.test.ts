@@ -7,7 +7,7 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   photos: [],
   status: 'pending',
   created_at: '2026-08-01T09:00:00.000Z',
-  places: { name: 'London Fields Playground' },
+  places: { name: 'London Fields Playground', summary: '모래놀이터가 넓고 그늘이 있어요.' },
   ...overrides,
 });
 
@@ -48,7 +48,28 @@ describe('handleReviewQueue', () => {
 
     // 글만 떼어놓고 보면 "여기 그늘이 없어요"가 광고인지 사실인지 판정할 수
     // 없습니다.
-    expect(d.select.mock.calls[0][0]).toContain('places(name)');
+    expect(d.select.mock.calls[0][0]).toContain('places(name,summary)');
+    expect(outcome.body.reviews?.[0].placeName).toBe('London Fields Playground');
+  });
+
+  it('그 장소의 추천 이유도 함께 담는다', async () => {
+    const d = deps();
+
+    const outcome = await handleReviewQueue('pending', d);
+
+    // 이름은 어느 장소인지만 말하고, 어떤 곳인지는 말하지 않습니다. "여기
+    // 그늘이 없어요"가 사실인지 광고인지는 그 뒤를 알아야 갈립니다.
+    expect(outcome.body.reviews?.[0].placeSummary).toBe('모래놀이터가 넓고 그늘이 있어요.');
+  });
+
+  it('추천 이유가 비어 있으면 아예 담지 않는다', async () => {
+    const d = deps([row({ places: { name: 'London Fields Playground', summary: '' } })]);
+
+    const outcome = await handleReviewQueue('pending', d);
+
+    // summary는 기본값이 빈 문자열이라 안 쓴 장소도 칸은 있습니다. 그대로
+    // 보내면 화면이 빈 인용 상자를 그립니다.
+    expect(outcome.body.reviews?.[0]).not.toHaveProperty('placeSummary');
     expect(outcome.body.reviews?.[0].placeName).toBe('London Fields Playground');
   });
 

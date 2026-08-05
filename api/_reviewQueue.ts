@@ -43,7 +43,7 @@ export async function handleReviewQueue(
   }
 
   const reviews = toReviews(result.rows);
-  const named = nameByReview(result.rows);
+  const context = contextByReview(result.rows);
 
   /*
    * 사진 주소를 여기서 만듭니다.
@@ -58,47 +58,54 @@ export async function handleReviewQueue(
     for (const photo of review.photos) {
       photoUrls.push((await deps.signView(photo.path)) ?? '');
     }
-    withUrls.push({ ...review, photoUrls, ...optionalName(named.get(review.id)) });
+    withUrls.push({ ...review, photoUrls, ...(context.get(review.id) ?? {}) });
   }
 
   return { status: 200, body: { reviews: withUrls } };
 }
 
+/** 후기에 붙여 보낼 장소 쪽 맥락. 둘 다 없을 수 있습니다. */
+type PlaceContext = { placeName?: string; placeSummary?: string };
+
 /**
- * 장소 이름을 행에서 꺼냅니다.
+ * 장소 이름과 추천 이유를 행에서 꺼냅니다.
  *
  * 조회가 places를 함께 가져오면 PostgREST가 중첩 묶음으로 담아줍니다.
  * toReviews는 후기 칸만 보므로 여기서 따로 훑습니다.
+ *
+ * 빈 값은 아예 담지 않습니다. summary는 기본값이 빈 문자열이라 없는 장소도
+ * 칸은 있는데, 그걸 그대로 보내면 화면이 빈 인용 상자를 그립니다.
  */
-function nameByReview(rows: unknown): Map<string, string> {
-  const names = new Map<string, string>();
-  if (!Array.isArray(rows)) return names;
+function contextByReview(rows: unknown): Map<string, PlaceContext> {
+  const found = new Map<string, PlaceContext>();
+  if (!Array.isArray(rows)) return found;
 
   for (const row of rows) {
     if (typeof row !== 'object' || row === null) continue;
     const { id, places } = row as { id?: unknown; places?: unknown };
     if (typeof id !== 'string') continue;
+    if (typeof places !== 'object' || places === null) continue;
 
-    const name = typeof places === 'object' && places !== null ? (places as { name?: unknown }).name : null;
-    if (typeof name === 'string' && name.length > 0) names.set(id, name);
+    const { name, summary } = places as { name?: unknown; summary?: unknown };
+    found.set(id, { ...text('placeName', name), ...text('placeSummary', summary) });
   }
 
-  return names;
+  return found;
 }
 
-/** 값이 있을 때만 키를 만듭니다. undefined를 넣으면 없는 것과 구분되지 않습니다. */
-function optionalName(name: string | undefined): { placeName?: string } {
-  return name ? { placeName: name } : {};
+/** 값이 쓸 만할 때만 키를 만듭니다. undefined를 넣으면 없는 것과 구분되지 않습니다. */
+function text<K extends keyof PlaceContext>(key: K, value: unknown): PlaceContext {
+  return typeof value === 'string' && value.length > 0 ? { [key]: value } : {};
 }
 
 /**
  * 무엇을 어떤 순서로 가져올지.
  *
- * 장소 이름을 함께 가져옵니다. 글만 떼어놓고 보면 "여기 그늘이 없어요"가
- * 광고인지 사실인지 판정할 수 없습니다.
+ * 장소 이름과 추천 이유를 함께 가져옵니다. 글만 떼어놓고 보면 "여기 그늘이
+ * 없어요"가 광고인지 사실인지 판정할 수 없습니다.
  */
 function queryFor(kind: QueueKind): string {
-  const columns = 'id,place_id,body,photos,status,created_at,places(name)';
+  const columns = 'id,place_id,body,photos,status,created_at,places(name,summary)';
 
   if (kind === 'reviewed') {
     return [
