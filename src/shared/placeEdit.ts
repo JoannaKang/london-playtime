@@ -47,6 +47,37 @@ export interface AttributeChange {
 /** AttributeDefinition.key를 키로 갖습니다. 손대지 않은 속성은 키가 없습니다. */
 export type AttributeChanges = Record<string, AttributeChange>;
 
+/**
+ * 전선 위를 지나가는 정정 제안 한 건.
+ *
+ * 폼과 서버가 같은 모양을 봅니다. 한쪽만 바뀌면 조용히 어긋나는 대신
+ * 타입에서 걸립니다.
+ *
+ * 이름·주소·좌표가 없습니다. 일부러입니다 — 구글맵 검색과 일치해야 하는
+ * 값이라, 열면 관리자가 판정마다 지도를 열어 대조해야 합니다. 틀린 주소는
+ * 정정이 아니라 삭제 후 재등록이 맞습니다.
+ *
+ * 추천 이유도 없습니다. 등록한 사람이 쓴 글이고, 뒷사람 이야기는 방문
+ * 후기로 쌓입니다.
+ */
+export interface PlaceEditDraft {
+  placeId: string;
+  /**
+   * 제안한 사람이 본 카테고리.
+   *
+   * 바꾸자는 값이 아니라 맥락입니다. 속성이 이 카테고리에 쓸 수 있는 것인지
+   * 보는 데 씁니다 -- 같은 키라도 카테고리에 따라 허용 여부가 다릅니다.
+   */
+  categorySlug: string;
+  changes: AttributeChanges;
+  /** 카테고리를 바꾸자는 제안. 그대로면 없습니다. */
+  newCategorySlug?: string;
+  /** 문을 닫았다는 신고. 이때는 note가 필수입니다. */
+  closed?: boolean;
+  /** 왜 그렇게 아는지. 속성만 고칠 때는 없어도 됩니다. */
+  note?: string;
+}
+
 export interface ApplyResult {
   /** 반영한 결과. 이대로 저장하세요. */
   attributes: Record<string, AttributeValue>;
@@ -104,7 +135,7 @@ export function applyAttributeChanges(
  * 다중 선택은 집합입니다. 고른 순서는 뜻이 아니라서, 순서만 다른 것을
  * 다르다고 보면 아무것도 안 바꾼 제안이 "그새 바뀐 값"으로 잡힙니다.
  */
-function sameValue(a: AttributeValue | null, b: AttributeValue | null): boolean {
+export function sameValue(a: AttributeValue | null, b: AttributeValue | null): boolean {
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(b)) return false;
     if (a.length !== b.length) return false;
