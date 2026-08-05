@@ -258,6 +258,26 @@ describe('ReviewForm 사진', () => {
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ photos: [] }));
   });
 
+  it('사진이 안 올라갔다는 사실은 글을 이어 적어도 남는다', async () => {
+    setup({
+      upload: async () => {
+        throw new Error('사진을 올리지 못했어요. (401)');
+      },
+    });
+
+    await pick();
+    expect(await screen.findByRole('alert')).toHaveTextContent('401');
+
+    await userEvent.type(field(), good);
+
+    /*
+     * 한 자리를 나눠 쓰게 했더니 사진이 안 올라간 뒤에 글을 이어 적기만 해도
+     * 그 사실이 지워졌습니다. 그러면 사진이 붙은 줄 알고 보내게 되고,
+     * 보낸 뒤에는 되돌릴 수도 없습니다.
+     */
+    expect(screen.getByRole('alert')).toHaveTextContent('401');
+  });
+
   it('사진 올리기가 실패하면 그쪽 문구를 그대로 보여준다', async () => {
     setup({
       upload: async () => {

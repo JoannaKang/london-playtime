@@ -49,6 +49,14 @@ export function ReviewForm({
   const [detail, setDetail] = useState<string | undefined>(undefined);
   const [sending, setSending] = useState(false);
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
+  /*
+   * 사진 오류를 글 오류와 따로 둡니다.
+   *
+   * 한 자리를 나눠 쓰게 했더니 사진이 안 올라간 뒤에 글을 이어 적기만 해도
+   * 그 사실이 지워졌습니다. 그러면 사진이 붙은 줄 알고 보내게 되고, 보낸
+   * 뒤에는 되돌릴 수도 없습니다. 실제로 그렇게 사진 없는 후기가 올라갔습니다.
+   */
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -82,11 +90,10 @@ export function ReviewForm({
     try {
       const photo = await upload(file);
       setPhotos((current) => [...current, photo]);
-      setError(null);
+      setPhotoError(null);
     } catch (cause) {
       // 사진 쪽 오류는 이미 한국어이고 사용자가 고칠 수 있는 말입니다.
-      setError(cause instanceof Error ? cause.message : '사진을 올리지 못했어요.');
-      setDetail(undefined);
+      setPhotoError(cause instanceof Error ? cause.message : '사진을 올리지 못했어요.');
     } finally {
       setAdding(false);
       // 같은 사진을 다시 고를 수 있게 비웁니다. 안 비우면 change가 안 나서
@@ -259,6 +266,16 @@ export function ReviewForm({
             <label className="review-form__add" htmlFor={photoId} aria-disabled={adding}>
               {adding ? '올리는 중…' : `＋ 사진 (최대 ${MAX_PHOTOS}장)`}
             </label>
+          )}
+
+          {/*
+            사진이 안 올라갔다는 사실은 보낼 때까지 남아 있어야 합니다.
+            글을 이어 적는다고 사라지면 붙은 줄 알고 보내게 됩니다.
+          */}
+          {photoError && (
+            <p className="review-form__error" role="alert">
+              {photoError}
+            </p>
           )}
 
           {/* 무엇을 찍어야 도움이 되는지는 카테고리마다 다릅니다. */}

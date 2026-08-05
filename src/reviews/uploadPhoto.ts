@@ -1,3 +1,4 @@
+import { readSupabaseConfig } from '../data/supabaseConfig';
 import { shrinkPhoto, type ShrinkDeps } from './shrinkPhoto';
 
 /**
@@ -94,11 +95,26 @@ async function defaultSlot(): Promise<{ path: string; url: string }> {
   return { path, url };
 }
 
+/**
+ * 서명 주소로 파일만 보냅니다.
+ *
+ * 토큰이 주소에 들어 있는데도 공개 키를 함께 보냅니다. 그 토큰은 저장소
+ * 서비스가 보는 것이고, 그 앞의 관문은 요청마다 apikey를 봅니다. 빼면
+ * 저장소에 닿기도 전에 거절당하는데, 화면에는 그냥 "올리지 못했어요"로만
+ * 보여서 원인을 찾기가 아주 어렵습니다.
+ *
+ * 이 키는 브라우저에 이미 들어 있는 값입니다. 여기서 새로 노출되는 것은
+ * 없습니다.
+ */
 async function defaultPut(url: string, blob: Blob) {
-  const response = await fetch(url, {
-    method: 'PUT',
-    headers: { 'content-type': 'image/jpeg' },
-    body: blob,
-  });
+  const config = readSupabaseConfig(import.meta.env);
+  const headers: Record<string, string> = { 'content-type': 'image/jpeg' };
+
+  if (config) {
+    headers.apikey = config.publishableKey;
+    headers.authorization = `Bearer ${config.publishableKey}`;
+  }
+
+  const response = await fetch(url, { method: 'PUT', headers, body: blob });
   return { ok: response.ok, status: response.status };
 }
