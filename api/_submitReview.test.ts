@@ -14,7 +14,11 @@ describe('handleSubmitReview', () => {
     const outcome = await handleSubmitReview(good, { insert });
 
     expect(outcome.status).toBe(201);
-    expect(insert).toHaveBeenCalledWith({ place_id: 'london-fields', body: good.body });
+    expect(insert).toHaveBeenCalledWith({
+      place_id: 'london-fields',
+      body: good.body,
+      photos: [],
+    });
   });
 
   it('상태를 클라이언트가 정할 수 없다', async () => {
@@ -23,7 +27,11 @@ describe('handleSubmitReview', () => {
     await handleSubmitReview({ ...good, status: 'approved' }, { insert });
 
     // 보낼 수 있게 두면 언젠가 보냅니다. 저장하는 모양에 그 자리가 없어야 합니다.
-    expect(insert.mock.calls[0][0]).toEqual({ place_id: 'london-fields', body: good.body });
+    expect(insert.mock.calls[0][0]).toEqual({
+      place_id: 'london-fields',
+      body: good.body,
+      photos: [],
+    });
     expect(insert.mock.calls[0][0]).not.toHaveProperty('status');
   });
 
@@ -33,7 +41,11 @@ describe('handleSubmitReview', () => {
     await handleSubmitReview({ placeId: '  london-fields  ', body: `  ${good.body}  ` }, { insert });
 
     // 검사한 값과 저장하는 값이 달라지면 안 됩니다.
-    expect(insert.mock.calls[0][0]).toEqual({ place_id: 'london-fields', body: good.body });
+    expect(insert.mock.calls[0][0]).toEqual({
+      place_id: 'london-fields',
+      body: good.body,
+      photos: [],
+    });
   });
 
   it('보낸 것이 묶음이 아니면 읽지 못했다고 답한다', async () => {
@@ -112,5 +124,99 @@ describe('handleSubmitReview', () => {
 
     // 로그는 부르는 쪽의 선택입니다. 없다고 처리 자체가 멈추면 안 됩니다.
     await expect(handleSubmitReview(good, { insert })).resolves.toMatchObject({ status: 502 });
+  });
+});
+
+const photo = (path = '2026-08/0189bd6e-4c2a-47f1-9a3e-1d5b7c9e2f40.jpg') => ({
+  path,
+  width: 1600,
+  height: 1200,
+});
+
+describe('handleSubmitReview 사진', () => {
+  it('사진 두 장까지 함께 저장한다', async () => {
+    const insert = accepting();
+    const second = '2026-08/11111111-2222-3333-4444-555555555555.jpg';
+
+    await handleSubmitReview({ ...good, photos: [photo(), photo(second)] }, { insert });
+
+    expect(insert.mock.calls[0][0].photos).toEqual([photo(), photo(second)]);
+  });
+
+  it('세 장부터는 거절한다', async () => {
+    const insert = accepting();
+
+    const outcome = await handleSubmitReview(
+      { ...good, photos: [photo(), photo(), photo()] },
+      { insert },
+    );
+
+    expect(outcome.status).toBe(400);
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it('우리가 내주지 않은 경로를 거절한다', async () => {
+    const insert = accepting();
+
+    /*
+     * 검사하지 않으면 남이 올린 대기 사진의 경로나 다른 버킷의 파일을 자기
+     * 후기에 붙일 수 있습니다.
+     */
+    for (const path of [
+      '../place-photos/남의사진.jpg',
+      '2026-08/abc.jpg',
+      'https://다른곳/사진.jpg',
+      '2026-08/0189bd6e-4c2a-47f1-9a3e-1d5b7c9e2f40.png',
+    ]) {
+      const outcome = await handleSubmitReview({ ...good, photos: [{ path }] }, { insert });
+      expect(outcome.status, path).toBe(400);
+    }
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it('이상한 것만 조용히 빼지 않는다', async () => {
+    const insert = accepting();
+
+    const outcome = await handleSubmitReview(
+      { ...good, photos: [photo(), { path: '엉뚱한 값' }] },
+      { insert },
+    );
+
+    /*
+     * 두 장을 붙였는데 한 장만 올라가면 무엇이 빠졌는지 알 수 없고, 알았을
+     * 때는 이미 보낸 뒤입니다.
+     */
+    expect(outcome.status).toBe(400);
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it('크기를 모르는 사진도 받는다', async () => {
+    const insert = accepting();
+
+    await handleSubmitReview(
+      { ...good, photos: [{ path: photo().path, width: 0, height: 'x' }] },
+      { insert },
+    );
+
+    // 틀린 값으로 자리를 잡느니 안 잡는 편이 낫습니다.
+    expect(insert.mock.calls[0][0].photos).toEqual([{ path: photo().path }]);
+  });
+
+  it('사진 칸이 없으면 빈 목록으로 본다', async () => {
+    const insert = accepting();
+
+    await handleSubmitReview(good, { insert });
+
+    // 사진 없이 글만 쓰는 길은 열려 있습니다.
+    expect(insert.mock.calls[0][0].photos).toEqual([]);
+  });
+
+  it('사진 칸이 배열이 아니면 거절한다', async () => {
+    const insert = accepting();
+
+    const outcome = await handleSubmitReview({ ...good, photos: '사진' }, { insert });
+
+    expect(outcome.status).toBe(400);
+    expect(insert).not.toHaveBeenCalled();
   });
 });

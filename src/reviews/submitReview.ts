@@ -16,6 +16,13 @@ export interface ReviewDraft {
   placeId: string;
   /** 10~300자. 화면이 먼저 보고 서버가 다시 봅니다. */
   body: string;
+  /**
+   * 이미 올려둔 사진의 경로. 최대 두 장이고 없어도 됩니다.
+   *
+   * 파일이 아니라 경로만 보냅니다. 파일은 서버 함수를 지나지 않고 저장소로
+   * 곧장 갔습니다. 서버는 그 경로가 자기가 내준 자리인지만 다시 봅니다.
+   */
+  photos?: { path: string; width?: number; height?: number }[];
 }
 
 export type ReviewSubmitter = (draft: ReviewDraft) => Promise<SubmitResult>;
