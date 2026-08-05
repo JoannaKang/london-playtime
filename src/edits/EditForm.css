@@ -1,0 +1,144 @@
+/*
+ * 시설 정보 고치기.
+ *
+ * 후기 폼과 같은 골격입니다 -- 지도를 덮는 전체 화면, 위에 머리, 가운데
+ * 굴러가는 본문, 아래 고정 발판. 두 폼의 뼈대가 다르면 한쪽을 쓴 사람이
+ * 다른 쪽에서 다시 익혀야 합니다.
+ *
+ * 시트 안에 넣지 않는 이유는 세로입니다. 속성이 열 개가 넘는데 시트의
+ * 남은 높이에 밀어 넣으면 좁은 창으로 긴 목록을 훑게 됩니다.
+ */
+
+.edit-form {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+.edit-form__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.edit-form__cancel {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--text-on-sunken);
+  cursor: pointer;
+}
+
+.edit-form__title {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+  /* 장소 이름은 영문 원본이라 길면 두 줄이 됩니다. 자르지 않습니다. */
+  word-break: break-word;
+}
+
+/* 본문이 남는 자리를 다 씁니다. 발판은 아래 고정입니다. */
+.edit-form__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+}
+
+.edit-form__section {
+  margin-bottom: var(--space-5);
+}
+
+/*
+ * 분류 제목.
+ *
+ * AttributeStep이 자기 제목을 h2로 그리므로 여기는 h3입니다. 둘이 같은
+ * 층이면 낭독기가 화면을 하나의 평평한 목록으로 읽습니다.
+ */
+.edit-form__label {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semi);
+  word-break: keep-all;
+}
+
+.edit-form__error {
+  margin: var(--space-4) 0 0;
+  /* 흰 배경 7.26:1 */
+  color: var(--danger);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.edit-form__detail {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  /* 공백 없는 오류 문자열이 화면을 가로로 늘리는 것을 막습니다. */
+  overflow-wrap: anywhere;
+}
+
+.edit-form__footer {
+  padding: var(--space-3) var(--space-4) calc(env(safe-area-inset-bottom, 0px) + var(--space-4));
+  border-top: 1px solid var(--border-hairline);
+  background: var(--surface);
+}
+
+/*
+ * 지금 당장은 안 바뀐다는 사실을 보내기 버튼 바로 위에 둡니다.
+ *
+ * 이 말이 없으면 보낸 뒤 지도를 열어보고 그대로인 걸 보고는 실패한 줄 압니다.
+ * 그러면 같은 제안을 몇 번씩 보냅니다.
+ */
+.edit-form__note {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+.edit-form__send {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--brand);
+  color: var(--text-on-fill);
+  font: inherit;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semi);
+  cursor: pointer;
+}
+
+.edit-form__send:active {
+  background: var(--brand-pressed);
+}
+
+/*
+ * 아직 아무것도 안 고쳤을 때.
+ *
+ * 회색으로 죽이지 않고 채움만 옅게 둡니다. 눌러도 안 되는 버튼이 아니라
+ * "아직 차례가 아니다"로 읽혀야 합니다.
+ */
+.edit-form__send:disabled {
+  background: var(--surface-trough);
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.edit-form__cancel:focus-visible,
+.edit-form__send:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
