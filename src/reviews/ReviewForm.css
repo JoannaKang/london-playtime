@@ -1,0 +1,163 @@
+/*
+ * 방문 후기 쓰기.
+ *
+ * 지도를 덮는 전체 화면입니다. 시트와 다릅니다 — 시트는 "이 근처 어디쯤인가"가
+ * 판단의 절반이라 지도를 남겨두지만, 글을 쓰는 동안 지도는 볼 일이 없고
+ * 오히려 좁은 칸에 긴 글을 적게 만듭니다.
+ */
+
+.review-form {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+.review-form__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.review-form__cancel {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--text-on-sunken);
+  cursor: pointer;
+}
+
+.review-form__title {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+  /* 장소 이름은 영문 원본이라 길면 두 줄이 됩니다. 자르지 않습니다. */
+  word-break: break-word;
+}
+
+/* 본문이 남는 자리를 다 씁니다. 발판은 아래 고정입니다. */
+.review-form__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4);
+}
+
+.review-form__label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semi);
+  word-break: keep-all;
+}
+
+/*
+ * 글자 크기가 16px 미만이면 iOS 사파리가 칸을 누를 때 화면을 확대합니다.
+ * 확대된 화면은 스스로 돌아오지 않아서, 다 적고 나면 보내기 버튼이
+ * 화면 밖에 있습니다.
+ */
+.review-form__field {
+  width: 100%;
+  min-height: 140px;
+  padding: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.7;
+  /* 세로로만 늘립니다. 가로로 늘리면 화면 밖으로 나갑니다. */
+  resize: vertical;
+}
+
+.review-form__field::placeholder {
+  color: var(--text-secondary);
+}
+
+.review-form__field[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.review-form__count {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.review-form__error {
+  margin: var(--space-3) 0 0;
+  /* 흰 배경 7.26:1. 브랜드색과 나누어 두어 "펼치기"가 경고로 안 읽힙니다. */
+  color: var(--danger);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.review-form__detail {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  /* 공백 없는 오류 문자열이 화면을 가로로 늘리는 것을 막습니다. */
+  overflow-wrap: anywhere;
+}
+
+.review-form__footer {
+  padding: var(--space-3) var(--space-4)
+    calc(env(safe-area-inset-bottom, 0px) + var(--space-4));
+  border-top: 1px solid var(--border-hairline);
+  background: var(--surface);
+}
+
+/*
+ * 되돌릴 수 없다는 사실을 보내기 버튼 바로 위에 둡니다.
+ *
+ * 익명이라 쓴 사람도 못 지웁니다. 이걸 숨기고 받으면 나중에 "내 글인데 왜
+ * 못 지우냐"가 되는데, 그때는 이미 늦습니다.
+ */
+.review-form__note {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+.review-form__send {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--brand);
+  color: var(--text-on-fill);
+  font: inherit;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semi);
+  cursor: pointer;
+}
+
+.review-form__send:active {
+  background: var(--brand-pressed);
+}
+
+/*
+ * 아직 아무것도 안 적었을 때.
+ *
+ * 회색으로 죽이지 않고 채움만 옅게 둡니다. 눌러도 안 되는 버튼이 아니라
+ * "아직 차례가 아니다"로 읽혀야 합니다.
+ */
+.review-form__send:disabled {
+  background: var(--surface-trough);
+  color: var(--text-secondary);
+  cursor: default;
+}
