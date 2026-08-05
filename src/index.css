@@ -77,7 +77,7 @@
    */
   --danger: #a4262c;
 
-  /* 카테고리 6톤 — ink on tint 조합이 모두 6.43:1 이상입니다. */
+  /* 카테고리 7톤 — ink on tint 조합이 모두 6.43:1 이상입니다. */
   --category-restaurant-tint: #ffddd2;
   --category-restaurant-tint-hi: #ffede7;
   --category-restaurant-solid: #ef5130;
@@ -112,6 +112,16 @@
   --category-library-tint-hi: #e7f1fd;
   --category-library-solid: #2b7fd4;
   --category-library-ink: #12456f;
+
+  /*
+   * 남은 색조가 분홍 계열뿐입니다. --brand(#d62b6e)와 부딪히지 않게
+   * 채도를 낮춘 장미빛으로 둡니다 — 브랜드색과의 대비가 3.61:1이라
+   * 길찾기 버튼과 같은 색으로 보이지 않습니다.
+   */
+  --category-shopping-tint: #f6d9e6; /* ink 7.42:1 */
+  --category-shopping-tint-hi: #fbecf2;
+  --category-shopping-solid: #c2477e;
+  --category-shopping-ink: #7d1f45;
 
   /* 화면이 모르는 카테고리가 DB에 먼저 들어올 때 씁니다. */
   --category-default-tint: #e9ebf0;

@@ -275,6 +275,22 @@ export const INITIAL_CATEGORIES: Category[] = [
     isActive: true,
     pinHint: '핀이 도서관 입구에 있나요? 어린이 공간이 다른 층이어도 입구에 맞춰주세요.',
   },
+  {
+    slug: 'shopping',
+    label: '쇼핑몰·백화점',
+    iconKey: 'bag',
+    colorToken: 'category-shopping',
+    order: 7,
+    isActive: true,
+    /*
+     * 물건을 사러만 가는 곳이 아닙니다. 비 오는 날과 더운 날의 실내
+     * 목적지고, 수유실과 기저귀 갈이대가 제대로 갖춰진 몇 안 되는 곳이며,
+     * 유모차로 다니기가 어디보다 편합니다.
+     *
+     * 건물이 커서 입구가 여럿이라 핀 자리가 특히 중요합니다.
+     */
+    pinHint: '건물이 크면 유모차로 들어가기 좋은 입구에 맞춰주세요.',
+  },
 ];
 
 /**
@@ -315,7 +331,7 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
       { value: 'groundFloor', label: '1층이라 계단 없음', shortLabel: '1층, 계단 없음', tone: 'positive' },
       { value: 'stairsOnly', label: '계단만 있음', shortLabel: '계단만', tone: 'negative' },
     ],
-    categorySlugs: ['museum', 'class'],
+    categorySlugs: ['museum', 'class', 'shopping'],
     order: 1,
     isActive: true,
     showInFilter: true,
@@ -431,7 +447,7 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     key: 'airConditioning',
     label: '에어컨',
     type: 'boolean',
-    categorySlugs: ['restaurant', 'cafe', 'museum', 'class', 'library'],
+    categorySlugs: ['restaurant', 'cafe', 'museum', 'class', 'library', 'shopping'],
     order: 3,
     isActive: true,
     showInFilter: true,
