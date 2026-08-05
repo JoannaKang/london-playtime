@@ -27,6 +27,13 @@ export interface PlaceSheetProps {
    */
   onWriteReview?: () => void;
   /**
+   * 시설 정보를 고치러 가는 길. 아직 없으면 링크를 그리지 않습니다.
+   *
+   * 후기 쓰기와 같은 규칙입니다 -- 눌러도 아무 일도 안 나는 자리를 두느니
+   * 없는 편이 낫습니다.
+   */
+  onEdit?: () => void;
+  /**
    * 이 장소의 후기를 가져옵니다. 없으면 후기 탭이 늘 빈 자리를 보여줍니다.
    *
    * 넘기지 않아도 화면은 성립합니다. 후기를 아직 안 이은 화면(스크린샷 도구,
@@ -55,6 +62,7 @@ export function PlaceSheet({
   onClose,
   onHeightChange,
   onWriteReview,
+  onEdit,
   loadReviews,
 }: PlaceSheetProps) {
   const nameId = useId();
@@ -272,6 +280,20 @@ export function PlaceSheet({
             <AttributeGroups displays={displays} groups={groups} />
 
             <p className="place-sheet__address">{place.address}</p>
+
+            {/*
+              정정 링크는 조용합니다.
+
+              후기 쓰기는 권하는 행동이라 버튼이지만, 정정은 틀린 것을
+              발견한 사람만 하는 행동입니다. 같은 무게로 두면 아무 문제
+              없는데도 눌러보게 되고, 그렇게 열린 폼은 빈손으로 닫힙니다.
+              찾는 사람 눈에만 띄면 됩니다.
+            */}
+            {onEdit && (
+              <button type="button" className="place-sheet__correct" onClick={onEdit}>
+                정보가 달라졌나요?
+              </button>
+            )}
           </>
         )}
       </div>

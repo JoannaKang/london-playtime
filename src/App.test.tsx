@@ -1,6 +1,7 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IMPORTED_PLACES } from './data/places.generated';
+import type { PlaceEditDraft } from './shared/placeEdit';
 import App from './App';
 
 const neverResolves = () => new Promise<void>(() => {});
@@ -148,6 +149,69 @@ describe('App', () => {
       body: '물놀이터는 6월 첫 주부터 열었어요. 수건 꼭 챙기세요.',
       photos: [],
     });
+  });
+
+  it('핀에서 정보 고치기까지 이어진다', async () => {
+    const submitEdit = vi.fn(async (_draft: PlaceEditDraft) => ({ ok: true as const }));
+    render(
+      <App
+        loadScript={() => Promise.resolve()}
+        fetchPlaces={fixture}
+        loadReviews={async () => []}
+        submitEdit={submitEdit}
+      />,
+    );
+    await waitFor(() => expect(markerClicks).toHaveLength(IMPORTED_PLACES.length));
+
+    act(() => markerClicks[0]());
+    await userEvent.click(await screen.findByRole('button', { name: '정보가 달라졌나요?' }));
+
+    const group = await screen.findByRole('radiogroup', { name: '기저귀 갈이대' });
+    await userEvent.click(within(group).getByRole('radio', { name: '없음' }));
+    await userEvent.click(screen.getByRole('button', { name: '보내기' }));
+
+    // 어느 장소를 고치는지가 화면을 타고 끝까지 전해져야 합니다.
+    expect(submitEdit.mock.calls[0][0]).toMatchObject({
+      placeId: IMPORTED_PLACES[0].id,
+      categorySlug: IMPORTED_PLACES[0].categorySlug,
+      changes: { changingTable: { from: true, to: false } },
+    });
+  });
+
+  it('정정을 보내면 지금은 그대로라고 알려준다', async () => {
+    render(
+      <App
+        loadScript={() => Promise.resolve()}
+        fetchPlaces={fixture}
+        loadReviews={async () => []}
+        submitEdit={async () => ({ ok: true })}
+      />,
+    );
+    await waitFor(() => expect(markerClicks).toHaveLength(IMPORTED_PLACES.length));
+
+    act(() => markerClicks[0]());
+    await userEvent.click(await screen.findByRole('button', { name: '정보가 달라졌나요?' }));
+
+    const group = await screen.findByRole('radiogroup', { name: '기저귀 갈이대' });
+    await userEvent.click(within(group).getByRole('radio', { name: '없음' }));
+    await userEvent.click(screen.getByRole('button', { name: '보내기' }));
+
+    /*
+     * 보낸 뒤 지도가 그대로인 것을 보고 실패한 줄 알면 같은 제안을 몇 번씩
+     * 보냅니다. 후기와 달리 "지도에 안 보인다"가 아니라 "지금 값 그대로"가
+     * 맞는 말입니다 -- 장소는 이미 지도에 있으니까요.
+     */
+    expect(await screen.findByRole('status')).toHaveTextContent(/지금 내용 그대로/);
+
+    /*
+     * 폼도 닫혀야 합니다. 열린 채로 알림만 뜨면 보낸 것인지 아닌지 알 수
+     * 없어서 한 번 더 누르게 되고, 같은 제안이 두 건 쌓입니다.
+     *
+     * 보내기 버튼으로 확인하지 않습니다. 보내는 동안 글자가 "보내는 중"으로
+     * 바뀌어서, 폼이 그대로 열려 있어도 그 이름으로는 안 잡힙니다. 폼에만
+     * 있는 것을 봐야 합니다.
+     */
+    expect(screen.queryByRole('radiogroup', { name: '기저귀 갈이대' })).not.toBeInTheDocument();
   });
 
   it('보내고 나면 승인 전에는 안 보인다고 알려준다', async () => {

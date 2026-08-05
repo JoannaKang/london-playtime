@@ -263,6 +263,50 @@ describe('PlaceSheet', () => {
     expect(onWriteReview).toHaveBeenCalled();
   });
 
+  it('정정할 길이 있으면 정보 탭 아래에 조용히 둔다', async () => {
+    const onEdit = vi.fn();
+    render(
+      <PlaceSheet
+        place={museum}
+        category={museumCategory}
+        attributes={INITIAL_ATTRIBUTES}
+        onClose={vi.fn()}
+        onEdit={onEdit}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: '정보가 달라졌나요?' }));
+
+    expect(onEdit).toHaveBeenCalled();
+  });
+
+  it('정정할 길이 없으면 그 자리를 만들지 않는다', () => {
+    setup();
+
+    // 눌러도 아무 일도 안 나는 자리를 두느니 없는 편이 낫습니다.
+    expect(screen.queryByRole('button', { name: '정보가 달라졌나요?' })).not.toBeInTheDocument();
+  });
+
+  it('정정은 후기 탭에 두지 않는다', async () => {
+    render(
+      <PlaceSheet
+        place={museum}
+        category={museumCategory}
+        attributes={INITIAL_ATTRIBUTES}
+        onClose={vi.fn()}
+        onEdit={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('tab', { name: '방문 후기' }));
+
+    /*
+     * 시설 정보를 고치는 일은 정보 탭의 것입니다. 후기 탭에도 두면 무엇을
+     * 고치는지 -- 시설 정보인지 자기가 쓴 후기인지 -- 헷갈립니다.
+     */
+    expect(screen.queryByRole('button', { name: '정보가 달라졌나요?' })).not.toBeInTheDocument();
+  });
+
   it('방향키로 탭을 옮길 수 있다', async () => {
     setup();
 

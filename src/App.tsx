@@ -9,6 +9,8 @@ import { createPlacesFetcher } from './places/fetchApprovedPlaces';
 import { createReviewsFetcher, type ReviewsFetcher } from './reviews/fetchReviews';
 import { ReviewForm } from './reviews/ReviewForm';
 import { postReview, type ReviewSubmitter } from './reviews/submitReview';
+import { EditForm } from './edits/EditForm';
+import { postEdit, type EditSubmitter } from './edits/submitEdit';
 import { usePlaces, type PlacesFetcher } from './places/usePlaces';
 import { createPlaceFinder, type PlaceFinder } from './submit/findPlaceByName';
 import { PinPicker } from './submit/PinPicker';
@@ -41,6 +43,8 @@ export interface AppProps {
   loadReviews?: ReviewsFetcher;
   /** 후기를 서버로 보냅니다. */
   submitReview?: ReviewSubmitter;
+  /** 시설 정보 정정 제안을 서버로 보냅니다. */
+  submitEdit?: EditSubmitter;
 }
 
 export default function App({
@@ -50,6 +54,7 @@ export default function App({
   fetchPlaces = defaultPlaces,
   loadReviews = defaultReviews,
   submitReview = postReview,
+  submitEdit = postEdit,
 }: AppProps) {
   const { places } = usePlaces(fetchPlaces);
   const { categories, attributes, groups } = useTaxonomy();
@@ -68,6 +73,9 @@ export default function App({
    */
   const [writingReview, setWritingReview] = useState(false);
   const [reviewDone, setReviewDone] = useState(false);
+  // 정정도 같은 이유로 불리언 하나입니다. 어느 장소인지는 시트가 압니다.
+  const [editing, setEditing] = useState(false);
+  const [editDone, setEditDone] = useState(false);
 
   const visiblePlaces = useMemo(
     () =>
@@ -140,6 +148,20 @@ export default function App({
         />
       )}
 
+      {selectedPlace && editing && (
+        <EditForm
+          place={selectedPlace}
+          categories={categories}
+          attributes={attributes}
+          onSubmit={submitEdit}
+          onCancel={() => setEditing(false)}
+          onDone={() => {
+            setEditing(false);
+            setEditDone(true);
+          }}
+        />
+      )}
+
       {/*
         보낸 뒤 한 줄.
         
@@ -153,6 +175,19 @@ export default function App({
         </p>
       )}
 
+      {/*
+        정정도 같은 이유로 한 줄이 필요합니다.
+        
+        보낸 뒤 지도가 그대로인 것을 보고 실패한 줄 알면 같은 제안을 몇 번씩
+        보냅니다. 후기와 달리 "지도에 안 보인다"가 아니라 "지금 값 그대로"가
+        맞는 말입니다 -- 장소는 이미 지도에 있으니까요.
+      */}
+      {editDone && (
+        <p className="app__toast" role="status" onAnimationEnd={() => setEditDone(false)}>
+          고마워요. 확인하고 반영할게요. 그때까지는 지금 내용 그대로예요.
+        </p>
+      )}
+
       {selectedPlace ? (
         <PlaceSheet
           place={selectedPlace}
@@ -163,6 +198,7 @@ export default function App({
           onHeightChange={setSheetHeight}
           loadReviews={loadReviews}
           onWriteReview={() => setWritingReview(true)}
+          onEdit={() => setEditing(true)}
         />
       ) : (
         // 시트가 열려 있으면 필터도 등록 버튼도 지웁니다. 지도 위에 뜨는
