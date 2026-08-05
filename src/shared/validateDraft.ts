@@ -1,6 +1,7 @@
 import type { AttributeValue } from './attributeValue';
 import type { Coordinates } from './place';
 import type { PlaceDraft } from './placeDraft';
+import { checkProse, MAX_PROSE } from './proseText.js';
 import { isInsideServiceArea, SERVICE_RADIUS_KM } from './serviceArea.js';
 import type { AttributeDefinition, Category } from './taxonomy';
 import { validateAttributes } from './validateAttributes.js';
@@ -16,24 +17,6 @@ import { validateAttributes } from './validateAttributes.js';
 
 const MAX_NAME = 120;
 const MAX_ADDRESS = 200;
-/** 이보다 짧으면 "좋아요" 수준이라 다른 부모가 판단할 근거가 되지 못합니다. */
-const MIN_SUMMARY = 10;
-const MAX_SUMMARY = 300;
-
-/**
- * 광고 제출의 본체는 링크입니다.
- *
- * 한국어 추천 문장에 `https://`나 `mycafe.co.uk`가 우연히 들어갈 일은 없어서
- * 오탐 비용이 사실상 0입니다. 그래서 이것만 막습니다.
- *
- * 연락처는 일부러 검사하지 않습니다. 자유로운 한국어 문장에 숫자 패턴을 대면
- * "0207로 시작하는 번호로 미리 전화해두면 자리 잡아줘요" 같은 진짜 도움이 되는
- * 제출이 막히는데, 그분은 영문을 모른 채 포기하고 그 정보는 영영 안 들어옵니다.
- * 반면 스팸은 관리자 승인에서 어차피 걸리고, 번호만 지우고 다시 보내면 그만이라
- * 막아도 광고 자체는 막히지 않습니다. 손해가 한쪽으로만 큽니다.
- */
-const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|co\.uk|net|org|kr|io|shop)\b)/i;
-
 export type DraftField = 'location' | 'name' | 'address' | 'categorySlug' | 'summary';
 
 /** 검증을 통과한 초안. 저장은 이 값으로 하세요. */
@@ -83,12 +66,15 @@ export function validateDraft(
   const category = categories.find((item) => item.slug === draft.categorySlug && item.isActive);
   if (!category) fieldErrors.categorySlug = '어떤 곳인지 하나만 골라주세요.';
 
-  if (!summary) fieldErrors.summary = '왜 좋았는지 한 줄만 남겨주세요. 이게 이 지도의 전부예요.';
-  else if (summary.length < MIN_SUMMARY)
+  // 규칙은 방문 후기와 함께 씁니다. 문구만 이 자리의 것입니다 --
+  // 사용자는 자기가 지금 쓰고 있는 것의 이름으로 들어야 합니다.
+  const problem = checkProse(summary);
+  if (problem === 'empty')
+    fieldErrors.summary = '왜 좋았는지 한 줄만 남겨주세요. 이게 이 지도의 전부예요.';
+  else if (problem === 'short')
     fieldErrors.summary = '조금만 더 적어주세요. 다른 부모가 갈지 말지 정하는 근거가 돼요.';
-  else if (summary.length > MAX_SUMMARY)
-    fieldErrors.summary = `너무 길어요. ${MAX_SUMMARY}자까지 돼요.`;
-  else if (LINK.test(summary)) fieldErrors.summary = '추천 이유에는 링크를 넣을 수 없어요.';
+  else if (problem === 'long') fieldErrors.summary = `너무 길어요. ${MAX_PROSE}자까지 돼요.`;
+  else if (problem === 'link') fieldErrors.summary = '추천 이유에는 링크를 넣을 수 없어요.';
 
   // 카테고리를 모르면 어떤 속성이 허용되는지도 모릅니다.
   // 이때 속성을 검사하면 전부 "이 카테고리에 쓸 수 없다"가 되어,
