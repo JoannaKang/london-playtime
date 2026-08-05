@@ -1,5 +1,6 @@
 import { debugEnabled } from '../shared/debugMode';
 import type { PlaceRecord } from '../shared/placeRow';
+import type { QueuedReview } from '../shared/review';
 import type { ReviewNote } from '../shared/reviewNote';
 import type { AdminSession, AuthConfig } from './adminSession';
 import { refreshSession } from './adminSession';
@@ -26,6 +27,24 @@ export interface DecideInput {
   reason?: ReviewNote;
 }
 
+/** 후기 거절 사유. 장소와 목록이 다릅니다 — person이 있고 duplicate는 없습니다. */
+export type ReviewRejectNote = 'spam' | 'person' | 'thin';
+
+export interface ReviewDecideInput {
+  id: string;
+  /** 내가 보고 있던 상태. 서버는 지금도 이것과 같을 때만 바꿉니다. */
+  from: PlaceRecord['status'];
+  decision: Decision;
+  reason?: ReviewRejectNote;
+  /**
+   * 남길 사진의 경로. 안 보내면 전부 남깁니다.
+   *
+   * 빈 배열과 안 보내는 것이 다릅니다 — 빈 배열은 "다 빼주세요"고,
+   * 없는 것은 "고르지 않았으니 전부"입니다.
+   */
+  keepPhotos?: string[];
+}
+
 export type ApiResult<T> =
   | { ok: true; value: T; /** ?debug일 때만. 서버가 무엇을 받았는지. */ debug?: unknown }
   | { ok: false; message: string; /** 다시 로그인해야 하는 상황인지. */ expired?: boolean };
@@ -33,6 +52,8 @@ export type ApiResult<T> =
 export interface AdminApi {
   fetchQueue: (kind: 'pending' | 'reviewed') => Promise<ApiResult<PlaceRecord[]>>;
   decide: (input: DecideInput) => Promise<ApiResult<void>>;
+  fetchReviews: (kind: 'pending' | 'reviewed') => Promise<ApiResult<QueuedReview[]>>;
+  decideReview: (input: ReviewDecideInput) => Promise<ApiResult<void>>;
 }
 
 export interface AdminApiDeps {
@@ -92,6 +113,45 @@ export function createAdminApi({ config, session, onSession }: AdminApiDeps): Ad
           value: Array.isArray(places) ? (places as PlaceRecord[]) : [],
           debug: body?.debug,
         };
+      } catch {
+        return { ok: false, message: '연결이 끊겼어요. 다시 시도해주세요.' };
+      }
+    },
+
+    async fetchReviews(kind) {
+      try {
+        const response = await send(`/api/admin/reviews?status=${kind}`);
+        if (!response) return expired();
+        if (response.status === 401 || response.status === 403) return expired();
+        if (!response.ok) return { ok: false, message: await readMessage(response) };
+
+        /*
+         * 서버가 이미 화면이 쓰는 모양으로 바꿔서 보냅니다. 여기서 다시
+         * toReviews를 부르면 안 됩니다 — 그 함수는 데이터베이스 행(place_id)을
+         * 기대하는데 서버가 보낸 것은 이미 placeId라, 찾는 칸이 없어서 모든
+         * 행을 버립니다. 장소 목록에서 실제로 그렇게 배포된 적이 있습니다.
+         */
+        const body = (await response.json()) as { reviews?: unknown };
+        const reviews = body?.reviews;
+        return { ok: true, value: Array.isArray(reviews) ? (reviews as QueuedReview[]) : [] };
+      } catch {
+        return { ok: false, message: '연결이 끊겼어요. 다시 시도해주세요.' };
+      }
+    },
+
+    async decideReview(input) {
+      try {
+        const response = await send('/api/admin/reviews', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(input),
+        });
+        if (!response) return expired();
+        if (response.status === 401 || response.status === 403) return expired();
+        // 409는 "이 건은 이미 처리했어요"입니다. 서버가 준 문구를 그대로 씁니다.
+        if (!response.ok) return { ok: false, message: await readMessage(response) };
+
+        return { ok: true, value: undefined };
       } catch {
         return { ok: false, message: '연결이 끊겼어요. 다시 시도해주세요.' };
       }

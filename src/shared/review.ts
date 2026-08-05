@@ -44,6 +44,20 @@ export interface PlaceReview {
   createdAt: string;
 }
 
+/**
+ * 관리자 줄에 서 있는 후기.
+ *
+ * 대기 사진은 비공개 버킷에 있어서 공개 주소가 없습니다. 서명 주소는 비밀
+ * 키로만 만들 수 있어 서버가 만들어 함께 보냅니다. 화면과 서버가 이 모양을
+ * 같이 써야 한쪽만 바뀌었을 때 조용히 어긋나지 않습니다.
+ */
+export interface QueuedReview extends PlaceReview {
+  /** photos와 같은 순서입니다. 못 만든 것은 빈 문자열입니다. */
+  photoUrls: string[];
+  /** 어느 장소의 후기인지. 글만 떼어놓고는 판정할 수 없습니다. */
+  placeName?: string;
+}
+
 const STATUSES: PlaceStatus[] = ['pending', 'approved', 'rejected'];
 
 /**

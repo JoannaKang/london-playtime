@@ -37,6 +37,7 @@ const deps = (overrides: Partial<AdminPageDeps> = {}): AdminPageDeps => ({
   makeApi: () => ({
     fetchQueue: async () => ({ ok: true, value: [pending] }),
     decide: async () => ({ ok: true, value: undefined }),
+    ...quietReviews,
   }),
   ...overrides,
 });
@@ -50,6 +51,17 @@ const setup = (overrides: Partial<AdminPageDeps> = {}) => {
 beforeEach(() => {
   window.localStorage.clear();
 });
+
+/*
+ * 후기 쪽 대역.
+ *
+ * 이 파일이 보는 것은 장소 줄입니다. 후기까지 진짜로 물어오게 두면 무엇이
+ * 깨졌을 때 어느 쪽 때문인지 갈리지 않습니다.
+ */
+const quietReviews = {
+  fetchReviews: async () => ({ ok: true as const, value: [] }),
+  decideReview: async () => ({ ok: true as const, value: undefined }),
+};
 
 describe('AdminPage', () => {
   it('세션이 없으면 로그인 화면을 보여준다', async () => {
@@ -95,6 +107,7 @@ describe('AdminPage', () => {
       makeApi: () => ({
         fetchQueue: async () => ({ ok: false, message: '다시 로그인해 주세요.', expired: true }),
         decide: async () => ({ ok: true, value: undefined }),
+        ...quietReviews,
       }),
     });
 
@@ -109,7 +122,7 @@ describe('AdminPage', () => {
 
     setup({
       resume: async () => session,
-      makeApi: () => ({ fetchQueue, decide: async () => ({ ok: true, value: undefined }) }),
+      makeApi: () => ({ fetchQueue, decide: async () => ({ ok: true, value: undefined }), ...quietReviews }),
     });
 
     // 만료가 아닌 실패는 로그인으로 되돌리지 않습니다. 다시 로그인해도
@@ -123,7 +136,7 @@ describe('AdminPage', () => {
     const fetchQueue = vi.fn(async () => ({ ok: true as const, value: [pending] }));
     setup({
       resume: async () => session,
-      makeApi: () => ({ fetchQueue, decide: async () => ({ ok: true, value: undefined }) }),
+      makeApi: () => ({ fetchQueue, decide: async () => ({ ok: true, value: undefined }), ...quietReviews }),
     });
 
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -154,6 +167,7 @@ describe('AdminPage', () => {
     const makeApi = () => ({
       fetchQueue,
       decide: async () => ({ ok: true as const, value: undefined }),
+      ...quietReviews,
     });
 
     // 부르는 쪽이 인라인 객체를 넘기는 상황입니다. 이걸 막지 않으면

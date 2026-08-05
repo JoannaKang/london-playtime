@@ -215,3 +215,127 @@ describe('decide', () => {
     ).resolves.toMatchObject({ ok: false, message: expect.stringContaining('문제가 생겼어요') });
   });
 });
+
+/**
+ * 서버가 실제로 보내는 후기 모양입니다.
+ *
+ * 장소 쪽에서 겪은 것과 같은 이유로 camelCase입니다. 데이터베이스 행으로
+ * 적어두면 이 계층이 한 번 더 변환하는 코드가 테스트를 통과하고, 배포에서는
+ * 찾는 칸을 못 찾아 모든 행을 버립니다.
+ */
+const reviewRow = {
+  id: 'r1',
+  placeId: 'london-fields',
+  body: '물놀이터는 6월 첫 주부터 열었어요.',
+  photos: [{ path: '2026-08/a.jpg' }],
+  photoUrls: ['https://project.supabase.co/sign/2026-08/a.jpg?token=t'],
+  placeName: 'London Fields Playground',
+  status: 'pending',
+  createdAt: '2026-08-01T09:00:00.000Z',
+};
+
+describe('fetchReviews', () => {
+  it('후기 줄을 물어보고 받은 것을 그대로 돌려준다', async () => {
+    const fetchMock = server(json(200, { reviews: [reviewRow] }));
+    const { api } = setup(fetchMock);
+
+    const result = await api.fetchReviews('pending');
+
+    expect(result).toMatchObject({ ok: true });
+    if (result.ok) {
+      // 서버가 이미 화면이 쓰는 모양으로 보냅니다. 여기서 다시 변환하면
+      // 찾는 칸이 없어서 모든 행을 버립니다.
+      expect(result.value[0].placeName).toBe('London Fields Playground');
+      expect(result.value[0].photoUrls).toHaveLength(1);
+    }
+
+    const [url] = fetchMock.mock.calls[0] as unknown as [string];
+    expect(url).toContain('/api/admin/reviews?status=pending');
+  });
+
+  it('토큰을 붙여 보낸다', async () => {
+    const fetchMock = server(json(200, { reviews: [] }));
+    const { api } = setup(fetchMock);
+
+    await api.fetchReviews('pending');
+
+    // 미승인 후기와 대기 사진이 나가는 문입니다. 토큰 없이 부르면 401입니다.
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const headers = init.headers as Record<string, string>;
+    expect(headers.authorization).toBe('Bearer 접근-토큰');
+  });
+
+  it('목록 칸이 없으면 빈 목록으로 본다', async () => {
+    const { api } = setup(server(json(200, {})));
+
+    const result = await api.fetchReviews('pending');
+
+    // 화면이 undefined를 훑다 죽는 것보다 "볼 게 없어요"가 낫습니다.
+    expect(result).toEqual({ ok: true, value: [] });
+  });
+
+  it('권한이 없으면 다시 로그인하라고 알린다', async () => {
+    const { api } = setup(server(json(403, { message: '권한이 없어요.' })));
+
+    const result = await api.fetchReviews('pending');
+
+    expect(result).toMatchObject({ ok: false, expired: true });
+  });
+});
+
+describe('decideReview', () => {
+  it('판정을 보낸다', async () => {
+    const fetchMock = server(json(200, { message: '처리했어요.' }));
+    const { api } = setup(fetchMock);
+
+    const result = await api.decideReview({ id: 'r1', from: 'pending', decision: 'approve' });
+
+    expect(result).toEqual({ ok: true, value: undefined });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/admin/reviews');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body as string)).toEqual({
+      id: 'r1',
+      from: 'pending',
+      decision: 'approve',
+    });
+  });
+
+  it('남길 사진을 함께 보낸다', async () => {
+    const fetchMock = server(json(200, {}));
+    const { api } = setup(fetchMock);
+
+    await api.decideReview({
+      id: 'r1',
+      from: 'pending',
+      decision: 'approve',
+      keepPhotos: ['2026-08/a.jpg'],
+    });
+
+    // 빈 배열과 안 보내는 것이 다릅니다. 그 차이가 전선 위에서 살아야
+    // "사진만 빼기"가 성립합니다.
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string).keepPhotos).toEqual(['2026-08/a.jpg']);
+  });
+
+  it('이미 처리한 건이면 서버 문구를 그대로 전한다', async () => {
+    const { api } = setup(server(json(409, { message: '이 건은 이미 처리했어요.' })));
+
+    const result = await api.decideReview({ id: 'r1', from: 'pending', decision: 'approve' });
+
+    // 우리가 다시 지어내면 서버가 아는 것보다 부정확해집니다.
+    expect(result).toEqual({ ok: false, message: '이 건은 이미 처리했어요.' });
+  });
+
+  it('연결이 끊기면 다시 시도하라고 한다', async () => {
+    const { api } = setup(
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    );
+
+    const result = await api.decideReview({ id: 'r1', from: 'pending', decision: 'approve' });
+
+    expect(result).toMatchObject({ ok: false, message: expect.stringContaining('연결이 끊겼어요') });
+  });
+});

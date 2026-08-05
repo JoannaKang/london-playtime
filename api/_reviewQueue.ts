@@ -1,4 +1,4 @@
-import { toReviews, type PlaceReview } from '../src/shared/review.js';
+import { toReviews, type QueuedReview } from '../src/shared/review.js';
 import type { SelectResult } from './_supabase.js';
 
 /**
@@ -16,14 +16,6 @@ const LIMIT = 50;
 const REVIEWED_LIMIT = 20;
 
 export type QueueKind = 'pending' | 'reviewed';
-
-/** 대기 중인 사진은 공개 주소가 없어서, 관리자가 볼 짧은 수명의 주소를 함께 담습니다. */
-export interface QueuedReview extends PlaceReview {
-  /** photos와 같은 순서입니다. 못 만든 것은 빈 문자열입니다. */
-  photoUrls: string[];
-  /** 어느 장소의 후기인지. 글만 떼어놓고는 판정할 수 없습니다. */
-  placeName?: string;
-}
 
 export interface ReviewQueueResponse {
   status: number;
