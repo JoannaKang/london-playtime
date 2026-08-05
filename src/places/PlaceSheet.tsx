@@ -5,6 +5,7 @@ import type { AttributeDefinition, AttributeGroup, Category } from '../shared/ta
 import { useRadioKeys } from '../submit/useRadioKeys';
 import { AttributeGroups } from './AttributeGroups';
 import { describeAttribute } from './describeAttribute';
+import { useHorizontalSwipe } from './useHorizontalSwipe';
 import './PlaceSheet.css';
 
 export interface PlaceSheetProps {
@@ -55,6 +56,18 @@ export function PlaceSheet({
   useEffect(() => setTab('info'), [place.id]);
 
   const tabKeys = useRadioKeys((index) => setTab(TABS[index]), 'tab');
+
+  /*
+   * 끝에서 더 밀면 아무 일도 없습니다.
+   *
+   * 첫 탭에서 오른쪽으로 밀었을 때 반대쪽 끝으로 도는 편이 짧을 때도 있지만,
+   * 그건 답이 셋 이상일 때 이야기입니다. 둘뿐이면 "되돌아가려고 한 번 더"와
+   * "끝에서 되감기"가 같은 손짓이 되어, 밀 때마다 왔다 갔다 합니다.
+   */
+  const swipe = useHorizontalSwipe((direction) => {
+    const next = TABS.indexOf(tab) + direction;
+    if (next >= 0 && next < TABS.length) setTab(TABS[next]);
+  });
 
   // 부모가 인라인 함수를 넘겨도 ref가 떼었다 붙었다 하지 않게 고정합니다.
   const onHeightRef = useRef(onHeightChange);
@@ -198,6 +211,13 @@ export function PlaceSheet({
         id={`${panelId}-${tab}`}
         aria-labelledby={`${panelId}-${tab}-tab`}
         tabIndex={0}
+        /*
+         * key로 탭 이름을 주어 넘길 때마다 새로 그립니다. 그래야 들어오는
+         * 애니메이션이 다시 돕니다. 같은 노드를 재사용하면 내용만 바뀌고
+         * 화면은 아무 일도 없던 것처럼 보입니다.
+         */
+        key={tab}
+        {...swipe}
       >
         {tab === 'reviews' ? (
           <ReviewsEmpty category={category} onWrite={onWriteReview} />

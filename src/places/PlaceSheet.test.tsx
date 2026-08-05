@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 import userEvent from '@testing-library/user-event';
 import { CURRENT_PLACE_SCHEMA_VERSION, type Place } from '../shared/place';
 import {
@@ -317,6 +318,65 @@ describe('PlaceSheet', () => {
     // 지도는 이 높이만큼을 가려진 것으로 보고 핀 자리를 잡습니다. 다시 재지
     // 않으면 방금 누른 핀이 시트 뒤에 숨습니다.
     expect(onHeightChange).toHaveBeenCalled();
+  });
+
+  it('왼쪽으로 밀면 후기 탭으로 넘어간다', () => {
+    setup();
+    const panel = screen.getByRole('tabpanel');
+
+    fireEvent.touchStart(panel, { touches: [{ clientX: 300, clientY: 400 }] });
+    fireEvent.touchMove(panel, { touches: [{ clientX: 200, clientY: 402 }] });
+    fireEvent.touchEnd(panel);
+
+    expect(screen.getByRole('tab', { name: '방문 후기' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('끝에서 더 밀어도 되감기지 않는다', () => {
+    setup();
+    const panel = screen.getByRole('tabpanel');
+
+    // 정보 탭에서 오른쪽으로 밀면 이전 탭이 없습니다. 되감으면 둘뿐인 탭에서
+    // "되돌아가기"와 "되감기"가 같은 손짓이 되어 밀 때마다 왔다 갔다 합니다.
+    fireEvent.touchStart(panel, { touches: [{ clientX: 100, clientY: 400 }] });
+    fireEvent.touchMove(panel, { touches: [{ clientX: 220, clientY: 400 }] });
+    fireEvent.touchEnd(panel);
+
+    expect(screen.getByRole('tab', { name: '정보' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('세로로 굴리면 탭이 넘어가지 않는다', () => {
+    setup();
+    const panel = screen.getByRole('tabpanel');
+
+    fireEvent.touchStart(panel, { touches: [{ clientX: 300, clientY: 500 }] });
+    fireEvent.touchMove(panel, { touches: [{ clientX: 296, clientY: 440 }] });
+    fireEvent.touchMove(panel, { touches: [{ clientX: 180, clientY: 300 }] });
+    fireEvent.touchEnd(panel);
+
+    // 시트는 위아래로 굴러가야 합니다. 굴릴 때마다 탭이 넘어가면 못 읽습니다.
+    expect(screen.getByRole('tab', { name: '정보' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  /*
+   * 아래 둘은 jsdom이 볼 수 없는 규칙이라 파일을 직접 읽습니다.
+   *
+   * 스타일시트를 붙이지 않으므로 getComputedStyle로는 확인이 안 됩니다.
+   * 그렇다고 안 지키면 폰에서만 조용히 깨지고, 폰이 이 서비스의 유일한
+   * 화면입니다. categoryGlyphs 테스트가 같은 이유로 같은 수법을 씁니다.
+   */
+  const css = () => readFileSync('src/places/PlaceSheet.css', 'utf8');
+
+  it('넘기는 동안 세로 스크롤이 브라우저 몫으로 남는다', () => {
+    // none으로 막으면 시트가 안 굴러가고, 선언이 없으면 넘길 때마다 흔들립니다.
+    expect(css()).toContain('touch-action: pan-y');
+  });
+
+  it('움직임을 줄여달라고 하면 그리지 않는다', () => {
+    const rules = css();
+    expect(rules).toContain('prefers-reduced-motion: reduce');
+    // 선언만 해두고 안에서 애니메이션을 안 끄면 아무 일도 안 합니다.
+    const guarded = rules.slice(rules.indexOf('prefers-reduced-motion: reduce'));
+    expect(guarded).toContain('animation: none');
   });
 
   it('열리면 시트로 포커스를 옮긴다', () => {
