@@ -47,7 +47,18 @@ export type AttributeTone = 'positive' | 'caution' | 'negative' | 'neutral';
  */
 export interface AttributeGroup {
   slug: string;
-  /** 화면에 나갈 제목. 명사보다 동사가 낫습니다. "접근성"보다 "들어가기". */
+  /**
+   * 화면에 나갈 제목.
+   *
+   * 명사로 씁니다. 한때 동사였습니다 — "접근성"이라는 업계 용어를 피하려고
+   * "들어가기"라고 했습니다. 그 판단은 제목이 작고 조용한 라벨이던 시절의
+   * 것입니다. 지금은 굵은 제목에 구분선까지 붙어서, 그 자리에 동사가 오면
+   * 무엇에 관한 칸인지가 아니라 독자에게 하는 지시로 읽힙니다.
+   * "가기 전에"가 특히 그랬습니다.
+   *
+   * 그렇다고 "접근성"으로 돌아가지는 않습니다. 명사이면서 생활어인
+   * "들어가는 길"이 그 사이입니다.
+   */
   label: string;
   /** 이 묶음이 답하는 질문. 화면 낭독과 운영 문서에 씁니다. */
   question?: string;
@@ -142,13 +153,13 @@ export interface AttributeDefinition {
 /**
  * 부모가 시트를 열었을 때 머릿속에서 실제로 도는 순서입니다.
  *
- * 못 들어가면 나머지가 전부 무의미하므로 "들어가기"가 먼저입니다.
- * "가기 전에"는 이미 가기로 마음먹은 다음의 정보라 마지막입니다.
+ * 못 들어가면 나머지가 전부 무의미하므로 "들어가는 길"이 먼저입니다.
+ * "알아둘 점"은 이미 가기로 마음먹은 다음의 정보라 마지막입니다.
  */
 export const INITIAL_ATTRIBUTE_GROUPS: AttributeGroup[] = [
   {
     slug: 'access',
-    label: '들어가기',
+    label: '들어가는 길',
     question: '유모차를 끌고 들어갈 수 있나요?',
     iconKey: 'door',
     order: 1,
@@ -156,7 +167,7 @@ export const INITIAL_ATTRIBUTE_GROUPS: AttributeGroup[] = [
   },
   {
     slug: 'care',
-    label: '아이 돌보기',
+    label: '아이 돌봄',
     question: '안에서 기저귀 갈고 먹일 수 있나요?',
     iconKey: 'baby',
     order: 2,
@@ -164,7 +175,7 @@ export const INITIAL_ATTRIBUTE_GROUPS: AttributeGroup[] = [
   },
   {
     slug: 'plan',
-    label: '가기 전에',
+    label: '알아둘 점',
     question: '준비할 게 있나요, 얼마나 걸리나요?',
     iconKey: 'clock',
     order: 3,
@@ -178,7 +189,7 @@ export const INITIAL_ATTRIBUTE_GROUPS: AttributeGroup[] = [
  *
  * 공원과 놀이터를 하나로 둡니다. 런던 공원은 대부분 안에 놀이터가 있어서
  * 나누면 같은 장소를 두 번 등록하거나, 등록하다 어느 쪽인지 몰라 멈춥니다.
- * 놀이터만 찾는 사람은 울타리·연령 속성으로 걸러낼 수 있습니다.
+ * 놀이터만 찾는 사람은 모래놀이·물놀이·연령 속성으로 걸러낼 수 있습니다.
  */
 export const INITIAL_CATEGORIES: Category[] = [
   {
@@ -250,7 +261,7 @@ export const INITIAL_CATEGORIES: Category[] = [
  */
 export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
   /*
-   * ---- 들어가기 ----
+   * ---- 들어가는 길 ----
    *
    * 유모차 접근성은 카테고리마다 아예 다른 질문입니다.
    * 카페·식당에서는 계단과 무관하게 "좁아서 유모차를 못 들어가게 하는가"가 문제이고,
@@ -292,7 +303,7 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     showWhenUnknown: true,
   },
 
-  // ---- 아이 돌보기 ----
+  // ---- 아이 돌봄 ----
   /*
    * 도서관에서 이것이 첫 질문입니다. 어린이 공간이 없으면 유모차로 들어갈 수
    * 있어도 갈 이유가 없고, 있으면 나머지가 조금 아쉬워도 갑니다.
@@ -406,7 +417,7 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     },
   },
 
-  // ---- 가기 전에 ----
+  // ---- 알아둘 점 ----
   {
     key: 'ageBands',
     label: '적합 연령',

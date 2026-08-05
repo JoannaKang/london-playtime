@@ -81,8 +81,8 @@ describe('PlaceSheet', () => {
     setup();
 
     // 알약 나열에는 무엇을 말하는 목록인지 알려주는 것이 없었습니다.
-    expect(screen.getByRole('heading', { name: '들어가기' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '아이 돌보기' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '들어가는 길' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '아이 돌봄' })).toBeInTheDocument();
   });
 
   it('숫자를 사람이 쓰는 말로 보여준다', () => {
