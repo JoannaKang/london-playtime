@@ -1,0 +1,117 @@
+import type { AttributeValue } from './attributeValue';
+
+/**
+ * 이미 올라간 장소의 속성을 고치자는 제안.
+ *
+ * 신규 제출과 다른 타입인 이유는 부분 수정이기 때문입니다. PlaceDraft는
+ * "전부 다시 적은 것"이라 빠진 키가 곧 답하지 않은 것이지만, 여기서는
+ * 빠진 키가 "손대지 않았다"입니다. 같은 모양에 다른 뜻을 담으면 언젠가
+ * 한쪽 규칙으로 다른 쪽을 읽습니다.
+ *
+ * ---- 세 상태를 어떻게 나누는가 ----
+ *
+ * 앱 안에서는 "키가 없음 = 모름"으로 씁니다(placeDraft.ts 주석 참고).
+ * 그 규칙을 전선 위로 그대로 옮길 수 없습니다. JSON에는 undefined가 없어서
+ * JSON.stringify({ a: undefined })는 {}가 됩니다. 즉 "모름으로 되돌리기"를
+ * 키를 빼서 표현하면 네트워크를 지나며 조용히 "안 건드림"으로 바뀝니다.
+ * 화면에서는 되돌렸는데 서버는 아무것도 안 하고, 사용자에게는 "보냈어요"라고
+ * 답합니다. 틀림이 낙관 쪽으로만 나는 종류의 거짓말입니다.
+ *
+ * 그래서 전선 위에서는 하나를 명시적인 값으로 승격시킵니다.
+ *
+ *   키가 없음            안 건드림
+ *   { from, to: 값 }     이 값으로 바꿔주세요
+ *   { from, to: null }   모름으로 되돌려주세요 (키를 지웁니다)
+ *   { from: null, to }   비어 있던 것을 채워주세요
+ *
+ * RFC 7396(JSON Merge Patch)이 같은 문제에 낸 답과 같습니다 — 없는 키는
+ * 그대로, null은 삭제.
+ *
+ * null은 이 패치 안에서만 쓰는 말입니다. Place.attributes에는 절대 들어가지
+ * 않습니다. 번역은 applyAttributeChanges 하나만 합니다.
+ */
+
+export interface AttributeChange {
+  /**
+   * 제안한 사람이 화면에서 본 값. 그때 비어 있었으면 null입니다.
+   *
+   * 이 값이 있어야 "그 사이에 누가 먼저 고쳤다"를 알아볼 수 있습니다.
+   * _adminDecide가 쓰는 관용구(지금 상태가 from일 때만 바꾼다)를 필드
+   * 단위로 내린 것입니다.
+   */
+  from: AttributeValue | null;
+  /** 바꾸자는 값. 모름으로 되돌리자는 뜻이면 null입니다. */
+  to: AttributeValue | null;
+}
+
+/** AttributeDefinition.key를 키로 갖습니다. 손대지 않은 속성은 키가 없습니다. */
+export type AttributeChanges = Record<string, AttributeChange>;
+
+export interface ApplyResult {
+  /** 반영한 결과. 이대로 저장하세요. */
+  attributes: Record<string, AttributeValue>;
+  /** 실제로 반영한 키. */
+  applied: string[];
+  /**
+   * 제안자가 본 값이 지금 값과 달라 반영하지 않은 키.
+   *
+   * 실패가 아닙니다. 그 사이에 누가 먼저 고쳤다는 뜻입니다. 관리자에게
+   * 보여주고 판단을 맡기라고 버리지 않고 모읍니다.
+   */
+  stale: string[];
+}
+
+/**
+ * 제안을 지금 값 위에 얹습니다.
+ *
+ * 원본을 건드리지 않고 새 묶음을 돌려줍니다. 부르는 쪽이 결과를 저장할지
+ * 말지 정할 수 있어야 하는데, 자리에서 고치면 그 선택지가 사라집니다.
+ *
+ * 관리자가 일부만 고르는 경우(EditCard의 행별 체크박스)는 여기서 다루지
+ * 않습니다. 고른 것만 남긴 changes를 넘기세요. 이 함수가 선택까지 알면
+ * "무엇을 반영하나"와 "무엇을 고르나"가 한 곳에 섞입니다.
+ */
+export function applyAttributeChanges(
+  current: Record<string, AttributeValue>,
+  changes: AttributeChanges,
+): ApplyResult {
+  const attributes = { ...current };
+  const applied: string[] = [];
+  const stale: string[] = [];
+
+  for (const [key, change] of Object.entries(changes)) {
+    // 바꾸자는 값이 본 값과 같으면 제안이 아닙니다. 폼에서 골랐다가
+    // 되돌린 흔적이라 조용히 버립니다.
+    if (sameValue(change.from, change.to)) continue;
+
+    if (!sameValue(current[key] ?? null, change.from)) {
+      stale.push(key);
+      continue;
+    }
+
+    if (change.to === null) delete attributes[key];
+    else attributes[key] = change.to;
+
+    applied.push(key);
+  }
+
+  return { attributes, applied, stale };
+}
+
+/**
+ * 두 값이 같은가.
+ *
+ * 다중 선택은 집합입니다. 고른 순서는 뜻이 아니라서, 순서만 다른 것을
+ * 다르다고 보면 아무것도 안 바꾼 제안이 "그새 바뀐 값"으로 잡힙니다.
+ */
+function sameValue(a: AttributeValue | null, b: AttributeValue | null): boolean {
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b)) return false;
+    if (a.length !== b.length) return false;
+
+    const left = new Set(a);
+    return b.every((item) => left.has(item));
+  }
+
+  return a === b;
+}
