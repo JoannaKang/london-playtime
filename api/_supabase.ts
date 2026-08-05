@@ -1,4 +1,5 @@
 import type { AttributeValue } from '../src/shared/attributeValue';
+import type { EditRow } from './_submitEdit';
 
 /**
  * 서버에서만 쓰는 Supabase 접근 계층.
@@ -105,6 +106,39 @@ export async function insertReview(
 ): Promise<InsertResult> {
   try {
     const response = await fetch(`${config.url}/rest/v1/place_reviews`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        apikey: config.secretKey,
+        authorization: `Bearer ${config.secretKey}`,
+        prefer: 'return=minimal',
+      },
+      body: JSON.stringify(row),
+    });
+
+    if (response.ok) return { ok: true };
+
+    return { ok: false, detail: await readError(response) };
+  } catch (error) {
+    return { ok: false, detail: `요청 실패: ${describe(error)}` };
+  }
+}
+
+/**
+ * 정정 제안 한 건을 넣습니다.
+ *
+ * insertReview와 같은 규칙입니다. id·status·시각을 담지 않으므로 승인된
+ * 상태로 들어갈 방법이 없습니다. 보내지 않는 것이 가장 강한 보장입니다.
+ *
+ * 없는 장소에 붙이려 하면 외래키 제약에 걸려 여기서 실패합니다. 그 사실을
+ * 부르는 쪽이 사용자에게 전하지 않는 것까지가 규칙입니다.
+ */
+export async function insertEdit(
+  config: SupabaseConfig,
+  row: EditRow,
+): Promise<InsertResult> {
+  try {
+    const response = await fetch(`${config.url}/rest/v1/place_edits`, {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
