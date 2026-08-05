@@ -19,6 +19,41 @@ describe('카테고리 시드', () => {
     expect(park?.pinHint).toContain('놀이터');
   });
 
+  it('후기 안내 문구를 카테고리마다 갖는다', () => {
+    // 안내가 화면 코드에 있으면 카테고리 하나 늘 때마다 배포해야 합니다.
+    // 정의가 갖고 화면은 읽기만 합니다.
+    for (const category of INITIAL_CATEGORIES.filter((c) => c.isActive)) {
+      expect(category.reviewHint, `${category.slug}에 후기 안내가 없습니다`).toBeTruthy();
+      expect(category.reviewExample, `${category.slug}에 예시 문장이 없습니다`).toBeTruthy();
+      expect(category.photoHint, `${category.slug}에 사진 안내가 없습니다`).toBeTruthy();
+    }
+  });
+
+  it('후기 안내는 그 카테고리에서만 말이 되는 것을 묻는다', () => {
+    const hintOf = (slug: string) =>
+      INITIAL_CATEGORIES.find((category) => category.slug === slug)?.reviewHint ?? '';
+
+    // 공원에서 키즈 메뉴를 묻거나 카페에서 물놀이터를 물으면, 예시가 도움이
+    // 아니라 이 서비스가 여기를 모른다는 증거가 됩니다.
+    expect(hintOf('park')).toContain('물놀이터');
+    expect(hintOf('park')).not.toContain('메뉴');
+    expect(hintOf('cafe')).toContain('메뉴');
+    expect(hintOf('cafe')).not.toContain('물놀이터');
+    expect(hintOf('library')).toContain('라임타임');
+    expect(hintOf('shopping')).toContain('수유실');
+  });
+
+  it('후기 안내는 조각이고 예시는 문장이다', () => {
+    for (const category of INITIAL_CATEGORIES.filter((c) => c.isActive)) {
+      // 뒷문장("…같은 건 가보기 전에는 알 수가 없어요")은 화면이 갖습니다.
+      // 조각에 마침표가 붙으면 이어 붙였을 때 문장이 두 번 끝납니다.
+      expect(category.reviewHint, `${category.slug}의 안내`).not.toContain('.');
+      // 예시는 그대로 입력칸에 놓이므로 완성된 문장이어야 합니다.
+      expect(category.reviewExample, `${category.slug}의 예시`).toMatch(/^예\) /);
+      expect(category.reviewExample, `${category.slug}의 예시`).toMatch(/[.?]$/);
+    }
+  });
+
   it('slug는 URL에 그대로 쓸 수 있는 형태다', () => {
     for (const category of INITIAL_CATEGORIES) {
       expect(category.slug).toMatch(/^[a-z][a-z0-9-]*$/);
