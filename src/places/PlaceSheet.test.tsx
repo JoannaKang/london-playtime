@@ -100,19 +100,24 @@ describe('PlaceSheet', () => {
     expect(valueOf('입장료')).toBe('유료');
   });
 
-  it('시설 정보를 추천 이유보다 먼저 보여준다', () => {
+  it('추천 이유를 이름 바로 아래, 시설 정보보다 먼저 보여준다', () => {
     setup();
 
-    // 추천 이유는 한국어 산문이라 읽는 데 몇 초가 걸리지만 시설 정보는
-    // 훑으면 됩니다. 급한 사람이 먼저 만나야 하는 건 훑을 수 있는 쪽입니다.
+    /*
+     * 사람들이 왜 이곳을 추천하는지가 가장 먼저 알아야 할 정보입니다.
+     * 시설 목록은 그 다음에 답을 보강할 뿐, 갈지 말지를 대신 정해주지
+     * 못합니다. 기저귀 갈이대 유무를 다 안다고 결정이 서지 않습니다.
+     *
+     * 한때 순서를 뒤집었더니 추천 이유가 첫 화면 밖으로 밀려났습니다.
+     */
     const sheet = document.querySelector('.place-sheet') as HTMLElement;
-    const facts = sheet.querySelector('.attribute-groups') as HTMLElement;
     const prose = sheet.querySelector('.place-sheet__summary') as HTMLElement;
+    const facts = sheet.querySelector('.attribute-groups') as HTMLElement;
 
-    expect(facts).not.toBeNull();
     expect(prose).not.toBeNull();
+    expect(facts).not.toBeNull();
     // DOCUMENT_POSITION_FOLLOWING = 뒤에 온다
-    expect(facts.compareDocumentPosition(prose) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(prose.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('같은 사실을 두 번 그리지 않는다', () => {
