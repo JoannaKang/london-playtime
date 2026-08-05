@@ -23,6 +23,18 @@ export interface PlacePhoto {
   url: string;
   /** 접근성을 위한 한국어 설명. */
   alt: string;
+  /**
+   * 원본 픽셀 크기. 모르면 없습니다.
+   *
+   * img에 그대로 넘겨 브라우저가 내려받기 전에 자리를 잡게 합니다. 없으면
+   * 사진이 뜨는 순간 아래 글이 밀립니다.
+   *
+   * 선택 필드로 더하므로 CURRENT_PLACE_SCHEMA_VERSION은 올리지 않습니다.
+   * 지금까지 photos는 어느 장소에서도 빈 배열이라 옮길 문서가 없습니다.
+   * 마이그레이션이 없는데 버전을 올리면, 있지도 않은 이주 경로를 찾게 됩니다.
+   */
+  width?: number;
+  height?: number;
 }
 
 export interface Place {
