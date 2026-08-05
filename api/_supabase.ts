@@ -124,6 +124,53 @@ export async function insertReview(
 }
 
 /**
+ * 저장소에 한 번 올릴 수 있는 주소를 만듭니다.
+ *
+ * 비밀 키로 부릅니다. 돌려받은 주소에는 그 경로 하나에만 쓰는 토큰이 들어
+ * 있어서, 브라우저에 건네도 다른 자리를 건드릴 수 없습니다.
+ *
+ * 토큰은 접근 규칙을 보지 않습니다. 그래서 익명에게 저장소 쓰기 규칙을 열어둘
+ * 필요가 없고, 열어두면 오히려 토큰 없이 올리는 길이 함께 생깁니다.
+ */
+export async function signPhotoUpload(
+  config: SupabaseConfig,
+  bucket: string,
+  path: string,
+): Promise<{ ok: true; url: string } | { ok: false; detail: string }> {
+  try {
+    const response = await fetch(
+      `${config.url}/storage/v1/object/upload/sign/${bucket}/${path}`,
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          apikey: config.secretKey,
+          authorization: `Bearer ${config.secretKey}`,
+        },
+      },
+    );
+
+    if (!response.ok) return { ok: false, detail: await readError(response) };
+
+    const payload: unknown = await response.json();
+    const signed = typeof payload === 'object' && payload !== null ? (payload as { url?: unknown }).url : null;
+
+    /*
+     * 돌려주는 값은 /object/upload/sign/... 처럼 앞이 잘린 경로입니다.
+     * 브라우저가 바로 쓸 수 있도록 여기서 전체 주소로 만듭니다. 화면이
+     * 조립하게 두면 Supabase 주소가 화면 코드에도 박힙니다.
+     */
+    if (typeof signed !== 'string' || signed.length === 0) {
+      return { ok: false, detail: '서명 주소를 받지 못했습니다.' };
+    }
+
+    return { ok: true, url: `${config.url}/storage/v1${signed.startsWith('/') ? '' : '/'}${signed}` };
+  } catch (error) {
+    return { ok: false, detail: `요청 실패: ${describe(error)}` };
+  }
+}
+
+/**
  * 장소를 조회합니다.
  *
  * 비밀 키를 쓰므로 접근 규칙을 건너뜁니다. 즉 미승인 제출도 보입니다.
