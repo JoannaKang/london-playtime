@@ -56,6 +56,72 @@
 }
 
 /*
+ * 후기에 붙은 사진.
+ *
+ * 높이만 고정하고 폭은 사진이 정합니다. 비율을 고정해 잘라내면 세로로 찍은
+ * 입구 사진의 위아래가 절반쯤 사라집니다 -- 사용자가 사진을 붙이는 목적이
+ * "입구가 어떻게 생겼나"라서 그 잘림이 곧 정보의 손실입니다.
+ *
+ * 높이가 늘 같아서 예산도 계산됩니다. 원본 비율에 따라 200px에서 480px까지
+ * 흔들리면 목록의 리듬이 사진마다 달라집니다.
+ */
+.reviews__photos {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/*
+ * 두 장이면 옆으로 밀어 봅니다.
+ *
+ * overflow-x를 이 요소에만 겁니다. 가장자리까지 흘리려고 음수 마진을 쓰면
+ * 시트 전체가 가로 스크롤 컨테이너가 되어 장소명이 화면 밖으로 밀려납니다.
+ * 승인 카드에서 한 번 겪은 사고이고 원인 코드도 같습니다.
+ *
+ * 폭이 서로 달라 둘째 장이 살짝 걸쳐 보입니다. 점을 따로 그리지 않아도
+ * "더 있다"가 전해집니다.
+ */
+.reviews__photos--many {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  /* 스크롤 막대가 사진 아래를 가리지 않게 조금 띄웁니다. */
+  padding-bottom: 2px;
+}
+
+.reviews__photos--many::-webkit-scrollbar {
+  display: none;
+}
+
+.reviews__photo {
+  display: block;
+  flex: none;
+  height: 180px;
+  width: auto;
+  max-width: 100%;
+  /*
+   * 초광각 사진에서 max-width가 걸릴 때 찌그러지지 않게 합니다.
+   * 그 드문 경우에도 왼쪽 정렬선을 지킵니다.
+   */
+  object-fit: contain;
+  object-position: left center;
+  border-radius: var(--radius-md);
+  /* 내려받기 전에도 자리를 잡아둡니다. */
+  background: var(--surface-sunken);
+  scroll-snap-align: start;
+}
+
+/*
+ * 사진에 테두리를 두르지 않습니다.
+ *
+ * 흰 벽 사진이 흰 종이에 녹을까 걱정할 수 있지만, 얹을 만한 선은 흰 바탕에서
+ * 1.1~1.6:1이라 정작 그 상황에서 아무 일도 못 합니다. 비용만 있고 효과가 없는
+ * 표시는 넣지 않습니다. 야외 사진에는 하늘과 나무가 있어 실제로는 거의 안
+ * 생기는 문제이고, "여기부터 사진"은 왼쪽 정렬과 둥근 모서리가 이미 말합니다.
+ */
+
+/*
  * 목록 아래 쓰기 버튼.
  *
  * 남의 글을 읽는 것이 쓸 마음이 드는 가장 흔한 계기라 여기 둡니다.

@@ -17,7 +17,26 @@ const review = (overrides: Partial<PlaceReview> = {}): PlaceReview => ({
 });
 
 const setup = (props: Partial<Parameters<typeof ReviewsPanel>[0]> = {}) =>
-  render(<ReviewsPanel category={park} load={async () => [review()]} {...props} />);
+  render(
+    <ReviewsPanel
+      category={park}
+      placeName="London Fields Playground"
+      load={async () => [review()]}
+      {...props}
+    />,
+  );
+
+/*
+ * 사진 주소는 환경변수에서 옵니다. 안 넣으면 publicPhotoUrl이 null을 줘서
+ * 사진이 통째로 안 그려지고, 그러면 "사진을 안 그린다"와 "설정이 없다"를
+ * 구분할 수 없습니다.
+ */
+beforeEach(() => {
+  vi.stubEnv('VITE_SUPABASE_URL', 'https://project.supabase.co');
+  vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_값');
+});
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe('ReviewsPanel', () => {
   it('받은 후기를 순서대로 보여준다', async () => {
@@ -125,5 +144,86 @@ describe('ReviewsPanel', () => {
     // 후기가 도착하면서 시트가 길어집니다. 안 알리면 지도가 예전 높이로
     // 계산해서 방금 누른 핀이 시트 뒤에 숨습니다.
     await waitFor(() => expect(onSettled).toHaveBeenCalled());
+  });
+});
+
+describe('ReviewsPanel 사진', () => {
+  it('붙은 사진을 공개 버킷 주소로 그린다', async () => {
+    setup({ load: async () => [review({ photos: [{ path: '2026-08/a.jpg', width: 240, height: 180 }] })] });
+
+    const image = await screen.findByRole('img');
+    expect(image).toHaveAttribute(
+      'src',
+      'https://project.supabase.co/storage/v1/object/public/place-photos/2026-08/a.jpg',
+    );
+  });
+
+  it('크기를 아는 사진은 자리를 미리 잡는다', async () => {
+    setup({ load: async () => [review({ photos: [{ path: '2026-08/a.jpg', width: 240, height: 180 }] })] });
+
+    // 없으면 사진이 뜨는 순간 아래 글이 밀립니다.
+    const image = await screen.findByRole('img');
+    expect(image).toHaveAttribute('width', '240');
+    expect(image).toHaveAttribute('height', '180');
+  });
+
+  it('사진이 있다는 사실이 낭독에 남는다', async () => {
+    setup({ load: async () => [review({ photos: [{ path: '2026-08/a.jpg' }] })] });
+
+    // alt를 비우면 장식으로 취급되어 통째로 사라집니다. 무엇이 찍혔는지는
+    // 몰라도 있다는 것은 말해줘야 합니다.
+    expect(await screen.findByRole('img', { name: /London Fields Playground 사진 1/ })).toBeInTheDocument();
+  });
+
+  it('첫 사진은 미루지 않고 바로 받는다', async () => {
+    setup({
+      load: async () => [
+        review({ photos: [{ path: '2026-08/a.jpg' }, { path: '2026-08/b.jpg' }] }),
+      ],
+    });
+
+    // 탭을 열면 곧바로 화면 안입니다. lazy면 레이아웃이 끝난 뒤에야 요청이
+    // 나가 눈에 띄게 늦습니다.
+    const images = await screen.findAllByRole('img');
+    expect(images[0]).not.toHaveAttribute('loading');
+    expect(images[1]).toHaveAttribute('loading', 'lazy');
+  });
+
+  it('두 장이면 옆으로 밀 수 있게 한다', async () => {
+    setup({
+      load: async () => [
+        review({ photos: [{ path: '2026-08/a.jpg' }, { path: '2026-08/b.jpg' }] }),
+      ],
+    });
+
+    await screen.findAllByRole('img');
+    // 가로로 흐르는 것은 이 요소 안에서만입니다. 시트까지 번지면 장소명이
+    // 화면 밖으로 밀려납니다.
+    expect(document.querySelector('.reviews__photos--many')).toBeInTheDocument();
+  });
+
+  it('한 장이면 밀 것이 없으니 그대로 둔다', async () => {
+    setup({ load: async () => [review({ photos: [{ path: '2026-08/a.jpg' }] })] });
+
+    await screen.findByRole('img');
+    expect(document.querySelector('.reviews__photos--many')).toBeNull();
+  });
+
+  it('설정이 없으면 사진 자리를 남기지 않는다', async () => {
+    vi.unstubAllEnvs();
+    setup({ load: async () => [review({ photos: [{ path: '2026-08/a.jpg' }] })] });
+
+    // 빈 회색 칸은 "사진이 있는데 안 뜬다"고 말하면서 사용자가 할 수 있는
+    // 일은 없습니다.
+    await screen.findByRole('list');
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(document.querySelector('.reviews__photos')).toBeNull();
+  });
+
+  it('사진 없는 후기에는 사진 자리를 그리지 않는다', async () => {
+    setup();
+
+    await screen.findByRole('list');
+    expect(document.querySelector('.reviews__photos')).toBeNull();
   });
 });

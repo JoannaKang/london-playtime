@@ -43,7 +43,16 @@ const REVIEW_ROWS = [
     id: 'rev-1',
     place_id: 'london-fields',
     body: '물놀이터는 올여름 6월 첫 주부터 열었어요. 수건이랑 갈아입을 옷 꼭 챙기세요.',
-    photos: [],
+    /*
+     * 가로와 세로를 한 장씩 답니다.
+     *
+     * 높이만 고정하고 폭은 사진이 정하는 규칙이라, 한쪽만 찍으면 그 규칙이
+     * 실제로 무슨 모양이 되는지 아무도 못 봅니다.
+     */
+    photos: [
+      { path: '2026-08/land.jpg', width: 1600, height: 1200 },
+      { path: '2026-08/port.jpg', width: 1200, height: 1600 },
+    ],
     status: 'approved',
     created_at: new Date(Date.now() - 3 * 86_400_000).toISOString(),
   },
@@ -51,7 +60,7 @@ const REVIEW_ROWS = [
     id: 'rev-2',
     place_id: 'london-fields',
     body: '공원 남쪽 문으로 들어가면 놀이터가 훨씬 가까워요. 정문은 한참 걸어야 해요.',
-    photos: [],
+    photos: [{ path: '2026-08/gate.jpg', width: 1200, height: 1600 }],
     status: 'approved',
     created_at: '2026-03-14T10:00:00.000Z',
   },
@@ -159,6 +168,23 @@ async function capture() {
    * 순서를 바꾸면 후기 요청에 장소 목록이 돌아오고, 그러면 후기 탭이 늘
    * 비어 보이는데 이유를 찾기가 아주 어렵습니다.
    */
+  /*
+   * 사진도 가로챕니다.
+   *
+   * 진짜 버킷을 붙이면 그림이 그날 올라온 사진에 따라 달라져 비교할 수가
+   * 없습니다. 여기서는 크기와 배치만 보면 되므로 색만 다른 사각형을 줍니다.
+   */
+  await page.route('**/storage/v1/object/public/**', (route) => {
+    const url = route.request().url();
+    const [w, h] = url.includes('port') || url.includes('gate') ? [1200, 1600] : [1600, 1200];
+    const fill = url.includes('gate') ? '#8a7f6a' : '#7fa86a';
+    route.fulfill({
+      status: 200,
+      contentType: 'image/svg+xml',
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="${fill}"/><text x="50%" y="50%" font-size="120" fill="#fff" text-anchor="middle">${w}×${h}</text></svg>`,
+    });
+  });
+
   await page.route('**/rest/v1/place_reviews*', (route) => {
     /*
      * 조건을 실제로 봅니다.

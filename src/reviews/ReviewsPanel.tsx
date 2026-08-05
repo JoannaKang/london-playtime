@@ -1,13 +1,16 @@
 import { useEffect, useId, useRef } from 'react';
 import { useAsyncResource } from '../data/useAsyncResource';
-import type { PlaceReview } from '../shared/review';
+import type { PlaceReview, ReviewPhoto } from '../shared/review';
 import type { Category } from '../shared/taxonomy';
 import { formatReviewDate } from './formatReviewDate';
+import { publicPhotoUrl } from './photoUrl';
 import './ReviewsPanel.css';
 
 export interface ReviewsPanelProps {
   /** 운영 중 카테고리가 내려갔을 수 있어 없을 수도 있습니다. */
   category?: Category;
+  /** 사진 주소를 만들 때 씁니다. 화면 낭독에도 이 이름을 씁니다. */
+  placeName?: string;
   load: () => Promise<PlaceReview[]>;
   /** 후기를 쓰러 가는 길. 없으면 버튼을 그리지 않습니다. */
   onWrite?: () => void;
@@ -28,7 +31,13 @@ export interface ReviewsPanelProps {
  * useAsyncResource가 다시 돌고, 이전 장소의 후기가 화면에 남는 일도
  * 구조적으로 막힙니다.
  */
-export function ReviewsPanel({ category, load, onWrite, onSettled }: ReviewsPanelProps) {
+export function ReviewsPanel({
+  category,
+  placeName,
+  load,
+  onWrite,
+  onSettled,
+}: ReviewsPanelProps) {
   const headingId = useId();
   const { status, data, error, retry } = useAsyncResource(load);
 
@@ -89,6 +98,7 @@ export function ReviewsPanel({ category, load, onWrite, onSettled }: ReviewsPane
               {formatReviewDate(review.createdAt)}
             </time>
             <p className="reviews__body">{review.body}</p>
+            <ReviewPhotos photos={review.photos} placeName={placeName} />
           </li>
         ))}
       </ol>
@@ -98,6 +108,56 @@ export function ReviewsPanel({ category, load, onWrite, onSettled }: ReviewsPane
           방문 후기 쓰기
         </button>
       )}
+    </div>
+  );
+}
+
+/**
+ * 후기에 붙은 사진.
+ *
+ * 높이만 고정하고 폭은 사진이 정합니다. 비율을 고정해 잘라내면 세로로 찍은
+ * 입구 사진의 위아래가 절반쯤 사라지는데, 사용자가 사진을 붙이는 목적이
+ * "입구가 어떻게 생겼나"라서 그 잘림이 곧 정보의 손실입니다.
+ *
+ * 두 장이면 옆으로 밀어 봅니다. 폭이 서로 달라 둘째 장이 살짝 걸쳐 보이고,
+ * 그것으로 "더 있다"가 점 없이도 전해집니다.
+ *
+ * 가로로 흐르는 것은 이 요소 안에서만입니다. 가장자리까지 흘리려고 음수
+ * 마진을 쓰면 시트 전체가 가로 스크롤 컨테이너가 되어 장소명이 화면 밖으로
+ * 밀려납니다. 승인 카드에서 한 번 겪은 사고입니다.
+ */
+function ReviewPhotos({ photos, placeName }: { photos: ReviewPhoto[]; placeName?: string }) {
+  const shown = photos
+    .map((photo) => ({ photo, url: publicPhotoUrl(photo, import.meta.env) }))
+    // 주소를 못 만든 사진은 자리를 남기지 않고 통째로 뺍니다. 빈 회색 칸은
+    // "사진이 있는데 안 뜬다"고 말하면서 사용자가 할 수 있는 일은 없습니다.
+    .filter((item): item is { photo: ReviewPhoto; url: string } => item.url !== null);
+
+  if (shown.length === 0) return null;
+
+  return (
+    <div className={shown.length > 1 ? 'reviews__photos reviews__photos--many' : 'reviews__photos'}>
+      {shown.map(({ photo, url }, index) => (
+        <img
+          key={photo.path}
+          className="reviews__photo"
+          src={url}
+          /*
+             alt를 비우면 장식으로 취급되어 낭독에서 통째로 사라집니다. 사진이
+             있다는 사실 자체가 정보라, 무엇이 찍혔는지 모르더라도 있다는 것은
+             말해줘야 합니다. 무엇을 찍었는지는 바로 위 본문이 말합니다.
+          */
+          alt={placeName ? `${placeName} 사진 ${index + 1}` : `사진 ${index + 1}`}
+          width={photo.width}
+          height={photo.height}
+          /*
+             첫 사진에는 lazy를 붙이지 않습니다. 탭을 열면 곧바로 화면 안이라,
+             lazy면 레이아웃이 끝난 뒤에야 요청이 나가 눈에 띄게 늦습니다.
+          */
+          loading={index === 0 ? undefined : 'lazy'}
+          decoding="async"
+        />
+      ))}
     </div>
   );
 }

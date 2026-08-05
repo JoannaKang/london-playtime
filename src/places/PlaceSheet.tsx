@@ -245,6 +245,7 @@ export function PlaceSheet({
              */
             key={place.id}
             category={category}
+            placeName={place.name}
             load={() => (loadReviews ? loadReviews(place.id) : Promise.resolve([]))}
             onWrite={onWriteReview}
             onSettled={measureNow}
