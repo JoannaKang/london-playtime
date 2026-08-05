@@ -284,6 +284,11 @@ export function SubmitFlow({
               places={places}
               placeName={draft.name}
               findPlace={findPlace}
+              /*
+               * 카테고리를 같은 화면에서 고르기 때문에 여기서 이미 알 수
+               * 있습니다. 카페면 가게 입구, 공원이면 놀이터 자리입니다.
+               */
+              pinHint={categories.find((c) => c.slug === draft.categorySlug)?.pinHint}
             >
               {renderMap?.({ center: draft.location, onChange: (location) => patch({ location }) })}
             </LocationStep>

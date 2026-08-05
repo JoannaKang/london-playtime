@@ -40,6 +40,14 @@ export interface LocationStepProps {
   placeName?: string;
   /** 없으면 이름으로 찾기 버튼을 그리지 않습니다. */
   findPlace?: PlaceFinder;
+  /**
+   * 고른 카테고리가 "정확한 자리"를 뭐라고 보는지. Category.pinHint입니다.
+   *
+   * 아직 카테고리를 안 골랐거나 정의에 문구가 없으면 일반적인 말로
+   * 내려앉습니다. 카테고리는 운영 중에 늘어나므로 문구가 없는 분류가
+   * 반드시 생깁니다.
+   */
+  pinHint?: string;
 }
 
 export function LocationStep({
@@ -52,6 +60,7 @@ export function LocationStep({
   places = [],
   placeName = '',
   findPlace,
+  pinHint,
 }: LocationStepProps) {
   const { status, position, message, locate } = useGeolocation();
   const [finding, setFinding] = useState(false);
@@ -103,7 +112,7 @@ export function LocationStep({
 
       <p className="location-step__guide" aria-live="polite">
         {location
-          ? '핀이 가게 입구에 있나요? 지도를 움직여 맞춰주세요.'
+          ? (pinHint ?? '핀이 그 자리에 있나요? 지도를 움직여 맞춰주세요.')
           : '지도를 움직여 핀을 그 자리에 맞춰주세요. 지금 그곳에 계시면 아래 버튼이 빠릅니다.'}
       </p>
 

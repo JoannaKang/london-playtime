@@ -85,6 +85,20 @@ describe('SubmitFlow', () => {
     expect(screen.getByRole('heading', { name: '어떤 곳이에요?' })).toBeInTheDocument();
   });
 
+  it('고른 카테고리에 맞는 핀 안내를 보여준다', () => {
+    /*
+     * 카테고리와 위치를 같은 화면에서 묻기 때문에 여기서 이미 알 수 있습니다.
+     *
+     * LocationStep만 따로 시험하면 이 연결이 빠져도 통과합니다. 그 테스트는
+     * 문구를 프롭으로 직접 넣으니까요. 정의에서 화면까지 실제로 이어지는지는
+     * 여기서만 볼 수 있습니다.
+     */
+    setup(seed({ ...PLACED, categorySlug: 'park' }));
+
+    expect(screen.getByText(/놀이터 자리에 맞춰주세요/)).toBeInTheDocument();
+    expect(screen.queryByText(/가게 입구/)).not.toBeInTheDocument();
+  });
+
   it('이름과 위치를 한 화면에서 묻는다', () => {
     setup();
 

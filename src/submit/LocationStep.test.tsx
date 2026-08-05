@@ -91,7 +91,26 @@ describe('LocationStep', () => {
 
     // 런던 도심 GPS는 건물 때문에 수십 미터씩 틀어집니다. 그대로 저장하면
     // 옆 블록에 핀이 찍히고, 그걸 보고 찾아간 사람은 헤맵니다.
-    expect(screen.getByText(/핀이 가게 입구에 있나요/)).toBeInTheDocument();
+    expect(screen.getByText(/지도를 움직여 맞춰주세요/)).toBeInTheDocument();
+  });
+
+  it('카테고리가 알려준 자리를 그대로 전한다', () => {
+    setup({
+      location: YOUNG_VA,
+      pinHint: '공원이 넓으면 정문 말고 놀이터 자리에 맞춰주세요.',
+    });
+
+    // "정확한 자리"의 뜻이 카테고리마다 다릅니다. 넓은 공원의 정문에 핀이
+    // 찍히면 유모차를 밀고 한참을 더 걸어야 합니다.
+    expect(screen.getByText(/놀이터 자리에 맞춰주세요/)).toBeInTheDocument();
+  });
+
+  it('카테고리에 문구가 없어도 맞춰보라고는 한다', () => {
+    setup({ location: YOUNG_VA });
+
+    // 카테고리는 운영 중에 늘어나므로 문구가 없는 분류가 반드시 생깁니다.
+    // 그때 안내가 통째로 사라지면 아무도 핀을 안 맞춥니다.
+    expect(screen.getByText(/핀이 그 자리에 있나요/)).toBeInTheDocument();
   });
 
   it('아직 정하지 않았으면 두 가지 방법을 다 알려준다', () => {
