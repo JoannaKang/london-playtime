@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useId, useRef, type CSSProperties } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { attributesForCategory } from '../shared/attributesForCategory';
 import type { Place } from '../shared/place';
 import type { AttributeDefinition, AttributeGroup, Category } from '../shared/taxonomy';
+import { useRadioKeys } from '../submit/useRadioKeys';
 import { AttributeGroups } from './AttributeGroups';
 import { describeAttribute } from './describeAttribute';
 import './PlaceSheet.css';
@@ -15,7 +16,17 @@ export interface PlaceSheetProps {
   onClose: () => void;
   /** 지도가 이 시트에 가린 만큼을 계산할 수 있도록 실제 높이를 알려줍니다. */
   onHeightChange?: (height: number) => void;
+  /**
+   * 후기를 쓰러 가는 길. 아직 없으면 버튼을 그리지 않습니다.
+   *
+   * 눌러도 아무 일도 안 나는 버튼을 두느니 없는 편이 낫습니다. 한 번 눌러보고
+   * 반응이 없으면 그다음부터는 고장 난 화면으로 기억합니다.
+   */
+  onWriteReview?: () => void;
 }
+
+const TABS = ['info', 'reviews'] as const;
+type TabName = (typeof TABS)[number];
 
 /**
  * 장소 상세.
@@ -33,8 +44,17 @@ export function PlaceSheet({
   groups = [],
   onClose,
   onHeightChange,
+  onWriteReview,
 }: PlaceSheetProps) {
   const nameId = useId();
+  const panelId = useId();
+
+  const [tab, setTab] = useState<TabName>('info');
+  // 다른 핀을 누르면 정보부터 다시 봅니다. 후기 탭인 채로 장소만 바뀌면
+  // 방금 누른 곳이 어떤 곳인지 모르는 채로 남의 후기부터 읽게 됩니다.
+  useEffect(() => setTab('info'), [place.id]);
+
+  const tabKeys = useRadioKeys((index) => setTab(TABS[index]), 'tab');
 
   // 부모가 인라인 함수를 넘겨도 ref가 떼었다 붙었다 하지 않게 고정합니다.
   const onHeightRef = useRef(onHeightChange);
@@ -74,6 +94,17 @@ export function PlaceSheet({
   useEffect(() => {
     sheet.current?.focus();
   }, [place.id]);
+
+  /*
+   * 탭을 바꾸면 시트 높이가 달라집니다.
+   *
+   * 지도는 이 높이만큼을 가려진 것으로 보고 핀 위치를 잡습니다. 다시 재지
+   * 않으면 후기 탭으로 옮긴 뒤 지도가 예전 높이로 계산해서, 방금 누른 핀이
+   * 시트 뒤에 숨거나 엉뚱하게 위로 올라갑니다.
+   */
+  useEffect(() => {
+    if (sheet.current) onHeightRef.current?.(sheet.current.getBoundingClientRect().height);
+  }, [tab]);
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -128,25 +159,73 @@ export function PlaceSheet({
       </header>
 
       {/*
-        추천 이유가 이름 바로 아래입니다.
+        정보와 방문 후기를 탭으로 가릅니다.
 
-        한때 시설 정보를 위로 올려봤습니다. 산문은 읽는 데 몇 초가 걸리고
-        목록은 훑으면 되니 급한 사람에게는 목록이 먼저라는 이유였는데,
-        실제로 그려놓고 보니 추천 이유가 화면 밖으로 밀려났습니다.
+        한 스크롤에 몰아넣으면 둘이 세로를 놓고 다툽니다. 후기가 쌓일수록
+        시설 정보가 아래로 밀리고, 반대로 후기를 접으면 아무도 안 펼칩니다.
+        탭으로 가르면 각자 자기 높이를 온전히 씁니다.
 
-        이 서비스에 장소를 올리는 사람이 쓰는 것은 추천 이유 한 줄이고,
-        "왜 여기를 추천하는가"는 시설 목록이 대신 답해줄 수 없습니다.
-        기저귀 갈이대 유무를 다 안다고 해서 갈지 말지가 정해지지 않습니다.
-        훑기 쉬운 것과 먼저 알아야 하는 것은 다릅니다.
-
-        알약 요약이 있던 자리이기도 합니다. 알약은 이 산문이 하던 일을
-        나눠 갖지 못했습니다 — 같은 사실을 아래 목록과 두 번 그렸을 뿐입니다.
+        기본은 언제나 정보입니다. 3초 안에 답할 질문("여기 갈 만한가")의
+        답이 그쪽에 있습니다.
       */}
-      <p className="place-sheet__summary">{place.summary}</p>
+      <div
+        className="place-sheet__tabs"
+        role="tablist"
+        ref={tabKeys.ref}
+        onKeyDown={tabKeys.onKeyDown}
+      >
+        {TABS.map((name) => (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            id={`${panelId}-${name}-tab`}
+            aria-selected={tab === name}
+            aria-controls={`${panelId}-${name}`}
+            // 고른 탭만 Tab 순서에 둡니다. 묶음 전체가 한 번에 들어오고 나갑니다.
+            tabIndex={tab === name ? 0 : -1}
+            className="place-sheet__tab"
+            onClick={() => setTab(name)}
+          >
+            {name === 'info' ? '정보' : '방문 후기'}
+          </button>
+        ))}
+      </div>
 
-      <AttributeGroups displays={displays} groups={groups} />
+      <div
+        className="place-sheet__panel"
+        role="tabpanel"
+        id={`${panelId}-${tab}`}
+        aria-labelledby={`${panelId}-${tab}-tab`}
+        tabIndex={0}
+      >
+        {tab === 'reviews' ? (
+          <ReviewsEmpty category={category} onWrite={onWriteReview} />
+        ) : (
+          <>
+            {/*
+              추천 이유가 이름 바로 아래입니다.
 
-      <p className="place-sheet__address">{place.address}</p>
+              한때 시설 정보를 위로 올려봤습니다. 산문은 읽는 데 몇 초가 걸리고
+              목록은 훑으면 되니 급한 사람에게는 목록이 먼저라는 이유였는데,
+              실제로 그려놓고 보니 추천 이유가 화면 밖으로 밀려났습니다.
+
+              이 서비스에 장소를 올리는 사람이 쓰는 것은 추천 이유 한 줄이고,
+              "왜 여기를 추천하는가"는 시설 목록이 대신 답해줄 수 없습니다.
+              기저귀 갈이대 유무를 다 안다고 해서 갈지 말지가 정해지지 않습니다.
+              훑기 쉬운 것과 먼저 알아야 하는 것은 다릅니다.
+
+              알약 요약이 있던 자리이기도 합니다. 알약은 이 산문이 하던 일을
+              나눠 갖지 못했습니다 — 같은 사실을 아래 목록과 두 번 그렸을 뿐입니다.
+            */}
+            <p className="place-sheet__summary">{place.summary}</p>
+
+            <AttributeGroups displays={displays} groups={groups} />
+
+            <p className="place-sheet__address">{place.address}</p>
+          </>
+        )}
+      </div>
 
       <div className="place-sheet__actions">
         <a
@@ -167,6 +246,43 @@ export function PlaceSheet({
         </a>
       </div>
     </aside>
+  );
+}
+
+/**
+ * 후기가 아직 없을 때.
+ *
+ * 빈 상자를 두지 않습니다. 이 자리의 유일한 목적은 첫 후기를 받아내는 것이고,
+ * 빈 화면에서 사람이 움직이는 건 아무것도 없다는 사실 때문이 아니라
+ * 무엇을 쓰면 되는지 알 때입니다. 그래서 가운데 문장이 예를 듭니다.
+ *
+ * 예시는 카테고리 정의가 갖습니다. 공원에서 키즈 메뉴를 묻거나 카페에서
+ * 물놀이터를 물으면, 예시가 도움이 아니라 이 서비스가 여기를 모른다는
+ * 증거가 됩니다.
+ */
+function ReviewsEmpty({ category, onWrite }: { category?: Category; onWrite?: () => void }) {
+  const hint = category?.reviewHint;
+
+  return (
+    <div className="place-sheet__empty">
+      <p className="place-sheet__empty-lead">아직 방문 후기가 없어요.</p>
+      {/*
+        정의가 갖는 것은 앞의 조각 하나뿐입니다. 뒷문장을 카테고리마다 따로
+        두면 말투를 손볼 때 일곱 군데가 서로 어긋납니다.
+
+        정의를 아직 못 읽었거나 카테고리가 내려간 경우에는 조각 없이 뒷문장만
+        씁니다. 문장이 짧아질 뿐 뜻은 그대로입니다.
+      */}
+      <p className="place-sheet__empty-body">
+        {hint ? `${hint} 같은 건 ` : ''}가보기 전에는 알 수가 없어요. 다녀오셨다면 한 줄
+        남겨주세요.
+      </p>
+      {onWrite && (
+        <button type="button" className="place-sheet__empty-cta" onClick={onWrite}>
+          첫 후기 쓰기
+        </button>
+      )}
+    </div>
   );
 }
 

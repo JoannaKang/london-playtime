@@ -142,6 +142,16 @@ async function capture() {
   await openSheet(page, 1);
   await shoot(page, '04-sheet-park');
 
+  /*
+   * 후기 탭도 찍습니다.
+   *
+   * 기본 탭이 정보라, 이것만 두면 후기 쪽은 아무도 눈으로 못 봅니다.
+   * 지금은 후기가 없어서 빈 자리만 나오는데 그게 이 화면의 핵심입니다 —
+   * 카테고리마다 다른 예시 문구가 실제로 어떻게 읽히는지가 여기서 드러납니다.
+   */
+  await page.getByRole('tab', { name: '방문 후기' }).click();
+  await shoot(page, '08-sheet-reviews-empty');
+
   await capturePins(page);
   await captureSubmitFlow(context, page);
 

@@ -195,6 +195,130 @@ describe('PlaceSheet', () => {
     expect(document.querySelector('.place-sheet__highlight')).toBeNull();
   });
 
+  it('정보 탭을 먼저 보여준다', () => {
+    setup();
+
+    // 3초 안에 답할 질문("여기 갈 만한가")의 답이 정보 쪽에 있습니다.
+    expect(screen.getByRole('tab', { name: '정보' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText(museum.summary)).toBeInTheDocument();
+    expect(screen.queryByText(/아직 방문 후기가 없어요/)).not.toBeInTheDocument();
+  });
+
+  it('후기 탭으로 옮기면 시설 정보 대신 후기 자리를 보여준다', async () => {
+    setup();
+
+    await userEvent.click(screen.getByRole('tab', { name: '방문 후기' }));
+
+    expect(screen.getByText(/아직 방문 후기가 없어요/)).toBeInTheDocument();
+    // 둘이 한 스크롤에 같이 있으면 세로를 놓고 다툽니다. 탭은 가르는 장치입니다.
+    expect(screen.queryByText(museum.summary)).not.toBeInTheDocument();
+    expect(screen.queryByRole('term')).not.toBeInTheDocument();
+  });
+
+  it('빈 후기 자리에서 그 카테고리에서만 말이 되는 예를 든다', async () => {
+    setup();
+
+    await userEvent.click(screen.getByRole('tab', { name: '방문 후기' }));
+
+    // 예시는 카테고리 정의가 갖습니다. 화면에 슬러그별 분기를 두면 카테고리
+    // 하나 늘 때마다 배포해야 합니다.
+    expect(screen.getByText(new RegExp(museumCategory!.reviewHint!))).toBeInTheDocument();
+  });
+
+  it('카테고리 정의가 없어도 빈 후기 자리가 말이 된다', async () => {
+    const onClose = vi.fn();
+    render(<PlaceSheet place={museum} attributes={INITIAL_ATTRIBUTES} onClose={onClose} />);
+
+    await userEvent.click(screen.getByRole('tab', { name: '방문 후기' }));
+
+    // 조각이 없으면 뒷문장만 씁니다. 문장이 짧아질 뿐 뜻은 그대로입니다.
+    expect(screen.getByText(/가보기 전에는 알 수가 없어요/)).toBeInTheDocument();
+  });
+
+  it('후기를 쓸 길이 없으면 버튼을 그리지 않는다', async () => {
+    setup();
+
+    await userEvent.click(screen.getByRole('tab', { name: '방문 후기' }));
+
+    // 눌러도 아무 일도 안 나는 버튼은 화면을 고장 난 것으로 기억하게 합니다.
+    expect(screen.queryByRole('button', { name: '첫 후기 쓰기' })).not.toBeInTheDocument();
+  });
+
+  it('후기를 쓸 길이 있으면 그 자리에서 이어준다', async () => {
+    const onWriteReview = vi.fn();
+    render(
+      <PlaceSheet
+        place={museum}
+        category={museumCategory}
+        attributes={INITIAL_ATTRIBUTES}
+        onClose={vi.fn()}
+        onWriteReview={onWriteReview}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('tab', { name: '방문 후기' }));
+    await userEvent.click(screen.getByRole('button', { name: '첫 후기 쓰기' }));
+
+    expect(onWriteReview).toHaveBeenCalled();
+  });
+
+  it('방향키로 탭을 옮길 수 있다', async () => {
+    setup();
+
+    screen.getByRole('tab', { name: '정보' }).focus();
+    await userEvent.keyboard('{ArrowRight}');
+
+    // role="tab"을 선언해놓고 방향키가 안 먹으면 선언과 동작이 어긋납니다.
+    expect(screen.getByRole('tab', { name: '방문 후기' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: '방문 후기' })).toHaveFocus();
+  });
+
+  it('다른 핀을 누르면 정보 탭부터 다시 본다', async () => {
+    const park: Place = { ...museum, id: 'london-fields', name: 'London Fields' };
+    const { rerender } = render(
+      <PlaceSheet
+        place={museum}
+        category={museumCategory}
+        attributes={INITIAL_ATTRIBUTES}
+        onClose={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('tab', { name: '방문 후기' }));
+    rerender(
+      <PlaceSheet
+        place={park}
+        category={museumCategory}
+        attributes={INITIAL_ATTRIBUTES}
+        onClose={vi.fn()}
+      />,
+    );
+
+    // 후기 탭인 채로 장소만 바뀌면, 방금 누른 곳이 어떤 곳인지 모르는 채로
+    // 남의 후기부터 읽게 됩니다.
+    expect(screen.getByRole('tab', { name: '정보' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('탭을 바꾸면 바뀐 높이를 다시 알려준다', async () => {
+    const onHeightChange = vi.fn();
+    render(
+      <PlaceSheet
+        place={museum}
+        category={museumCategory}
+        attributes={INITIAL_ATTRIBUTES}
+        onClose={vi.fn()}
+        onHeightChange={onHeightChange}
+      />,
+    );
+    onHeightChange.mockClear();
+
+    await userEvent.click(screen.getByRole('tab', { name: '방문 후기' }));
+
+    // 지도는 이 높이만큼을 가려진 것으로 보고 핀 자리를 잡습니다. 다시 재지
+    // 않으면 방금 누른 핀이 시트 뒤에 숨습니다.
+    expect(onHeightChange).toHaveBeenCalled();
+  });
+
   it('열리면 시트로 포커스를 옮긴다', () => {
     setup();
 

@@ -34,15 +34,20 @@ export interface RadioKeys {
 
 /**
  * @param onSelect 옮겨간 자리의 순번을 받습니다. 화면에 그린 답 순서와 같습니다.
+ * @param role 묶음 안에서 찾을 역할. 탭도 방향키 규칙이 라디오와 같습니다 —
+ *             포커스가 곧 선택이고, 묶음 전체가 Tab 한 번에 들어오고 나갑니다.
  */
-export function useRadioKeys(onSelect: (index: number) => void): RadioKeys {
+export function useRadioKeys(
+  onSelect: (index: number) => void,
+  role: 'radio' | 'tab' = 'radio',
+): RadioKeys {
   const ref = useRef<HTMLDivElement>(null);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = STEP[event.key];
     if (step === undefined || !ref.current) return;
 
-    const radios = Array.from(ref.current.querySelectorAll<HTMLElement>('[role="radio"]'));
+    const radios = Array.from(ref.current.querySelectorAll<HTMLElement>(`[role="${role}"]`));
     const current = radios.indexOf(document.activeElement as HTMLElement);
     // 묶음 안에 있지만 라디오가 아닌 곳에서 누른 경우입니다. 가로채지 않습니다.
     if (current === -1) return;
