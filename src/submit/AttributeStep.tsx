@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { AttributeValue } from '../shared/attributeValue';
 import { attributesForCategory } from '../shared/attributesForCategory';
 import type { AttributeDefinition } from '../shared/taxonomy';
@@ -25,6 +25,17 @@ export interface AttributeStepProps {
   /** 아직 검증 전이라 무엇이든 들어 있을 수 있습니다. 좁히는 일은 각 칸이 합니다. */
   values: Record<string, unknown>;
   onChange: (values: Record<string, unknown>) => void;
+  /** 이 칸들이 무엇인지. 신규 제출 말고 다른 화면도 이 목록을 씁니다. */
+  title?: string;
+  guide?: ReactNode;
+  /**
+   * 보조 속성을 펼친 채로 시작할지.
+   *
+   * 신규 제출에서는 접어둡니다 -- 처음 보는 사람에게 열 개를 다 보이면
+   * 아무도 끝까지 안 채웁니다. 반대로 정정하러 온 사람은 고칠 그 한 칸을
+   * 찾으러 온 것이라, 접혀 있으면 못 찾고 나갑니다.
+   */
+  defaultExpanded?: boolean;
 }
 
 export function AttributeStep({
@@ -32,8 +43,11 @@ export function AttributeStep({
   categorySlug,
   values,
   onChange,
+  title = '부모가 궁금해할 것',
+  guide,
+  defaultExpanded = false,
 }: AttributeStepProps) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(defaultExpanded);
 
   const scoped = attributesForCategory(definitions, categorySlug);
   // 정의에 importance가 없으면 보조로 봅니다. 먼저 보여줄 것은 명시적으로 고릅니다.
@@ -61,7 +75,7 @@ export function AttributeStep({
 
   return (
     <section className="attr-step">
-      <h2 className="attr-step__title">부모가 궁금해할 것</h2>
+      <h2 className="attr-step__title">{title}</h2>
 
       {/*
         카테고리에 붙은 속성이 하나도 없을 수 있습니다. 카테고리는 운영 중에
@@ -73,9 +87,13 @@ export function AttributeStep({
       ) : (
         <>
           <p className="attr-step__guide">
-            직접 본 것만 골라주세요. 확실하지 않으면 <b>모름</b>이 맞습니다.
-            <br />
-            빈칸도 정보예요.
+            {guide ?? (
+              <>
+                직접 본 것만 골라주세요. 확실하지 않으면 <b>모름</b>이 맞습니다.
+                <br />
+                빈칸도 정보예요.
+              </>
+            )}
           </p>
 
           <ul className="attr-step__list">{primary.map(field)}</ul>

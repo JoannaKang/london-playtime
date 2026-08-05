@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AttributeValue } from '../shared/attributeValue';
 import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from '../shared/taxonomy';
@@ -146,5 +146,74 @@ describe('AttributeStep', () => {
     // 먼저 보여줄 것은 명시적으로 고릅니다. 정의가 말하지 않으면 앞에 세우지 않습니다.
     expect(visibleQuestions()).toHaveLength(0);
     expect(screen.getByRole('button', { name: /더 자세히 알려주기/ })).toBeInTheDocument();
+  });
+
+  it('부르는 쪽이 제목과 안내를 바꿀 수 있다', () => {
+    render(
+      <AttributeStep
+        definitions={INITIAL_ATTRIBUTES}
+        categorySlug="cafe"
+        values={{}}
+        onChange={vi.fn()}
+        title="지금 올라와 있는 내용"
+        guide="달라진 것만 바꿔주세요."
+      />,
+    );
+
+    /*
+     * 이 목록을 신규 제출만 쓰는 것이 아닙니다. 정정 화면에서 "빈칸도
+     * 정보예요"는 뜻이 안 통합니다 -- 거기서는 이미 채워진 값을 고치는
+     * 중이니까요.
+     */
+    expect(screen.getByRole('heading', { name: '지금 올라와 있는 내용' })).toBeInTheDocument();
+    expect(screen.getByText('달라진 것만 바꿔주세요.')).toBeInTheDocument();
+    expect(screen.queryByText(/빈칸도 정보예요/)).not.toBeInTheDocument();
+  });
+
+  it('안 주면 신규 제출용 문구를 그대로 쓴다', () => {
+    render(
+      <AttributeStep
+        definitions={INITIAL_ATTRIBUTES}
+        categorySlug="cafe"
+        values={{}}
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: '부모가 궁금해할 것' })).toBeInTheDocument();
+    expect(screen.getByText(/빈칸도 정보예요/)).toBeInTheDocument();
+  });
+
+  it('펼친 채로 시작할 수 있다', () => {
+    const before = (() => {
+      render(
+        <AttributeStep
+          definitions={INITIAL_ATTRIBUTES}
+          categorySlug="cafe"
+          values={{}}
+          onChange={vi.fn()}
+        />,
+      );
+      return visibleQuestions().length;
+    })();
+
+    cleanup();
+    render(
+      <AttributeStep
+        definitions={INITIAL_ATTRIBUTES}
+        categorySlug="cafe"
+        values={{}}
+        onChange={vi.fn()}
+        defaultExpanded
+      />,
+    );
+
+    /*
+     * 정정하러 온 사람은 고칠 그 한 칸을 찾으러 온 것입니다. 접혀 있으면
+     * 못 찾고 나갑니다. 반대로 처음 보는 사람에게 열 개를 다 보이면 아무도
+     * 끝까지 안 채웁니다 -- 그래서 기본값이 아니라 고를 수 있게 둡니다.
+     */
+    expect(visibleQuestions().length).toBeGreaterThan(before);
+    expect(screen.getByRole('button', { name: '접기' })).toBeInTheDocument();
   });
 });
