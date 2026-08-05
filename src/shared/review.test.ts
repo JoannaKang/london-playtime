@@ -39,39 +39,37 @@ describe('toReview', () => {
     expect(toReview(row({ status: undefined }))).toBeNull();
   });
 
-  it('사진의 주소와 설명을 담는다', () => {
-    const review = toReview(
-      row({ photos: [{ url: 'https://x/1.jpg', alt: 'London Fields 놀이터' }] }),
-    );
+  it('사진의 경로를 담는다', () => {
+    const review = toReview(row({ photos: [{ path: '2026-08/abc.jpg' }] }));
 
-    expect(review?.photos).toEqual([{ url: 'https://x/1.jpg', alt: 'London Fields 놀이터' }]);
+    /*
+     * 주소가 아니라 경로입니다. 승인 전에는 비공개 버킷에 있어 공개 주소가
+     * 아예 없고, 승인하면 공개 버킷으로 옮겨집니다. 주소를 저장해두면 옮길
+     * 때마다 함께 고쳐야 하고 한쪽만 바뀌면 그림이 깨집니다.
+     */
+    expect(review?.photos).toEqual([{ path: '2026-08/abc.jpg' }]);
   });
 
-  it('주소 없는 사진은 뺀다', () => {
-    const review = toReview(row({ photos: [{ alt: '설명만 있음' }, { url: 'https://x/2.jpg' }] }));
+  it('경로 없는 사진은 뺀다', () => {
+    const review = toReview(row({ photos: [{ width: 240 }, { path: '2026-08/b.jpg' }] }));
 
-    // 그릴 수 없는 사진이 배열에 남으면 목록에 빈 칸이 생깁니다.
-    expect(review?.photos).toEqual([{ url: 'https://x/2.jpg', alt: '' }]);
+    // 어느 버킷에서도 찾을 수 없는 사진이 배열에 남으면 목록에 빈 칸이 생깁니다.
+    expect(review?.photos).toEqual([{ path: '2026-08/b.jpg' }]);
   });
 
   it('크기를 아는 사진만 크기를 담는다', () => {
     const review = toReview(
       row({
         photos: [
-          { url: 'https://x/1.jpg', alt: '', width: 240, height: 180 },
-          { url: 'https://x/2.jpg', alt: '', width: 0, height: -5 },
-          { url: 'https://x/3.jpg', alt: '', width: '240' },
+          { path: 'a.jpg', width: 240, height: 180 },
+          { path: 'b.jpg', width: 0, height: -5 },
+          { path: 'c.jpg', width: '240' },
         ],
       }),
     );
 
     // 브라우저가 내려받기 전에 자리를 잡아야 사진이 뜰 때 아래 글이 안 밀립니다.
-    expect(review?.photos[0]).toEqual({
-      url: 'https://x/1.jpg',
-      alt: '',
-      width: 240,
-      height: 180,
-    });
+    expect(review?.photos[0]).toEqual({ path: 'a.jpg', width: 240, height: 180 });
     // 틀린 값으로 자리를 잡느니 안 잡는 편이 낫습니다.
     expect(review?.photos[1]).not.toHaveProperty('width');
     expect(review?.photos[1]).not.toHaveProperty('height');

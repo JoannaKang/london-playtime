@@ -1,4 +1,4 @@
-import type { PlacePhoto, PlaceStatus } from './place.js';
+import type { PlaceStatus } from './place.js';
 
 /**
  * 방문 후기 문서.
@@ -11,6 +11,27 @@ import type { PlacePhoto, PlaceStatus } from './place.js';
  * 식별자는 없는 사람을 있는 것처럼 만들고, 같은 라벨이 다른 사람에게
  * 재사용되는 순간 거짓이 됩니다. 날짜 하나면 충분합니다.
  */
+/**
+ * 후기에 붙은 사진 한 장.
+ *
+ * 주소가 아니라 경로를 담습니다. 승인 전에는 비공개 버킷에 있어서 공개
+ * 주소가 아예 없고, 승인하면 공개 버킷으로 옮겨집니다. 주소를 저장해두면
+ * 옮길 때마다 저장된 값을 함께 고쳐야 하고, 한쪽만 바뀌면 그림이 깨집니다.
+ *
+ * 경로 하나면 어느 쪽 버킷에서든 찾을 수 있습니다. 보는 화면이 자기가
+ * 어느 버킷을 보는지 알고 주소를 만듭니다.
+ *
+ * 대체 텍스트도 담지 않습니다. 무엇을 찍었는지 따로 묻지 않기로 했고,
+ * 그러면 장소 이름 말고 쓸 재료가 없습니다. 그건 그리는 쪽이 압니다.
+ */
+export interface ReviewPhoto {
+  /** 버킷 안에서의 경로. 예: 2026-08/….jpg */
+  path: string;
+  /** 원본 픽셀 크기. 모르면 없습니다. */
+  width?: number;
+  height?: number;
+}
+
 export interface PlaceReview {
   id: string;
   /** 어느 장소의 후기인지. places.id를 가리킵니다. */
@@ -18,7 +39,7 @@ export interface PlaceReview {
   /** 한국어 본문. 10~300자입니다. */
   body: string;
   /** 최대 두 장. 없을 수 있습니다. */
-  photos: PlacePhoto[];
+  photos: ReviewPhoto[];
   status: PlaceStatus;
   createdAt: string;
 }
@@ -68,21 +89,20 @@ function text(raw: unknown): string | null {
   return typeof raw === 'string' && raw.length > 0 ? raw : null;
 }
 
-function photos(raw: unknown): PlacePhoto[] {
+function photos(raw: unknown): ReviewPhoto[] {
   if (!Array.isArray(raw)) return [];
 
   return raw.flatMap((item) => {
     if (typeof item !== 'object' || item === null) return [];
-    const { url, alt, width, height } = item as Record<string, unknown>;
+    const { path, width, height } = item as Record<string, unknown>;
 
-    // 주소 없는 사진은 그릴 수 없습니다.
-    const source = text(url);
-    if (!source) return [];
+    // 경로 없는 사진은 어느 버킷에서도 찾을 수 없습니다.
+    const found = text(path);
+    if (!found) return [];
 
     return [
       {
-        url: source,
-        alt: typeof alt === 'string' ? alt : '',
+        path: found,
         // 크기를 아는 사진만 담습니다. 브라우저가 내려받기 전에 자리를 잡아야
         // 사진이 뜨는 순간 아래 글이 밀리지 않습니다. 틀린 값으로 자리를
         // 잡느니 안 잡는 편이 낫습니다.
