@@ -3,6 +3,7 @@ import type { PlaceRecord } from '../shared/placeRow';
 import type { ReviewNote } from '../shared/reviewNote';
 import type { AttributeDefinition, Category } from '../shared/taxonomy';
 import { ReviewCard } from './ReviewCard';
+import { UndoBar } from './UndoBar';
 import type { DecideInput } from './adminApi';
 import './ReviewQueue.css';
 
@@ -148,51 +149,5 @@ export function ReviewQueue({
 
       {last && <UndoBar label={last.label} onUndo={undo} onDismiss={() => setLast(null)} />}
     </section>
-  );
-}
-
-/**
- * 되돌리기 띠.
- *
- * 확인 대화상자를 쓰지 않기로 한 대신 두는 안전망입니다. 이미 다음 카드로
- * 넘어간 뒤여도 직전 한 건은 되돌립니다.
- *
- * 스스로 사라지지 않습니다. 시간이 지나 사라지는 띠는 폰에서 읽기도 전에
- * 없어지고, 무엇보다 "몇 초 안에 눌러야 한다"는 압박이 판정을 서두르게
- * 합니다. 다음 판정을 하거나 직접 닫을 때까지 남습니다.
- */
-function UndoBar({
-  label,
-  onUndo,
-  onDismiss,
-}: {
-  label: string;
-  onUndo: () => void;
-  onDismiss: () => void;
-}) {
-  return (
-    <div className="review-queue__undo" role="status">
-      <span className="review-queue__undo-label">{label}</span>
-      <button type="button" className="review-queue__undo-action" onClick={onUndo}>
-        되돌리기
-      </button>
-      <button
-        type="button"
-        className="review-queue__undo-close"
-        onClick={onDismiss}
-        aria-label="알림 닫기"
-      >
-        {/* 문자 ✕는 기기마다 다르게 그려져 아마추어처럼 보입니다. */}
-        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
-          <path
-            d="M6 6 L18 18 M18 6 L6 18"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            fill="none"
-          />
-        </svg>
-      </button>
-    </div>
   );
 }
