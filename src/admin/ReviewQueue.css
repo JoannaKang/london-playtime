@@ -7,7 +7,9 @@
 .review-queue {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  /* 화면이 아니라 탭 줄 아래 남은 높이를 받습니다. 100dvh로 못 박으면 탭 줄
+     높이만큼 넘쳐서 판정 버튼이 화면 밖으로 밀려납니다. */
+  flex: 1;
   min-height: 0;
   position: relative;
   background: var(--surface);
@@ -16,8 +18,8 @@
 .review-queue__progress {
   flex: none;
   margin: 0;
-  padding: var(--space-3) var(--space-4) 0;
-  padding-top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
+  /* 노치 여백은 위 탭 줄이 이미 냈습니다. 여기서 또 내면 두 번 밀립니다. */
+  padding: var(--space-2) var(--space-4) 0;
   font-size: var(--text-sm);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;

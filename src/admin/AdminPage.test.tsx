@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CURRENT_PLACE_SCHEMA_VERSION } from '../shared/place';
 import type { PlaceRecord } from '../shared/placeRow';
+import type { QueuedReview } from '../shared/review';
 import { AdminPage, type AdminPageDeps } from './AdminPage';
 import type { AdminSession } from './adminSession';
 
@@ -61,6 +62,17 @@ beforeEach(() => {
 const quietReviews = {
   fetchReviews: async () => ({ ok: true as const, value: [] }),
   decideReview: async () => ({ ok: true as const, value: undefined }),
+};
+
+const visit: QueuedReview = {
+  id: 'r1',
+  placeId: 'a',
+  placeName: 'Scenery',
+  body: '2층에 기저귀 갈이대가 생겼어요. 유아용 의자도 두 개 있습니다.',
+  photos: [],
+  photoUrls: [],
+  status: 'pending',
+  createdAt: '2026-08-04T09:00:00.000Z',
 };
 
 describe('AdminPage', () => {
@@ -182,5 +194,83 @@ describe('AdminPage', () => {
     view.rerender(<AdminPage deps={deps({ resume: async () => session, makeApi })} />);
 
     expect(fetchQueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('열면 장소 줄이 먼저다', async () => {
+    setup({ resume: async () => session });
+
+    await screen.findByRole('heading', { name: 'Scenery' });
+    // 지도에 안 올라간 장소가 밀리면 제출한 사람이 가장 오래 기다립니다.
+    expect(screen.getByRole('tab', { name: '장소' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('후기 탭으로 옮기면 후기 줄을 물어온다', async () => {
+    const fetchReviews = vi.fn(async () => ({ ok: true as const, value: [visit] }));
+    setup({
+      resume: async () => session,
+      makeApi: () => ({
+        fetchQueue: async () => ({ ok: true, value: [pending] }),
+        decide: async () => ({ ok: true, value: undefined }),
+        fetchReviews,
+        decideReview: async () => ({ ok: true, value: undefined }),
+      }),
+    });
+    await screen.findByRole('heading', { name: 'Scenery' });
+
+    await userEvent.click(screen.getByRole('tab', { name: '후기' }));
+
+    /*
+     * 탭을 열 때 물어옵니다. 처음에 둘 다 받아두면 판정 한 번마다 안 보는
+     * 줄까지 다시 받게 되고, 그 줄은 폰에서 늘 낭비입니다.
+     */
+    expect(fetchReviews).toHaveBeenCalledWith('pending');
+    expect(await screen.findByText(/기저귀 갈이대가 생겼어요/)).toBeInTheDocument();
+  });
+
+  it('탭을 옮기면 앞 탭의 카드는 사라진다', async () => {
+    setup({
+      resume: async () => session,
+      makeApi: () => ({
+        fetchQueue: async () => ({ ok: true, value: [pending] }),
+        decide: async () => ({ ok: true, value: undefined }),
+        fetchReviews: async () => ({ ok: true, value: [visit] }),
+        decideReview: async () => ({ ok: true, value: undefined }),
+      }),
+    });
+    await screen.findByRole('heading', { name: 'Scenery' });
+
+    await userEvent.click(screen.getByRole('tab', { name: '후기' }));
+    await screen.findByText(/기저귀 갈이대가 생겼어요/);
+
+    /*
+     * 장소 카드와 후기 카드는 판정 버튼이 같은 자리에 같은 이름으로 있습니다.
+     * 둘이 겹쳐 남으면 어느 것을 판정하는지 모른 채 누르게 됩니다.
+     */
+    expect(screen.queryByRole('button', { name: '이 자리가 맞아요' })).not.toBeInTheDocument();
+  });
+
+  it('후기 판정도 후기 쪽으로 보낸다', async () => {
+    const decideReview = vi.fn(async () => ({ ok: true as const, value: undefined }));
+    const decide = vi.fn(async () => ({ ok: true as const, value: undefined }));
+    setup({
+      resume: async () => session,
+      makeApi: () => ({
+        fetchQueue: async () => ({ ok: true, value: [pending] }),
+        decide,
+        fetchReviews: async () => ({ ok: true, value: [visit] }),
+        decideReview,
+      }),
+    });
+    await screen.findByRole('heading', { name: 'Scenery' });
+    await userEvent.click(screen.getByRole('tab', { name: '후기' }));
+    await screen.findByText(/기저귀 갈이대가 생겼어요/);
+
+    await userEvent.click(screen.getByRole('button', { name: '승인' }));
+
+    // 장소 쪽으로 가면 서버가 그 id를 장소 표에서 찾다가 못 찾습니다.
+    expect(decideReview).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'r1', decision: 'approve' }),
+    );
+    expect(decide).not.toHaveBeenCalled();
   });
 });

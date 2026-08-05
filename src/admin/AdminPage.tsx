@@ -2,9 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { debugEnabled } from '../shared/debugMode';
 import { useTaxonomy } from '../taxonomy/useTaxonomy';
 import type { PlaceRecord } from '../shared/placeRow';
+import type { QueuedReview } from '../shared/review';
+import { useRadioKeys } from '../submit/useRadioKeys';
 import { AdminLogin } from './AdminLogin';
 import { ReviewQueue } from './ReviewQueue';
-import { createAdminApi, type AdminApi, type DecideInput } from './adminApi';
+import { VisitReviewQueue } from './VisitReviewQueue';
+import {
+  createAdminApi,
+  type AdminApi,
+  type DecideInput,
+  type ReviewDecideInput,
+} from './adminApi';
 import {
   keepSession,
   readAuthConfig,
@@ -71,11 +79,36 @@ function currentUrl(): string {
   return `${origin}${pathname}${search}`;
 }
 
+/**
+ * 무엇을 판정하는 중인지.
+ *
+ * 장소와 후기는 묻는 것이 다릅니다. 장소는 "실재하나, 핀이 맞나"고 후기는
+ * "광고인가, 사람이 찍혔나"입니다. 한 줄에 섞어 세우면 카드가 바뀔 때마다
+ * 판정 기준을 다시 갈아끼워야 합니다.
+ */
+const TABS = [
+  { key: 'places', label: '장소' },
+  { key: 'reviews', label: '후기' },
+] as const;
+
+type Tab = (typeof TABS)[number]['key'];
+
+/**
+ * 받아온 줄. 어느 탭의 것인지 함께 답니다.
+ *
+ * 탭 이름을 payload에 넣어두면 장소 자료로 후기 줄을 그리는 일이 아예
+ * 불가능해집니다. 지금은 탭을 바꿀 때 loading을 거쳐서 그럴 일이 없지만,
+ * 그건 순서에 기댄 안전이라 순서가 바뀌면 조용히 깨집니다.
+ */
+type Loaded =
+  | { tab: 'places'; places: PlaceRecord[]; debug?: unknown }
+  | { tab: 'reviews'; reviews: QueuedReview[] };
+
 type Phase =
   | { name: 'checking' }
   | { name: 'login' }
   | { name: 'loading' }
-  | { name: 'ready'; places: PlaceRecord[]; debug?: unknown }
+  | { name: 'ready'; data: Loaded }
   | { name: 'failed'; message: string };
 
 /**
@@ -93,6 +126,8 @@ const DEFAULT_DEPS = defaultDeps();
 export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
   const [session, setSession] = useState<AdminSession | null>(null);
   const [phase, setPhase] = useState<Phase>({ name: 'checking' });
+  const [tab, setTab] = useState<Tab>('places');
+  const tabKeys = useRadioKeys((index) => setTab(TABS[index].key), 'tab');
   // 주소에서 한 번만 읽습니다. 읽는 순간 주소에서 지워지기 때문입니다.
   const [notice] = useState(() => deps.authError());
   const { categories, attributes } = useTaxonomy();
@@ -135,35 +170,67 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** 만료됐으면 로그인으로 되돌립니다. 다른 실패는 다시 시도할 수 있게 둡니다. */
+  const fell = useCallback((result: { message: string; expired?: boolean }) => {
+    if (result.expired) {
+      signOut();
+      setSession(null);
+      return setPhase({ name: 'login' });
+    }
+    setPhase({ name: 'failed', message: result.message });
+  }, []);
+
   const load = useCallback(
-    async (current: AdminSession) => {
+    async (current: AdminSession, which: Tab) => {
       setPhase({ name: 'loading' });
       const api = depsRef.current.makeApi(current, setSession);
-      const result = await api.fetchQueue('pending');
 
-      if (result.ok) return setPhase({ name: 'ready', places: result.value, debug: result.debug });
-
-      // 만료됐으면 로그인으로 되돌립니다. 다른 실패는 다시 시도할 수 있게 둡니다.
-      if (result.expired) {
-        signOut();
-        setSession(null);
-        return setPhase({ name: 'login' });
+      if (which === 'reviews') {
+        const result = await api.fetchReviews('pending');
+        if (result.ok) {
+          return setPhase({ name: 'ready', data: { tab: 'reviews', reviews: result.value } });
+        }
+        return fell(result);
       }
-      setPhase({ name: 'failed', message: result.message });
+
+      const result = await api.fetchQueue('pending');
+      if (result.ok) {
+        return setPhase({
+          name: 'ready',
+          data: { tab: 'places', places: result.value, debug: result.debug },
+        });
+      }
+      return fell(result);
     },
     // deps를 참조로 읽으므로 이 함수는 한 번만 만들어집니다. 여기에 deps를
     // 넣으면 부르는 쪽이 객체를 새로 만들 때마다 화면이 무한히 다시 그려집니다.
-    [],
+    [fell],
   );
 
   useEffect(() => {
-    if (session) void load(session);
-  }, [session, load]);
+    if (session) void load(session, tab);
+  }, [session, tab, load]);
+
+  const refresh = () => session && void load(session, tab);
 
   const decide = async (input: DecideInput) => {
     if (!session) return { ok: false, message: '다시 로그인해 주세요.' };
 
     const result = await depsRef.current.makeApi(session, setSession).decide(input);
+    if (result.ok) return { ok: true };
+
+    if (result.expired) {
+      signOut();
+      setSession(null);
+      setPhase({ name: 'login' });
+    }
+    return { ok: false, message: result.message };
+  };
+
+  const decideReview = async (input: ReviewDecideInput) => {
+    if (!session) return { ok: false, message: '다시 로그인해 주세요.' };
+
+    const result = await depsRef.current.makeApi(session, setSession).decideReview(input);
     if (result.ok) return { ok: true };
 
     if (result.expired) {
@@ -210,46 +277,72 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
       />
     );
 
+  const ready = phase.name === 'ready' ? phase.data : null;
+
   return (
     <main className="admin-page">
-      {phase.name === 'loading' && (
-        <p className="admin-page__message">불러오는 중…</p>
-      )}
+      <div className="admin-page__top">
+        <div
+          className="admin-tabs"
+          role="tablist"
+          aria-label="판정할 것"
+          ref={tabKeys.ref}
+          onKeyDown={tabKeys.onKeyDown}
+        >
+          {TABS.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              className="admin-tabs__tab"
+              aria-selected={tab === key}
+              // 고르지 않은 탭은 Tab 키 순회에서 뺍니다. 묶음 전체가 한 번에
+              // 들어오고 나가는 것이 탭의 규칙입니다.
+              tabIndex={tab === key ? 0 : -1}
+              onClick={() => setTab(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {/*
+          로그아웃은 하루에 한 번 볼까 말까 한 것이라 엄지가 안 닿아도 됩니다.
+          판정 버튼 근처에 두면 그게 더 나쁩니다.
+        */}
+        <button type="button" className="admin-page__leave" onClick={leave}>
+          로그아웃
+        </button>
+      </div>
+
+      {phase.name === 'loading' && <p className="admin-page__message">불러오는 중…</p>}
 
       {phase.name === 'failed' && (
         <div className="admin-page__message" role="alert">
           <p>{phase.message}</p>
-          <button
-            type="button"
-            className="admin-page__retry"
-            onClick={() => session && void load(session)}
-          >
+          <button type="button" className="admin-page__retry" onClick={refresh}>
             다시 시도
           </button>
         </div>
       )}
 
-      {phase.name === 'ready' && phase.debug !== undefined && debugEnabled() && (
-        <pre className="admin-page__debug">{JSON.stringify(phase.debug, null, 1)}</pre>
+      {ready?.tab === 'places' && ready.debug !== undefined && debugEnabled() && (
+        <pre className="admin-page__debug">{JSON.stringify(ready.debug, null, 1)}</pre>
       )}
 
-      {phase.name === 'ready' && (
+      {ready?.tab === 'places' && (
         <ReviewQueue
-          places={phase.places}
+          places={ready.places}
           categories={categories}
           attributes={attributes}
           onDecide={decide}
-          onRefresh={() => session && void load(session)}
+          onRefresh={refresh}
         />
       )}
 
-      {/*
-        로그아웃은 하루에 한 번 볼까 말까 한 것이라 엄지가 안 닿아도 됩니다.
-        판정 버튼 근처에 두면 그게 더 나쁩니다.
-      */}
-      <button type="button" className="admin-page__leave" onClick={leave}>
-        로그아웃
-      </button>
+      {ready?.tab === 'reviews' && (
+        <VisitReviewQueue reviews={ready.reviews} onDecide={decideReview} onRefresh={refresh} />
+      )}
     </main>
   );
 }
