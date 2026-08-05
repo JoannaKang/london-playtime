@@ -88,13 +88,13 @@
 }
 
 /*
- * 나쁜 소식을 흐리게 만들지 않습니다. "계단만 있음"은 "엘리베이터 있음"보다
- * 판단에 더 비싼 정보입니다. 앞은 가지 않기로 결정시키고 뒤는 후보 하나를
- * 남길 뿐입니다. 다만 경고색으로 혼내지도 않습니다.
+ * 여기에 tone이 negative인 값에 물결 밑줄을 긋는 규칙이 있었습니다.
+ *
+ * 뜻은 "없음"이 아니라 "이건 걸림돌이 될 수 있다"였는데, 화면에서는
+ * 그렇게 안 읽혔습니다. 같은 "없음" 셋 중 하나에만 밑줄이 있으니 왜
+ * 저것만 다른지를 먼저 묻게 되고, 답을 알아야만 뜻이 통하는 표시는
+ * 표시로서 실패한 것입니다.
+ *
+ * tone 자체는 정의에 남습니다. 승인 카드가 계속 쓰고, 나중에 다른
+ * 방식으로 다시 그릴 수도 있습니다.
  */
-.attribute-grid__cell[data-tone='negative'] .attribute-grid__value {
-  text-decoration: underline;
-  text-decoration-style: wavy;
-  text-decoration-color: var(--border-strong);
-  text-underline-offset: 4px;
-}

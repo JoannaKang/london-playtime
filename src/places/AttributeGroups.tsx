@@ -54,13 +54,17 @@ export function AttributeGroups({ displays, groups }: AttributeGroupsProps) {
  * 듣는 구조가 같아야 합니다.
  */
 function AttributeGrid({ items }: { items: AttributeDisplay[] }) {
+  /*
+   * tone을 여기서는 그리지 않습니다. 값마다 무게가 다른 것은 맞지만, 그
+   * 차이를 밑줄 하나로 말하려 했더니 "왜 저것만 다르지"를 먼저 묻게 됐습니다.
+   * 정의의 tone은 그대로 있고 승인 카드가 씁니다.
+   */
   return (
     <dl className="attribute-grid">
       {items.map((item) => (
         <div
           key={item.key}
           className={`attribute-grid__cell attribute-grid__cell--${item.span}`}
-          data-tone={item.tone}
         >
           <dt className="attribute-grid__label">{item.label}</dt>
           <dd className="attribute-grid__value">{item.value}</dd>
