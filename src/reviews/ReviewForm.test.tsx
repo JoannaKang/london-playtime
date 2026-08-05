@@ -2,9 +2,17 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { INITIAL_CATEGORIES } from '../shared/taxonomy';
 import { ReviewForm } from './ReviewForm';
+import type { UploadedPhoto } from './uploadPhoto';
 
 const park = INITIAL_CATEGORIES.find((category) => category.slug === 'park');
 const good = '물놀이터는 6월 첫 주부터 열었어요. 수건 꼭 챙기세요.';
+
+const uploaded = (path: string): UploadedPhoto => ({
+  path,
+  width: 1600,
+  height: 1200,
+  blob: new Blob(['x'], { type: 'image/jpeg' }),
+});
 
 const setup = (props: Partial<Parameters<typeof ReviewForm>[0]> = {}) => {
   const onSubmit = vi.fn(async () => ({ ok: true as const }));
@@ -18,6 +26,7 @@ const setup = (props: Partial<Parameters<typeof ReviewForm>[0]> = {}) => {
       onSubmit={onSubmit}
       onCancel={onCancel}
       onDone={onDone}
+      upload={async () => uploaded('2026-08/a.jpg')}
       {...props}
     />,
   );
@@ -25,6 +34,24 @@ const setup = (props: Partial<Parameters<typeof ReviewForm>[0]> = {}) => {
 };
 
 const field = () => screen.getByRole('textbox');
+
+/*
+ * jsdom에는 createObjectURL이 없습니다. 없는 채로 두면 미리보기를 그리다
+ * 컴포넌트가 통째로 죽는데, 오류가 "textbox를 찾을 수 없다"로 나와서
+ * 원인이 사진 쪽이라는 것이 드러나지 않습니다.
+ *
+ * 한 번만 깔고 되돌리지 않습니다. afterEach에서 되돌리면 그 뒤에 도는
+ * 언마운트 정리가 없어진 함수를 부릅니다.
+ */
+let made = 0;
+const madeFrom = vi.fn((_source: Blob) => `blob:미리보기-${(made += 1)}`);
+
+beforeAll(() => {
+  URL.createObjectURL = madeFrom as unknown as typeof URL.createObjectURL;
+  URL.revokeObjectURL = () => {};
+});
+
+beforeEach(() => madeFrom.mockClear());
 
 describe('ReviewForm', () => {
   it('어느 장소에 쓰는지 보여준다', () => {
@@ -48,7 +75,7 @@ describe('ReviewForm', () => {
     await userEvent.type(field(), good);
     await userEvent.click(screen.getByRole('button', { name: '보내기' }));
 
-    expect(onSubmit).toHaveBeenCalledWith({ placeId: 'london-fields', body: good });
+    expect(onSubmit).toHaveBeenCalledWith({ placeId: 'london-fields', body: good, photos: [] });
     expect(onDone).toHaveBeenCalled();
   });
 
@@ -58,7 +85,7 @@ describe('ReviewForm', () => {
     await userEvent.type(field(), `   ${good}   `);
     await userEvent.click(screen.getByRole('button', { name: '보내기' }));
 
-    expect(onSubmit).toHaveBeenCalledWith({ placeId: 'london-fields', body: good });
+    expect(onSubmit).toHaveBeenCalledWith({ placeId: 'london-fields', body: good, photos: [] });
   });
 
   it('아무것도 안 적었으면 보낼 수 없다', () => {
@@ -158,5 +185,115 @@ describe('ReviewForm', () => {
     await userEvent.click(screen.getByRole('button', { name: '그만두기' }));
 
     expect(onCancel).toHaveBeenCalled();
+  });
+});
+
+/** 파일 고르기 칸. 화면에는 안 보이고 라벨이 대신 눌립니다. */
+const picker = () => document.querySelector('input[type="file"]') as HTMLInputElement;
+const pick = (name = 'a.jpg') =>
+  userEvent.upload(picker(), new File(['x'], name, { type: 'image/jpeg' }));
+
+describe('ReviewForm 사진', () => {
+  it('고른 사진을 올리고 미리보기를 보여준다', async () => {
+    const photo = uploaded('2026-08/a.jpg');
+    setup({ upload: async () => photo });
+
+    await pick();
+
+    // 고른 파일이 아니라 줄인 결과로 그립니다. 아이폰의 HEIC는 크롬에서
+    // 그대로는 안 그려집니다.
+    expect(await screen.findByRole('listitem')).toBeInTheDocument();
+    expect(screen.getByRole('img')).toHaveAttribute('width', '1600');
+    // 줄인 결과로 그려야 합니다. 고른 파일은 HEIC일 수 있고 크롬에서는
+    // 그대로 안 그려집니다.
+    // 같은 덩어리인지 봅니다. 값만 비교하면 빈 Blob끼리도 같다고 나옵니다.
+    expect(madeFrom.mock.calls[0][0]).toBe(photo.blob);
+  });
+
+  it('올린 사진의 경로를 후기와 함께 보낸다', async () => {
+    const { onSubmit } = setup();
+
+    await pick();
+    await userEvent.type(field(), good);
+    await userEvent.click(screen.getByRole('button', { name: '보내기' }));
+
+    // 파일이 아니라 경로만 보냅니다. 파일은 이미 저장소로 곧장 갔습니다.
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        photos: [{ path: '2026-08/a.jpg', width: 1600, height: 1200 }],
+      }),
+    );
+  });
+
+  it('사진 없이 글만 보내도 된다', async () => {
+    const { onSubmit } = setup();
+
+    await userEvent.type(field(), good);
+    await userEvent.click(screen.getByRole('button', { name: '보내기' }));
+
+    // 사진을 요구하면 집에서 떠올리며 쓰는 글이 통째로 막힙니다.
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ photos: [] }));
+  });
+
+  it('두 장을 채우면 더 고를 수 없다', async () => {
+    let count = 0;
+    setup({ upload: async () => uploaded(`2026-08/${(count += 1)}.jpg`) });
+
+    await pick('a.jpg');
+    await pick('b.jpg');
+
+    expect(await screen.findAllByRole('listitem')).toHaveLength(2);
+    expect(screen.queryByText(/＋ 사진/)).not.toBeInTheDocument();
+  });
+
+  it('뺀 사진은 함께 보내지 않는다', async () => {
+    const { onSubmit } = setup();
+
+    await pick();
+    await userEvent.click(await screen.findByRole('button', { name: '고른 사진 1 빼기' }));
+    await userEvent.type(field(), good);
+    await userEvent.click(screen.getByRole('button', { name: '보내기' }));
+
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ photos: [] }));
+  });
+
+  it('사진 올리기가 실패하면 그쪽 문구를 그대로 보여준다', async () => {
+    setup({
+      upload: async () => {
+        throw new Error('이 사진은 읽지 못했어요. 다른 사진으로 해볼까요?');
+      },
+    });
+
+    await pick();
+
+    // 사용자가 고칠 수 있는 말이라 우리 문구로 덮으면 손해입니다.
+    expect(await screen.findByRole('alert')).toHaveTextContent('다른 사진으로');
+  });
+
+  it('올리는 동안에는 보낼 수 없다', async () => {
+    setup({ upload: () => new Promise(() => {}) });
+
+    await userEvent.type(field(), good);
+    await pick();
+
+    // 다 안 올라간 사진의 경로를 붙여 보내면 그림 없는 후기가 승인 줄에 섭니다.
+    expect(await screen.findByText(/올리는 중/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '보내기' })).toBeDisabled();
+  });
+
+  it('무엇을 찍으면 좋은지 카테고리에 맞게 알려준다', () => {
+    setup();
+
+    expect(screen.getByText(park!.photoHint!)).toBeInTheDocument();
+  });
+
+  it('다른 집 아이 얼굴을 올리지 말라고 사진 고르기 옆에서 말한다', () => {
+    setup();
+
+    // "개인정보" 같은 법률 말투는 안 읽힙니다. 뒷문장이 대안을 주는 것도
+    // 중요합니다 — 금지만 하면 "그럼 놀이터 사진은 못 찍나?"에서 멈춥니다.
+    expect(screen.getByText(/다른 집 아이 얼굴/)).toBeInTheDocument();
+    expect(screen.getByText(/장소가 보이면 충분해요/)).toBeInTheDocument();
   });
 });

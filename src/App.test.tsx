@@ -146,6 +146,7 @@ describe('App', () => {
     expect(submitReview).toHaveBeenCalledWith({
       placeId: IMPORTED_PLACES[0].id,
       body: '물놀이터는 6월 첫 주부터 열었어요. 수건 꼭 챙기세요.',
+      photos: [],
     });
   });
 

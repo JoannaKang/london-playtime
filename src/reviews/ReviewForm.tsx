@@ -1,7 +1,8 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { checkProse, MAX_PROSE } from '../shared/proseText';
 import type { Category } from '../shared/taxonomy';
 import type { ReviewSubmitter } from './submitReview';
+import { uploadPhoto, type UploadedPhoto } from './uploadPhoto';
 import './ReviewForm.css';
 
 export interface ReviewFormProps {
@@ -13,7 +14,12 @@ export interface ReviewFormProps {
   onCancel: () => void;
   /** 보내고 나서. 부르는 쪽이 완료 화면을 띄웁니다. */
   onDone: () => void;
+  /** 사진 한 장을 줄여서 올립니다. 테스트에서 갈아끼웁니다. */
+  upload?: (file: Blob) => Promise<UploadedPhoto>;
 }
+
+/** 사용자가 든 예가 "입구"와 "피크닉 스팟" — 서로 다른 두 피사체입니다. */
+const MAX_PHOTOS = 2;
 
 /** 남은 글자를 알려주기 시작하는 지점. */
 const COUNTER_FROM = MAX_PROSE - 20;
@@ -32,15 +38,71 @@ export function ReviewForm({
   onSubmit,
   onCancel,
   onDone,
+  upload = uploadPhoto,
 }: ReviewFormProps) {
   const fieldId = useId();
   const errorId = useId();
+  const photoId = useId();
 
   const [body, setBody] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<string | undefined>(undefined);
   const [sending, setSending] = useState(false);
+  const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
+  const [adding, setAdding] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+
+  /*
+   * 미리보기 주소는 만든 만큼 놓아줘야 합니다.
+   *
+   * createObjectURL은 브라우저가 붙잡고 있는 참조라 스스로 사라지지 않습니다.
+   * 사진을 골랐다 뺐다 반복하면 그만큼 메모리에 쌓입니다.
+   */
+  const previews = useRef(new Map<string, string>());
+  useEffect(
+    () => () => {
+      for (const url of previews.current.values()) URL.revokeObjectURL(url);
+      previews.current.clear();
+    },
+    [],
+  );
+
+  const previewOf = (photo: UploadedPhoto) => {
+    const made = previews.current.get(photo.path);
+    if (made) return made;
+
+    const url = URL.createObjectURL(photo.blob);
+    previews.current.set(photo.path, url);
+    return url;
+  };
+
+  const addPhoto = async (file: File) => {
+    setAdding(true);
+    try {
+      const photo = await upload(file);
+      setPhotos((current) => [...current, photo]);
+      setError(null);
+    } catch (cause) {
+      // 사진 쪽 오류는 이미 한국어이고 사용자가 고칠 수 있는 말입니다.
+      setError(cause instanceof Error ? cause.message : '사진을 올리지 못했어요.');
+      setDetail(undefined);
+    } finally {
+      setAdding(false);
+      // 같은 사진을 다시 고를 수 있게 비웁니다. 안 비우면 change가 안 나서
+      // 뺐다가 같은 것을 다시 넣는 길이 막힙니다.
+      if (picker.current) picker.current.value = '';
+    }
+  };
+
+  const removePhoto = (path: string) => {
+    const made = previews.current.get(path);
+    if (made) {
+      URL.revokeObjectURL(made);
+      previews.current.delete(path);
+    }
+    setPhotos((current) => current.filter((photo) => photo.path !== path));
+  };
 
   const trimmed = body.trim();
   const left = MAX_PROSE - body.length;
@@ -60,7 +122,11 @@ export function ReviewForm({
     if (problem === 'link') return fail('후기에는 링크를 넣을 수 없어요.');
 
     setSending(true);
-    const result = await onSubmit({ placeId, body: trimmed });
+    const result = await onSubmit({
+      placeId,
+      body: trimmed,
+      photos: photos.map(({ path, width, height }) => ({ path, width, height })),
+    });
     setSending(false);
 
     if (result.ok) return onDone();
@@ -136,6 +202,78 @@ export function ReviewForm({
           </p>
         )}
 
+        {/*
+          사진은 선택입니다. 요구하면 집에서 떠올리며 쓰는 글이 통째로 막힙니다.
+          다녀온 그 자리에서만 쓸 수 있는 기능이 되어버립니다.
+        */}
+        <div className="review-form__photos">
+          <input
+            ref={picker}
+            type="file"
+            accept="image/*"
+            className="visually-hidden"
+            id={photoId}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void addPhoto(file);
+            }}
+          />
+
+          {photos.length > 0 && (
+            <ul className="review-form__thumbs">
+              {photos.map((photo, index) => (
+                <li key={photo.path} className="review-form__thumb">
+                  {/*
+                    alt를 비우면 장식으로 취급되어 낭독에서 통째로 사라집니다.
+                    방금 무엇을 골랐는지는 못 봐도, 몇 장을 붙였는지는 알아야
+                    "빼기" 버튼이 어느 것을 가리키는지 압니다.
+                  */}
+                  <img
+                    src={previewOf(photo)}
+                    alt={`고른 사진 ${index + 1}`}
+                    width={photo.width}
+                    height={photo.height}
+                  />
+                  <button
+                    type="button"
+                    className="review-form__drop"
+                    onClick={() => removePhoto(photo.path)}
+                    aria-label={`고른 사진 ${index + 1} 빼기`}
+                  >
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+                      <path
+                        d="M6 6 L18 18 M18 6 L6 18"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        fill="none"
+                      />
+                    </svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {photos.length < MAX_PHOTOS && (
+            <label className="review-form__add" htmlFor={photoId} aria-disabled={adding}>
+              {adding ? '올리는 중…' : `＋ 사진 (최대 ${MAX_PHOTOS}장)`}
+            </label>
+          )}
+
+          {/* 무엇을 찍어야 도움이 되는지는 카테고리마다 다릅니다. */}
+          {category?.photoHint && <p className="review-form__hint">{category.photoHint}</p>}
+          {/*
+            "개인정보" 같은 법률 말투는 안 읽힙니다. 부모에게 통하는 말은
+            "다른 집 아이"입니다 — 자기 아이를 지키고 싶은 마음이 그대로 남의
+            아이를 지키는 근거가 됩니다. 뒷문장이 대안을 주는 것도 중요합니다.
+            금지만 하면 "그럼 놀이터 사진은 못 찍나?"에서 멈춥니다.
+          */}
+          <p className="review-form__hint review-form__hint--warn">
+            다른 집 아이 얼굴이 나온 사진은 올리지 말아주세요. 장소가 보이면 충분해요.
+          </p>
+        </div>
+
         {error && (
           <p className="review-form__error" id={errorId} role="alert">
             {error}
@@ -153,7 +291,7 @@ export function ReviewForm({
           type="button"
           className="review-form__send"
           onClick={send}
-          disabled={sending || trimmed.length === 0}
+          disabled={sending || adding || trimmed.length === 0}
         >
           {sending ? '보내는 중' : '보내기'}
         </button>

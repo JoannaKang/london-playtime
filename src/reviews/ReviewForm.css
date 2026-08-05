@@ -161,3 +161,116 @@
   color: var(--text-secondary);
   cursor: default;
 }
+
+/* ---- 사진 ---- */
+
+.review-form__photos {
+  margin-top: var(--space-4);
+}
+
+.review-form__thumbs {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * 미리보기는 높이만 고정합니다.
+ *
+ * 비율을 고정해 잘라내면 세로로 찍은 입구 사진의 위아래가 절반쯤 사라지는데,
+ * 방금 고른 사진이 잘려 보이면 잘못 골랐다고 여기고 다시 고릅니다.
+ * 여기서 보는 것은 "이 사진이 맞나"지 구도가 아닙니다.
+ */
+.review-form__thumb {
+  position: relative;
+  flex: none;
+}
+
+.review-form__thumb img {
+  display: block;
+  height: 96px;
+  width: auto;
+  max-width: 160px;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  /* 내려받기 전에도 자리를 잡아둡니다. */
+  background: var(--surface-sunken);
+}
+
+/*
+ * 빼기 버튼.
+ *
+ * 사진 위에 얹히므로 어떤 사진에서도 보여야 합니다. 어두운 원에 흰 ✕라
+ * 밝은 하늘도 어두운 실내도 지나갑니다. 터치 자리는 32px이고, 작은
+ * 미리보기 위에서 이보다 키우면 사진을 통째로 덮습니다.
+ */
+.review-form__drop {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgb(34 27 38 / 78%);
+  color: var(--text-on-fill);
+  cursor: pointer;
+}
+
+/*
+ * 사진 고르기.
+ *
+ * label이지만 버튼처럼 보입니다. 진짜 input은 숨겨두는데, 그것을 그대로
+ * 그리면 기기마다 다른 "파일 선택" 버튼이 나와서 화면이 이 앱의 것이
+ * 아니게 됩니다.
+ *
+ * 점선 테두리를 쓰는 이유는 이것이 결과가 아니라 자리이기 때문입니다.
+ * 실선 알약으로 만들면 아래 보내기 버튼과 무게가 비슷해집니다.
+ */
+.review-form__add {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.review-form__add[aria-disabled='true'] {
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+/* 숨긴 input이 포커스를 받으면 이 라벨이 대신 표시를 냅니다. */
+.review-form__photos input:focus-visible + .review-form__thumbs + .review-form__add,
+.review-form__photos input:focus-visible + .review-form__add {
+  box-shadow: var(--focus-ring);
+}
+
+.review-form__hint {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+/*
+ * 아이 얼굴 안내만 본문색으로 둡니다.
+ *
+ * 회색으로 두면 안내 두 줄이 한 덩어리로 보여서 둘 다 안 읽힙니다.
+ * 붉은색은 쓰지 않습니다 -- 이건 오류가 아니라 부탁입니다.
+ */
+.review-form__hint--warn {
+  color: var(--text-primary);
+  font-weight: var(--weight-semi);
+}

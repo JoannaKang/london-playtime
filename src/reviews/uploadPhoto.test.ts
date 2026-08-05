@@ -21,7 +21,10 @@ describe('uploadPhoto', () => {
     const result = await uploadPhoto({} as Blob, { requestSlot: async () => slot, put, shrink });
 
     // 크기를 함께 돌려줘야 화면이 사진 자리를 미리 잡습니다.
-    expect(result).toEqual({ path: '2026-08/abc.jpg', width: 1600, height: 1200 });
+    expect(result).toMatchObject({ path: '2026-08/abc.jpg', width: 1600, height: 1200 });
+    // 줄인 결과를 함께 돌려줍니다. 고른 파일을 그대로 미리보기에 쓰면
+    // 아이폰의 HEIC가 크롬에서 안 그려집니다.
+    expect(result.blob).toEqual({ size: 200_000 });
     expect(put).toHaveBeenCalledWith(slot.url, expect.objectContaining({ size: 200_000 }));
   });
 

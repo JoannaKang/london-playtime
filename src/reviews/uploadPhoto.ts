@@ -18,6 +18,14 @@ export interface UploadedPhoto {
   path: string;
   width: number;
   height: number;
+  /**
+   * 줄인 결과. 화면이 미리보기에 씁니다.
+   *
+   * 고른 파일을 그대로 미리보기에 쓰면 아이폰의 HEIC가 크롬에서 안 그려집니다.
+   * 여기 담긴 것은 이미 JPEG이라 어디서나 뜹니다. 올린 사진을 다시 내려받아
+   * 보여줄 필요도 없습니다 -- 방금 만든 것이 손안에 있습니다.
+   */
+  blob: Blob;
 }
 
 export class PhotoUploadFailed extends Error {}
@@ -61,7 +69,7 @@ export async function uploadPhoto(file: Blob, deps: UploadDeps = {}): Promise<Up
     throw new PhotoUploadFailed(`사진을 올리지 못했어요. (${result.status})`);
   }
 
-  return { path: slot.path, width, height };
+  return { path: slot.path, width, height, blob };
 }
 
 function asFailure(error: unknown, fallback: string): PhotoUploadFailed {
