@@ -6,6 +6,7 @@ import { MapView } from './maps/MapView';
 import { PlaceMarkers } from './places/PlaceMarkers';
 import { PlaceSheet } from './places/PlaceSheet';
 import { createPlacesFetcher } from './places/fetchApprovedPlaces';
+import { createReviewsFetcher, type ReviewsFetcher } from './reviews/fetchReviews';
 import { usePlaces, type PlacesFetcher } from './places/usePlaces';
 import { createPlaceFinder, type PlaceFinder } from './submit/findPlaceByName';
 import { PinPicker } from './submit/PinPicker';
@@ -23,6 +24,7 @@ const defaultFinder = createPlaceFinder(import.meta.env.VITE_GOOGLE_MAPS_API_KEY
  * 다시 불러오기가 시작됩니다. 승인 화면에서 실제로 겪은 무한 루프입니다.
  */
 const defaultPlaces = createPlacesFetcher(import.meta.env);
+const defaultReviews = createReviewsFetcher(import.meta.env);
 
 export interface AppProps {
   /** 테스트에서 SDK 로딩을 대신하기 위한 주입 지점입니다. */
@@ -33,6 +35,8 @@ export interface AppProps {
   findPlace?: PlaceFinder;
   /** 지도에 찍을 장소를 가져오는 함수. 기본값은 Supabase에서 승인된 것만 읽습니다. */
   fetchPlaces?: PlacesFetcher;
+  /** 시트가 열린 장소의 후기를 가져옵니다. */
+  loadReviews?: ReviewsFetcher;
 }
 
 export default function App({
@@ -40,6 +44,7 @@ export default function App({
   submitPlace = postSubmission,
   findPlace = defaultFinder,
   fetchPlaces = defaultPlaces,
+  loadReviews = defaultReviews,
 }: AppProps) {
   const { places } = usePlaces(fetchPlaces);
   const { categories, attributes, groups } = useTaxonomy();
@@ -116,6 +121,7 @@ export default function App({
           groups={groups}
           onClose={() => setSelectedPlaceId(null)}
           onHeightChange={setSheetHeight}
+          loadReviews={loadReviews}
         />
       ) : (
         // 시트가 열려 있으면 필터도 등록 버튼도 지웁니다. 지도 위에 뜨는

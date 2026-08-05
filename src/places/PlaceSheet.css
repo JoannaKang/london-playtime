@@ -203,49 +203,6 @@
   }
 }
 
-/*
- * 후기가 아직 없을 때.
- *
- * 「첫 후기 쓰기」를 브랜드색으로 채우지 않습니다. 바로 아래 액션 바의
- * 「길찾기」가 이미 채워져 있어서, 둘 다 채우면 무엇이 이 화면의 행동인지
- * 흐려집니다.
- */
-.place-sheet__empty {
-  padding: var(--space-6) var(--space-2) var(--space-5);
-  text-align: center;
-}
-
-.place-sheet__empty-lead {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-}
-
-.place-sheet__empty-body {
-  /* 한 줄이 너무 길면 가운데 정렬이 오히려 읽기 나빠집니다. */
-  max-width: 280px;
-  margin: var(--space-2) auto 0;
-  font-size: var(--text-base);
-  line-height: 1.75;
-  color: var(--text-secondary);
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-
-.place-sheet__empty-cta {
-  min-height: 48px;
-  margin-top: var(--space-5);
-  padding: 0 var(--space-6);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  font: inherit;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semi);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
 .place-sheet__summary {
   margin: var(--space-4) 0 0;
   font-size: var(--text-body);

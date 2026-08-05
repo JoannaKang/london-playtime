@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { attributesForCategory } from '../shared/attributesForCategory';
 import type { Place } from '../shared/place';
+import type { PlaceReview } from '../shared/review';
 import type { AttributeDefinition, AttributeGroup, Category } from '../shared/taxonomy';
 import { useRadioKeys } from '../submit/useRadioKeys';
 import { AttributeGroups } from './AttributeGroups';
+import { ReviewsPanel } from '../reviews/ReviewsPanel';
 import { describeAttribute } from './describeAttribute';
 import { useHorizontalSwipe } from './useHorizontalSwipe';
 import './PlaceSheet.css';
@@ -24,6 +26,13 @@ export interface PlaceSheetProps {
    * 반응이 없으면 그다음부터는 고장 난 화면으로 기억합니다.
    */
   onWriteReview?: () => void;
+  /**
+   * 이 장소의 후기를 가져옵니다. 없으면 후기 탭이 늘 빈 자리를 보여줍니다.
+   *
+   * 넘기지 않아도 화면은 성립합니다. 후기를 아직 안 이은 화면(스크린샷 도구,
+   * 미리보기)에서 시트만 그려보려는 경우가 있습니다.
+   */
+  loadReviews?: (placeId: string) => Promise<PlaceReview[]>;
 }
 
 const TABS = ['info', 'reviews'] as const;
@@ -46,6 +55,7 @@ export function PlaceSheet({
   onClose,
   onHeightChange,
   onWriteReview,
+  loadReviews,
 }: PlaceSheetProps) {
   const nameId = useId();
   const panelId = useId();
@@ -115,9 +125,11 @@ export function PlaceSheet({
    * 않으면 후기 탭으로 옮긴 뒤 지도가 예전 높이로 계산해서, 방금 누른 핀이
    * 시트 뒤에 숨거나 엉뚱하게 위로 올라갑니다.
    */
-  useEffect(() => {
+  const measureNow = useCallback(() => {
     if (sheet.current) onHeightRef.current?.(sheet.current.getBoundingClientRect().height);
-  }, [tab]);
+  }, []);
+
+  useEffect(measureNow, [tab, measureNow]);
 
   useEffect(() => {
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -220,7 +232,23 @@ export function PlaceSheet({
         {...swipe}
       >
         {tab === 'reviews' ? (
-          <ReviewsEmpty category={category} onWrite={onWriteReview} />
+          <ReviewsPanel
+            /*
+             * 장소마다 새로 마운트합니다. useAsyncResource는 [attempt]로만
+             * 다시 도는데, 다른 핀을 눌러도 이 시트는 언마운트되지 않습니다.
+             *
+             * 지금은 이것이 없어도 맞게 동작합니다 — 장소가 바뀌면 탭이
+             * 정보로 돌아가고, 후기 탭을 다시 누를 때 패널이 새로 그려지기
+             * 때문입니다. 그래도 두는 이유는 이 패널의 규칙("한 번 마운트에
+             * 한 장소")을 탭이 어떻게 동작하는지와 무관하게 지키기 위해서입니다.
+             * 탭 초기화를 나중에 누가 빼도 여기서 조용히 어긋나지 않습니다.
+             */
+            key={place.id}
+            category={category}
+            load={() => (loadReviews ? loadReviews(place.id) : Promise.resolve([]))}
+            onWrite={onWriteReview}
+            onSettled={measureNow}
+          />
         ) : (
           <>
             {/*
@@ -266,43 +294,6 @@ export function PlaceSheet({
         </a>
       </div>
     </aside>
-  );
-}
-
-/**
- * 후기가 아직 없을 때.
- *
- * 빈 상자를 두지 않습니다. 이 자리의 유일한 목적은 첫 후기를 받아내는 것이고,
- * 빈 화면에서 사람이 움직이는 건 아무것도 없다는 사실 때문이 아니라
- * 무엇을 쓰면 되는지 알 때입니다. 그래서 가운데 문장이 예를 듭니다.
- *
- * 예시는 카테고리 정의가 갖습니다. 공원에서 키즈 메뉴를 묻거나 카페에서
- * 물놀이터를 물으면, 예시가 도움이 아니라 이 서비스가 여기를 모른다는
- * 증거가 됩니다.
- */
-function ReviewsEmpty({ category, onWrite }: { category?: Category; onWrite?: () => void }) {
-  const hint = category?.reviewHint;
-
-  return (
-    <div className="place-sheet__empty">
-      <p className="place-sheet__empty-lead">아직 방문 후기가 없어요.</p>
-      {/*
-        정의가 갖는 것은 앞의 조각 하나뿐입니다. 뒷문장을 카테고리마다 따로
-        두면 말투를 손볼 때 일곱 군데가 서로 어긋납니다.
-
-        정의를 아직 못 읽었거나 카테고리가 내려간 경우에는 조각 없이 뒷문장만
-        씁니다. 문장이 짧아질 뿐 뜻은 그대로입니다.
-      */}
-      <p className="place-sheet__empty-body">
-        {hint ? `${hint} 같은 건 ` : ''}가보기 전에는 알 수가 없어요. 다녀오셨다면 한 줄
-        남겨주세요.
-      </p>
-      {onWrite && (
-        <button type="button" className="place-sheet__empty-cta" onClick={onWrite}>
-          첫 후기 쓰기
-        </button>
-      )}
-    </div>
   );
 }
 

@@ -31,6 +31,40 @@ const VIEWPORT = { width: 390, height: 844 };
  * 첫 번째가 시트를 여는 장소입니다. 묶음이 둘 이상 나오도록 속성을
  * 골고루 채웠습니다 — 묶음 하나짜리 시트로는 묶음 사이 경계를 볼 수 없습니다.
  */
+/*
+ * 후기는 두 번째 장소(공원)에만 답니다.
+ *
+ * 카페 시트에서는 빈 자리를, 공원에서는 목록을 봅니다. 한쪽만 찍으면 둘 중
+ * 하나는 아무도 눈으로 못 봅니다. 날짜를 일부러 벌려서 "며칠 전"과 연월
+ * 두 가지 표기가 한 화면에 함께 나오게 했습니다.
+ */
+const REVIEW_ROWS = [
+  {
+    id: 'rev-1',
+    place_id: 'london-fields',
+    body: '물놀이터는 올여름 6월 첫 주부터 열었어요. 수건이랑 갈아입을 옷 꼭 챙기세요.',
+    photos: [],
+    status: 'approved',
+    created_at: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+  },
+  {
+    id: 'rev-2',
+    place_id: 'london-fields',
+    body: '공원 남쪽 문으로 들어가면 놀이터가 훨씬 가까워요. 정문은 한참 걸어야 해요.',
+    photos: [],
+    status: 'approved',
+    created_at: '2026-03-14T10:00:00.000Z',
+  },
+  {
+    id: 'rev-3',
+    place_id: 'london-fields',
+    body: '카페 옆 화장실에 기저귀 갈이대가 생겼어요.',
+    photos: [],
+    status: 'approved',
+    created_at: '2025-08-02T10:00:00.000Z',
+  },
+];
+
 const PLACE_ROWS = [
   {
     id: 'scenery',
@@ -118,6 +152,20 @@ async function capture() {
    * 전부 안 찍혔습니다. 진짜 데이터베이스를 붙이면 그림이 그날 등록된
    * 장소에 따라 달라져서 비교할 수가 없기도 합니다.
    */
+  /*
+   * 후기를 장소보다 먼저 등록합니다.
+   *
+   * 아래 장소 패턴은 끝이 별표라서 place_reviews 주소까지 함께 잡습니다.
+   * 순서를 바꾸면 후기 요청에 장소 목록이 돌아오고, 그러면 후기 탭이 늘
+   * 비어 보이는데 이유를 찾기가 아주 어렵습니다.
+   */
+  await page.route('**/rest/v1/place_reviews*', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(REVIEW_ROWS),
+    }),
+  );
   await page.route('**/rest/v1/places*', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(PLACE_ROWS) }),
   );
@@ -149,8 +197,14 @@ async function capture() {
    * 지금은 후기가 없어서 빈 자리만 나오는데 그게 이 화면의 핵심입니다 —
    * 카테고리마다 다른 예시 문구가 실제로 어떻게 읽히는지가 여기서 드러납니다.
    */
-  await page.getByRole('tab', { name: '방문 후기' }).click();
-  await shoot(page, '08-sheet-reviews-empty');
+  await page.getByRole('tab', { name: /방문 후기/ }).click();
+  await shoot(page, '08-sheet-reviews');
+
+  // 카페에는 후기를 달지 않았습니다. 빈 자리와 카테고리별 안내 문구는
+  // 그쪽에서만 볼 수 있습니다.
+  await openSheet(page, 0);
+  await page.getByRole('tab', { name: /방문 후기/ }).click();
+  await shoot(page, '09-sheet-reviews-empty');
 
   await capturePins(page);
   await captureSubmitFlow(context, page);
@@ -270,7 +324,14 @@ async function openSheet(page: Page, index: number) {
 
 async function shoot(page: Page, name: string, fullPage = false) {
   const path = `${OUT_DIR}/${name}.png`;
-  await page.screenshot({ path, fullPage });
+  /*
+   * 애니메이션을 끝낸 자리에서 찍습니다.
+   *
+   * 탭 패널은 들어올 때 160ms 동안 흐리게 시작합니다. 누르자마자 찍으면
+   * 그 중간이 찍혀서 글자가 통째로 회색으로 나옵니다. 실제 색이 아닌데
+   * 그림만 보면 대비가 잘못된 줄 알고 멀쩡한 값을 고치게 됩니다.
+   */
+  await page.screenshot({ path, fullPage, animations: 'disabled' });
   console.log(`  ${path}`);
 }
 

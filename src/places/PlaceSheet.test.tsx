@@ -320,6 +320,50 @@ describe('PlaceSheet', () => {
     expect(onHeightChange).toHaveBeenCalled();
   });
 
+  it('그 장소의 후기를 가져와 보여준다', async () => {
+    const loadReviews = vi.fn(async (placeId: string) => [
+      {
+        id: 'r1',
+        placeId,
+        body: '물놀이터는 6월 첫 주부터 열었어요.',
+        photos: [],
+        status: 'approved' as const,
+        createdAt: '2026-06-18T09:00:00.000Z',
+      },
+    ]);
+    render(
+      <PlaceSheet
+        place={museum}
+        category={museumCategory}
+        attributes={INITIAL_ATTRIBUTES}
+        onClose={vi.fn()}
+        loadReviews={loadReviews}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('tab', { name: /방문 후기/ }));
+
+    expect(await screen.findByText('물놀이터는 6월 첫 주부터 열었어요.')).toBeInTheDocument();
+    expect(loadReviews).toHaveBeenCalledWith(museum.id);
+  });
+
+  it('다른 핀을 누르면 그 장소의 후기를 다시 가져온다', async () => {
+    const park: Place = { ...museum, id: 'london-fields', name: 'London Fields' };
+    const loadReviews = vi.fn(async () => []);
+    const props = { attributes: INITIAL_ATTRIBUTES, onClose: vi.fn(), loadReviews };
+    const { rerender } = render(<PlaceSheet place={museum} {...props} />);
+
+    await userEvent.click(screen.getByRole('tab', { name: /방문 후기/ }));
+    expect(loadReviews).toHaveBeenLastCalledWith('young-va');
+
+    rerender(<PlaceSheet place={park} {...props} />);
+    await userEvent.click(screen.getByRole('tab', { name: /방문 후기/ }));
+
+    // 시트는 언마운트되지 않습니다. 다시 부르지 않으면 앞 장소의 후기가
+    // 다른 장소의 이름 아래 그대로 남습니다.
+    expect(loadReviews).toHaveBeenLastCalledWith('london-fields');
+  });
+
   it('왼쪽으로 밀면 후기 탭으로 넘어간다', () => {
     setup();
     const panel = screen.getByRole('tabpanel');
