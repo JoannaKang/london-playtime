@@ -80,9 +80,18 @@ describe('PlaceSheet', () => {
   it('속성을 묶어서 제목과 함께 보여준다', () => {
     setup();
 
-    // 알약 나열에는 무엇을 말하는 목록인지 알려주는 것이 없었습니다.
-    expect(screen.getByRole('heading', { name: '들어가는 길' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '아이 돌봄' })).toBeInTheDocument();
+    /*
+     * 알약 나열에는 무엇을 말하는 목록인지 알려주는 것이 없었습니다.
+     *
+     * 제목 문구를 여기 적어두지 않습니다. 라벨은 DB에서 오는 값이고
+     * 운영 중에 바뀝니다 — 실제로 세 번 바뀌었고 그때마다 이 테스트가
+     * 깨졌습니다. 확인할 것은 "그 이름이 떴는가"지 "그 문구인가"가 아닙니다.
+     */
+    const labelOf = (slug: string) =>
+      INITIAL_ATTRIBUTE_GROUPS.find((group) => group.slug === slug)?.label ?? '';
+
+    expect(screen.getByRole('heading', { name: labelOf('access') })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: labelOf('care') })).toBeInTheDocument();
   });
 
   it('숫자를 사람이 쓰는 말로 보여준다', () => {
