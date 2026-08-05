@@ -109,8 +109,15 @@
   overflow-wrap: anywhere;
 }
 
+/*
+ * 주소는 시설 정보 뒤에 옵니다.
+ *
+ * 8px만 띄우면 마지막 묶음에 딱 붙어서 그 묶음의 항목처럼 읽힙니다.
+ * 공원 시트에서 주소가 "놀거리" 아래 붙어 물놀이 다음 줄로 보였습니다.
+ * 묶음 사이 간격(16px)만큼 띄워서 묶음 밖이라는 것을 자리로 말합니다.
+ */
 .place-sheet__address {
-  margin: var(--space-2) 0 0;
+  margin: var(--space-4) 0 0;
   font-size: var(--text-base);
   color: var(--text-secondary);
   overflow-wrap: anywhere;

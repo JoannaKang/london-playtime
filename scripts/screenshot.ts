@@ -129,12 +129,18 @@ async function capture() {
   await page.waitForSelector('.category-filter__chip');
   await shoot(page, '01-map');
 
-  await page.evaluate(() => {
-    const markers = (window as unknown as Record<string, MarkerStub[]>).__mapStubMarkers;
-    markers[0]?.listeners.click?.();
-  });
-  await page.waitForSelector('[role="dialog"]');
+  await openSheet(page, 0);
   await shoot(page, '02-sheet');
+
+  /*
+   * 두 번째 장소도 엽니다.
+   *
+   * 카테고리마다 뜨는 묶음이 다릅니다. 카페에는 '놀거리'가 통째로 없고
+   * 공원에는 '들어가는 길'이 없습니다. 한 장만 찍으면 그 카테고리에서
+   * 안 그려지는 묶음은 아무도 눈으로 못 봅니다.
+   */
+  await openSheet(page, 1);
+  await shoot(page, '04-sheet-park');
 
   await capturePins(page);
   await captureSubmitFlow(context, page);
@@ -234,6 +240,21 @@ async function capturePins(page: Page) {
     </style>${rows}`,
   );
   await shoot(page, '03-pins', false);
+}
+
+/** 핀을 눌러 상세 시트를 엽니다. 이미 열려 있으면 닫고 다시 엽니다. */
+async function openSheet(page: Page, index: number) {
+  const close = page.getByRole('button', { name: '닫기' });
+  if (await close.isVisible().catch(() => false)) {
+    await close.click();
+    await page.waitForSelector('[role="dialog"]', { state: 'detached' });
+  }
+
+  await page.evaluate((which: number) => {
+    const markers = (window as unknown as Record<string, MarkerStub[]>).__mapStubMarkers;
+    markers[which]?.listeners.click?.();
+  }, index);
+  await page.waitForSelector('[role="dialog"]');
 }
 
 async function shoot(page: Page, name: string, fullPage = false) {
