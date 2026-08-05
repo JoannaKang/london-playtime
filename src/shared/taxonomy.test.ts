@@ -185,6 +185,31 @@ describe('속성 묶음', () => {
     }
   });
 
+  it('놀거리와 알아둘 점이 섞여 있지 않다', () => {
+    /*
+     * 한때 한 묶음이었습니다. "가기 전에 준비할 것"이라는 뜻이었는데
+     * 공원과 도서관을 넣으면서 "그곳에 뭐가 있나"가 섞여 들어왔습니다.
+     * 같은 제목 아래에서 클래스는 "예약하고 가라"를, 공원은 "여기 모래밭
+     * 있다"를 말하고 있었습니다.
+     *
+     * 공원에서 모래놀이와 물놀이는 그날 목적지를 정하는 정보입니다.
+     * "그 밖의 것" 자루에 두면 훑는 눈이 건너뜁니다.
+     */
+    const groupOf = (key: string) =>
+      INITIAL_ATTRIBUTES.find((attribute) => attribute.key === key)?.groupSlug;
+
+    for (const key of ['sandPlay', 'waterPlay', 'rhymeTime']) {
+      expect(groupOf(key), `${key}`).toBe('play');
+    }
+    // 앉아서 먹이고 물병 채우는 일은 놀거리가 아니라 돌봄입니다.
+    for (const key of ['picnicTable', 'waterFountain']) {
+      expect(groupOf(key), `${key}`).toBe('care');
+    }
+    for (const key of ['ageBands', 'noiseTolerance', 'durationMinutes', 'bookingRequired']) {
+      expect(groupOf(key), `${key}`).toBe('plan');
+    }
+  });
+
   it('묶음마다 속한 속성이 하나 이상 있다', () => {
     // 빈 묶음의 제목은 정보가 아니라 잡음입니다.
     for (const group of INITIAL_ATTRIBUTE_GROUPS) {

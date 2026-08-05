@@ -173,12 +173,34 @@ export const INITIAL_ATTRIBUTE_GROUPS: AttributeGroup[] = [
     order: 2,
     isActive: true,
   },
+  /*
+   * "그곳에서 아이가 뭘 하나"를 따로 뗍니다.
+   *
+   * 원래 이 항목들은 '알아둘 점'에 있었습니다. 그 묶음이 "가기 전에 준비할
+   * 것"이었을 때는 맞았는데, 공원과 도서관을 넣으면서 성격이 다른 것들이
+   * 한 자루에 섞였습니다. 같은 제목 아래에서 클래스는 "예약하고 가라"를,
+   * 공원은 "여기 모래밭 있다"를 말하고 있었습니다.
+   *
+   * 둘 다 정확히 부를 수 있는 이름이 한국어에 없어서 이름을 세 번 고쳤습니다.
+   * 고칠 것은 이름이 아니라 묶음이었습니다.
+   *
+   * 무엇보다 공원에서 모래놀이와 물놀이는 그날 목적지를 정하는 정보입니다.
+   * "그 밖의 것" 자루에 두면 훑는 눈이 건너뜁니다.
+   */
+  {
+    slug: 'play',
+    label: '놀거리',
+    question: '아이가 여기서 뭘 하나요?',
+    iconKey: 'ball',
+    order: 3,
+    isActive: true,
+  },
   {
     slug: 'plan',
     label: '알아둘 점',
     question: '준비할 게 있나요, 얼마나 걸리나요?',
     iconKey: 'clock',
-    order: 3,
+    order: 4,
     isActive: true,
   },
 ];
@@ -417,7 +439,14 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     },
   },
 
-  // ---- 알아둘 점 ----
+  /*
+   * ---- 놀거리와 알아둘 점 ----
+   *
+   * 아래 구역은 두 묶음이 섞여 있습니다. 이 파일에서의 줄 순서는 읽기
+   * 편하려고 둔 것일 뿐, 화면이 보는 것은 각 속성의 groupSlug입니다.
+   * 피크닉 테이블과 음수대는 여기 적혀 있지만 '아이 돌봄'으로 갑니다 —
+   * 앉아서 먹이고 물병 채우는 일은 놀거리가 아니라 돌봄입니다.
+   */
   {
     key: 'ageBands',
     label: '적합 연령',
@@ -456,7 +485,7 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     order: 1,
     isActive: true,
     showInFilter: true,
-    groupSlug: 'plan',
+    groupSlug: 'play',
     importance: 'primary',
     booleanDisplay: {
       true: { text: '있음', tone: 'positive' },
@@ -485,7 +514,7 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     order: 5,
     isActive: true,
     showInFilter: true,
-    groupSlug: 'plan',
+    groupSlug: 'play',
     importance: 'primary',
     booleanDisplay: {
       true: { text: '있음', tone: 'positive' },
@@ -505,7 +534,7 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     order: 6,
     isActive: true,
     showInFilter: true,
-    groupSlug: 'plan',
+    groupSlug: 'care',
     importance: 'secondary',
     booleanDisplay: {
       true: { text: '있음', tone: 'positive' },
@@ -524,7 +553,7 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     order: 7,
     isActive: true,
     showInFilter: true,
-    groupSlug: 'plan',
+    groupSlug: 'care',
     importance: 'secondary',
     booleanDisplay: {
       true: { text: '있음', tone: 'positive' },
@@ -589,7 +618,7 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     isActive: true,
     // 자유 텍스트라 값이 제각각이어서 필터로 묶이지 않습니다.
     showInFilter: false,
-    groupSlug: 'plan',
+    groupSlug: 'play',
     /*
      * 필터에는 안 올리지만 무게는 primary입니다. 둘은 별개입니다 —
      * 이건 도서관에 갈지 정하는 세 가지 중 하나라 등록 폼에서 접히면
