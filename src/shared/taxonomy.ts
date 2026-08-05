@@ -419,6 +419,36 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     },
   },
   /*
+   * 실내에 머물러야 하는 곳에서는 이게 머무는 시간을 정합니다.
+   *
+   * 런던은 에어컨이 있는 게 당연하지 않습니다. 오래된 건물이 많고 여름이
+   * 짧다는 이유로 안 넣은 곳이 흔한데, 그래서 있고 없고가 실제로 갈립니다.
+   * 더운 날 아이를 데리고 들어갔다가 아이가 늘어지면 삼십 분 만에 나옵니다.
+   *
+   * 공원에는 묻지 않습니다. 실내가 아닌 곳에서는 답이 없는 질문입니다.
+   */
+  {
+    key: 'airConditioning',
+    label: '에어컨',
+    type: 'boolean',
+    categorySlugs: ['restaurant', 'cafe', 'museum', 'class', 'library'],
+    order: 3,
+    isActive: true,
+    showInFilter: true,
+    groupSlug: 'care',
+    /*
+     * 접지 않고 먼저 보여줍니다. 새로 만든 속성은 접어두면 아무도 안 적고,
+     * 안 적히면 아무도 안 봅니다. 실내 카테고리는 이걸로 먼저 보여줄
+     * 질문이 넷이 되는데, 상한 안입니다.
+     */
+    importance: 'primary',
+    booleanDisplay: {
+      true: { text: '있음', tone: 'positive' },
+      // 없다고 안 갈 이유는 아닙니다. 더운 날에만 걸립니다.
+      false: { text: '없음', tone: 'neutral' },
+    },
+  },
+  /*
    * 영국은 어디서든 수유하는 문화라 수유실 유무가 방문을 포기할 이유는 아닙니다.
    * 있으면 반가운 정보이므로 세부정보에만 표시하고 필터로는 만들지 않습니다.
    * 없다는 답에 negative가 아니라 neutral을 준 것도 같은 이유입니다.

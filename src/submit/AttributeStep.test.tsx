@@ -67,6 +67,9 @@ describe('AttributeStep', () => {
 
   it('펼친 뒤에도 버튼이 사라지지 않아 되접을 수 있다', async () => {
     setup('cafe');
+    // 접힌 상태의 개수를 세어둡니다. 숫자를 적어두면 속성이 하나 늘 때마다
+    // 되접기와 무관한 이유로 이 테스트가 깨집니다.
+    const folded = visibleQuestions().length;
     const more = screen.getByRole('button', { name: /더 자세히 알려주기/ });
 
     await userEvent.click(more);
@@ -75,7 +78,7 @@ describe('AttributeStep', () => {
     expect(more).toHaveFocus();
 
     await userEvent.click(screen.getByRole('button', { name: '접기' }));
-    expect(visibleQuestions()).toHaveLength(3);
+    expect(visibleQuestions()).toHaveLength(folded);
   });
 
   it('모름이 부끄러운 답이 아니라고 먼저 말한다', () => {
