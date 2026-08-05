@@ -7,6 +7,8 @@ import { PlaceMarkers } from './places/PlaceMarkers';
 import { PlaceSheet } from './places/PlaceSheet';
 import { createPlacesFetcher } from './places/fetchApprovedPlaces';
 import { createReviewsFetcher, type ReviewsFetcher } from './reviews/fetchReviews';
+import { ReviewForm } from './reviews/ReviewForm';
+import { postReview, type ReviewSubmitter } from './reviews/submitReview';
 import { usePlaces, type PlacesFetcher } from './places/usePlaces';
 import { createPlaceFinder, type PlaceFinder } from './submit/findPlaceByName';
 import { PinPicker } from './submit/PinPicker';
@@ -37,6 +39,8 @@ export interface AppProps {
   fetchPlaces?: PlacesFetcher;
   /** 시트가 열린 장소의 후기를 가져옵니다. */
   loadReviews?: ReviewsFetcher;
+  /** 후기를 서버로 보냅니다. */
+  submitReview?: ReviewSubmitter;
 }
 
 export default function App({
@@ -45,6 +49,7 @@ export default function App({
   findPlace = defaultFinder,
   fetchPlaces = defaultPlaces,
   loadReviews = defaultReviews,
+  submitReview = postReview,
 }: AppProps) {
   const { places } = usePlaces(fetchPlaces);
   const { categories, attributes, groups } = useTaxonomy();
@@ -55,6 +60,14 @@ export default function App({
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   // 시트를 그린 뒤에야 높이를 알 수 있어서 상태로 들고 있습니다.
   const [sheetHeight, setSheetHeight] = useState(0);
+  /*
+   * 후기를 쓰는 중인지.
+   *
+   * 장소 등록과 달리 어느 장소에 쓰는지가 함께 필요한데, 그건 열려 있는
+   * 시트가 이미 알고 있습니다. 그래서 불리언 하나면 충분합니다.
+   */
+  const [writingReview, setWritingReview] = useState(false);
+  const [reviewDone, setReviewDone] = useState(false);
 
   const visiblePlaces = useMemo(
     () =>
@@ -113,6 +126,33 @@ export default function App({
         />
       )}
 
+      {selectedPlace && writingReview && (
+        <ReviewForm
+          placeId={selectedPlace.id}
+          placeName={selectedPlace.name}
+          category={categories.find((c) => c.slug === selectedPlace.categorySlug)}
+          onSubmit={submitReview}
+          onCancel={() => setWritingReview(false)}
+          onDone={() => {
+            setWritingReview(false);
+            setReviewDone(true);
+          }}
+        />
+      )}
+
+      {/*
+        보낸 뒤 한 줄.
+        
+        승인 전에는 지도에 안 보입니다. 그 말을 안 하면 다음에 열었을 때
+        자기 글이 없는 걸 보고 "무시당했다"가 됩니다. 한 번 그렇게 판정되면
+        두 번째 후기는 없습니다.
+      */}
+      {reviewDone && (
+        <p className="app__toast" role="status" onAnimationEnd={() => setReviewDone(false)}>
+          고마워요. 확인하고 올릴게요. 그때까지는 지도에 안 보여요.
+        </p>
+      )}
+
       {selectedPlace ? (
         <PlaceSheet
           place={selectedPlace}
@@ -122,6 +162,7 @@ export default function App({
           onClose={() => setSelectedPlaceId(null)}
           onHeightChange={setSheetHeight}
           loadReviews={loadReviews}
+          onWriteReview={() => setWritingReview(true)}
         />
       ) : (
         // 시트가 열려 있으면 필터도 등록 버튼도 지웁니다. 지도 위에 뜨는

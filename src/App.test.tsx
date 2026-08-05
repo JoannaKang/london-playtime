@@ -120,6 +120,77 @@ describe('App', () => {
     ).toBeInTheDocument();
   });
 
+  it('핀에서 후기 쓰기까지 이어진다', async () => {
+    const submitReview = vi.fn(async () => ({ ok: true as const }));
+    render(
+      <App
+        loadScript={() => Promise.resolve()}
+        fetchPlaces={fixture}
+        loadReviews={async () => []}
+        submitReview={submitReview}
+      />,
+    );
+    await waitFor(() => expect(markerClicks).toHaveLength(IMPORTED_PLACES.length));
+
+    act(() => markerClicks[0]());
+    await userEvent.click(await screen.findByRole('tab', { name: /방문 후기/ }));
+    await userEvent.click(await screen.findByRole('button', { name: '첫 후기 쓰기' }));
+
+    await userEvent.type(
+      screen.getByRole('textbox'),
+      '물놀이터는 6월 첫 주부터 열었어요. 수건 꼭 챙기세요.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: '보내기' }));
+
+    // 어느 장소에 쓰는지가 화면을 타고 끝까지 전해져야 합니다.
+    expect(submitReview).toHaveBeenCalledWith({
+      placeId: IMPORTED_PLACES[0].id,
+      body: '물놀이터는 6월 첫 주부터 열었어요. 수건 꼭 챙기세요.',
+    });
+  });
+
+  it('보내고 나면 승인 전에는 안 보인다고 알려준다', async () => {
+    render(
+      <App
+        loadScript={() => Promise.resolve()}
+        fetchPlaces={fixture}
+        loadReviews={async () => []}
+        submitReview={async () => ({ ok: true })}
+      />,
+    );
+    await waitFor(() => expect(markerClicks).toHaveLength(IMPORTED_PLACES.length));
+
+    act(() => markerClicks[0]());
+    await userEvent.click(await screen.findByRole('tab', { name: /방문 후기/ }));
+    await userEvent.click(await screen.findByRole('button', { name: '첫 후기 쓰기' }));
+    await userEvent.type(screen.getByRole('textbox'), '기저귀 갈이대가 새로 생겼어요.');
+    await userEvent.click(screen.getByRole('button', { name: '보내기' }));
+
+    /*
+     * 이 말이 없으면 다음에 열었을 때 자기 글이 없는 걸 보고 "무시당했다"가
+     * 됩니다. 한 번 그렇게 판정되면 두 번째 후기는 없습니다.
+     */
+    const said = await screen.findByRole('status');
+    expect(said).toHaveTextContent(/지도에 안 보여요/);
+    // 시트는 열린 채로 둡니다. 완료 화면으로 튕기면 방금 있던 자리를 다시 찾아야 합니다.
+    expect(screen.getByRole('complementary')).toBeInTheDocument();
+  });
+
+  it('후기 쓰기를 그만두면 보던 자리로 돌아온다', async () => {
+    render(
+      <App loadScript={() => Promise.resolve()} fetchPlaces={fixture} loadReviews={async () => []} />,
+    );
+    await waitFor(() => expect(markerClicks).toHaveLength(IMPORTED_PLACES.length));
+
+    act(() => markerClicks[0]());
+    await userEvent.click(await screen.findByRole('tab', { name: /방문 후기/ }));
+    await userEvent.click(await screen.findByRole('button', { name: '첫 후기 쓰기' }));
+    await userEvent.click(screen.getByRole('button', { name: '그만두기' }));
+
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getByRole('complementary')).toBeInTheDocument();
+  });
+
   it('장소를 등록할 수 있다고 알려준다', async () => {
     renderApp();
 

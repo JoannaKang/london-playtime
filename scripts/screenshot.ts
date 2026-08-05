@@ -159,13 +159,19 @@ async function capture() {
    * 순서를 바꾸면 후기 요청에 장소 목록이 돌아오고, 그러면 후기 탭이 늘
    * 비어 보이는데 이유를 찾기가 아주 어렵습니다.
    */
-  await page.route('**/rest/v1/place_reviews*', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(REVIEW_ROWS),
-    }),
-  );
+  await page.route('**/rest/v1/place_reviews*', (route) => {
+    /*
+     * 조건을 실제로 봅니다.
+     *
+     * 한동안 어떤 요청에나 같은 목록을 돌려줬습니다. 그랬더니 카페 시트에
+     * 공원 후기가 떴는데, 그림만 보면 그럴듯해서 "빈 자리"라고 이름 붙인
+     * 파일에 남의 후기 세 건이 들어 있는 것을 한참 몰랐습니다.
+     * 목이 진짜보다 헐거우면 그림이 조용히 거짓말을 합니다.
+     */
+    const wanted = new URL(route.request().url()).searchParams.get('place_id');
+    const rows = REVIEW_ROWS.filter((row) => wanted === `eq.${row.place_id}`);
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rows) });
+  });
   await page.route('**/rest/v1/places*', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(PLACE_ROWS) }),
   );
@@ -205,6 +211,20 @@ async function capture() {
   await openSheet(page, 0);
   await page.getByRole('tab', { name: /방문 후기/ }).click();
   await shoot(page, '09-sheet-reviews-empty');
+
+  /*
+   * 후기 쓰기 폼.
+   *
+   * 빈 후기 자리에서 이어집니다. 카페 화면에 그대로 있으므로 예시 문장도
+   * 카페 것이 뜹니다 — 카테고리별 문구가 실제로 갈리는지 여기서 보입니다.
+   */
+  await page.getByRole('button', { name: '첫 후기 쓰기' }).click();
+  await page.waitForSelector('.review-form');
+  await shoot(page, '10-review-form');
+
+  await page.getByRole('textbox').fill('유모차 끌고 들어가는 문이 좁아요. 접어서 들고 가면 돼요.');
+  await shoot(page, '11-review-form-filled');
+  await page.getByRole('button', { name: '그만두기' }).click();
 
   await capturePins(page);
   await captureSubmitFlow(context, page);

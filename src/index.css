@@ -266,6 +266,69 @@ body {
 }
 
 /*
+ * 보내고 나서 잠깐 뜨는 한 줄.
+ *
+ * 화면을 새로 띄우지 않습니다. 후기를 보낸 사람은 대개 그 장소를 계속 보고
+ * 있었고, 완료 화면을 거쳐 돌아오게 만들면 방금 있던 자리를 다시 찾아야
+ * 합니다. 시트는 열린 채로 두고 위에 한 줄만 얹습니다.
+ *
+ * role="status"라서 화면 낭독에도 전해집니다. 시각 신호만 두면 못 보는
+ * 사람에게는 보내기 버튼을 누른 뒤 아무 일도 안 일어난 것이 됩니다.
+ */
+.app__toast {
+  position: absolute;
+  left: var(--space-4);
+  right: var(--space-4);
+  /* 필터 바 아래. 지도 위 요소끼리 겹치지 않게 같은 기준을 씁니다. */
+  top: calc(var(--filter-bar-h) + var(--space-2));
+  z-index: 4;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  /* 어두운 바닥에 흰 글씨. 지도 다섯 색조 어디에서도 또렷합니다. */
+  background: var(--text-primary);
+  color: var(--text-on-fill);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  word-break: keep-all;
+  box-shadow: var(--shadow-chip);
+  animation: app-toast 4s ease-in-out forwards;
+}
+
+@keyframes app-toast {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  10%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/*
+ * 움직임을 줄여달라고 한 사람에게는 미끄러지지 않게 합니다.
+ *
+ * 다만 사라지는 것까지 없애지는 않습니다. 이 줄은 스스로 사라지는 것이
+ * 동작의 일부라, 애니메이션을 통째로 끄면 영영 화면에 남습니다.
+ */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes app-toast {
+    0%,
+    85% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}
+
+/*
  * 아래 규칙은 :where()로 감싸 특이도가 (0,1,0)입니다. [aria-checked='true'] 같은
  * 상태 규칙은 (0,2,0)이라 이 규칙을 이기고 box-shadow를 통째로 덮어버리는데,
  * outline: none은 같은 규칙에 있어도 덮이지 않고 남습니다. 그래서 상태를 가진
