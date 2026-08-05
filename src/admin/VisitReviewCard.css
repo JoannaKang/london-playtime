@@ -1,0 +1,134 @@
+/*
+ * 방문 후기 판정 카드.
+ *
+ * 껍데기와 액션 바는 장소 카드(ReviewCard.css)의 것을 그대로 씁니다.
+ * 세 버튼의 자리와 모양이 두 카드에서 같아야, 소파에서 위치 기억으로 누르는
+ * 근육이 성립합니다. 여기서는 본문에 들어가는 것만 정합니다.
+ */
+
+.visit-card__label {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  /* 8.63:1. 무엇에 대한 칸인지 말할 만큼만 또렷하면 됩니다. */
+  color: var(--text-secondary);
+}
+
+/*
+ * 등록자 글은 인용입니다.
+ *
+ * 판정 대상이 아니라 판정에 쓰는 맥락이라, 새 후기와 같은 무게로 두면
+ * 관리자가 어느 쪽을 판정하는지 헷갈립니다. 가라앉은 바닥에 얹어
+ * "이건 배경"이라고 자리로 말합니다.
+ */
+.visit-card__quote {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  /* 8.63:1 */
+  color: var(--text-on-sunken);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * 판정 대상인 글.
+ *
+ * 자유 텍스트라 공백 없는 광고 문자열이 들어옵니다. overflow-wrap이 없으면
+ * 카드가 가로로 늘어나고, 이 카드는 세로 스크롤 안에 있어서 그 순간 가로
+ * 스크롤까지 생깁니다. 장소 카드에서 실제로 겪은 사고입니다.
+ */
+.visit-card__text {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: 1.65;
+  color: var(--text-primary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  /* 쓴 사람이 나눈 문단을 살립니다. */
+  white-space: pre-wrap;
+}
+
+/*
+ * 사진은 전체폭에 원본 비율 그대로.
+ *
+ * 시트의 180px 규칙을 여기 쓰지 않습니다. 얼굴이 찍혔는지는 작은 그림으로
+ * 못 봅니다. 세로 사진이 길어져도 괜찮습니다 — 카드 본문이 세로로 굴러가고
+ * 판정 버튼은 아래 고정이라, 길어져도 판정 비용이 오르지 않습니다.
+ */
+.visit-card__photo {
+  position: relative;
+  margin-top: var(--space-3);
+}
+
+.visit-card__photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  /* 내려받기 전에도 자리를 잡아둡니다. */
+  background: var(--surface-sunken);
+}
+
+/*
+ * 뺀 사진.
+ *
+ * 지우지 않고 남겨둡니다. 사라지면 무엇을 뺐는지 확인할 수 없고, 되돌리려면
+ * 카드를 다시 불러와야 합니다. 흐리게 두고 버튼 글자가 "다시 넣기"로 바뀌어
+ * 상태를 말합니다 — 흐림만으로는 색각과 햇빛에서 사라집니다.
+ */
+.visit-card__photo[data-dropped] img {
+  opacity: 0.35;
+}
+
+.visit-card__photo-missing {
+  margin: 0;
+  padding: var(--space-5) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--text-on-sunken);
+  font-size: var(--text-base);
+  text-align: center;
+}
+
+/*
+ * 사진 위에 얹는 버튼.
+ *
+ * 어두운 알약에 흰 글씨라 밝은 하늘도 어두운 실내도 지나갑니다. 사진 바깥에
+ * 두면 사진이 둘일 때 어느 것을 가리키는지 알 수 없습니다.
+ */
+.visit-card__drop {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgb(34 27 38 / 78%);
+  color: var(--text-on-fill);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  cursor: pointer;
+}
+
+.visit-card__drop[aria-pressed='true'] {
+  background: var(--text-primary);
+}
+
+/*
+ * 몇 장이 빠지는지 숫자로.
+ *
+ * 흐릿해진 그림만으로는 승인을 누르는 순간 무엇이 올라가는지 확신할 수
+ * 없습니다. 붉은색을 쓰지 않습니다 — 오류가 아니라 관리자가 고른 것입니다.
+ */
+.visit-card__dropped-note {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
