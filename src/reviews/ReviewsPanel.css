@@ -1,0 +1,151 @@
+/*
+ * 방문 후기 목록.
+ *
+ * 카드도, 구분선도, 왼쪽 세로축도 없습니다.
+ *
+ * 카드로 감싸면 글마다 배경과 안쪽 여백으로 36px씩 껍데기가 붙습니다.
+ * 열 개면 360px입니다. 게다가 시트에는 이미 구분선과 굵은 제목으로 세운
+ * 묶음 체계가 있어서, 그 위에 카드 체계를 얹으면 한 화면이 서로 무관한
+ * 두 문서로 읽힙니다.
+ *
+ * 왼쪽 세로축(타임라인 선)도 긋지 않습니다. 그 선은 "이것들이 한 계열이다"를
+ * 전달하는 그래픽이라 3:1 대비를 지켜야 하는데, --border-divider는 흰 바탕에서
+ * 1.64:1입니다. 지키려고 --border-strong까지 올리면 지도가 주인공인 화면에
+ * 가장 진한 세로선이 장식으로 섭니다.
+ *
+ * 축은 이미 있습니다. 날짜 줄이 매번 같은 자리에서 시작하는 반복이 시각적
+ * 축을 만듭니다. 선은 그 축을 그려줄 뿐 만들지 않습니다.
+ */
+
+.reviews {
+  margin-top: var(--space-4);
+}
+
+.reviews__list {
+  display: flex;
+  flex-direction: column;
+  /* 본문 줄 사이 여백(10.5px)의 두 배쯤이라 글과 글의 경계가 성립합니다. */
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reviews__date {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  font-weight: var(--weight-medium);
+  /* 7.05:1. 본문보다 물러나야 열 개가 쌓였을 때 날짜부터 읽히지 않습니다. */
+  color: var(--text-secondary);
+  /* 날짜 열이 세로로 정렬돼 축을 만듭니다. */
+  font-variant-numeric: tabular-nums;
+}
+
+.reviews__body {
+  margin: 0;
+  font-size: var(--text-body);
+  /* 한글은 받침 때문에 세로 밀도가 높아 라틴 기준 1.5로는 답답합니다. */
+  line-height: 1.7;
+  color: var(--text-primary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  /* 쓴 사람이 나눈 문단을 살립니다. */
+  white-space: pre-wrap;
+}
+
+/*
+ * 목록 아래 쓰기 버튼.
+ *
+ * 남의 글을 읽는 것이 쓸 마음이 드는 가장 흔한 계기라 여기 둡니다.
+ * 채우지 않는 이유는 바로 아래 액션 바의 「길찾기」가 이미 채워져 있어서입니다.
+ * 둘 다 채우면 무엇이 이 화면의 행동인지 흐려집니다.
+ */
+.reviews__write {
+  width: 100%;
+  min-height: 48px;
+  margin-top: var(--space-5);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semi);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+/* ---- 못 불러왔을 때 ---- */
+
+.reviews--failed {
+  padding: var(--space-5) 0;
+  text-align: center;
+}
+
+.reviews__failed-text {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+/*
+ * 다시 시도는 밑줄 글자입니다.
+ *
+ * 테두리 버튼으로 만들면 아래 액션 바와 레시피가 비슷해져서, 화면에
+ * 최종 행동처럼 보이는 것이 셋이 됩니다. 실패는 흔한 일이 아니고,
+ * 흔하지 않은 것에 큰 자리를 주면 흔한 것이 밀립니다.
+ */
+.reviews__retry {
+  min-height: 44px;
+  margin-top: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ---- 아직 아무도 안 썼을 때 ---- */
+
+.reviews__empty {
+  padding: var(--space-6) var(--space-2) var(--space-5);
+  text-align: center;
+}
+
+.reviews__empty-lead {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.reviews__empty-body {
+  /* 한 줄이 너무 길면 가운데 정렬이 오히려 읽기 나빠집니다. */
+  max-width: 280px;
+  margin: var(--space-2) auto 0;
+  font-size: var(--text-base);
+  line-height: 1.75;
+  color: var(--text-secondary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.reviews__empty-cta {
+  min-height: 48px;
+  margin-top: var(--space-5);
+  padding: 0 var(--space-6);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font: inherit;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semi);
+  color: var(--text-primary);
+  cursor: pointer;
+}
