@@ -149,3 +149,20 @@
   flex: 0 0 76%;
   scroll-snap-align: start;
 }
+
+/*
+ * 미리보기가 없는 링크의 자리표시.
+ *
+ * 재생 표시와 같은 자리에 놓되 바탕을 깔지 않습니다. 원 안의 흰 글자는
+ * "그림 위에 얹힌 버튼"으로 읽히는데, 여기에는 얹힐 그림이 없습니다.
+ * 조용한 글자 하나면 "미리보기가 없다"가 전해집니다.
+ */
+.place-link__blank {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--text-secondary);
+  font-size: 28px;
+  line-height: 1;
+}

@@ -44,20 +44,36 @@ export function PlaceLinkCard({ link, thumbUrl }: PlaceLinkCardProps) {
       target="_blank"
       rel="noopener noreferrer"
     >
-      {thumbUrl ? (
-        <div className="place-link__frame">
-          {/*
-            alt는 비웁니다. 바로 아래 제목이 같은 말을 하고 있어서, 채우면
-            화면을 안 보는 사람에게 같은 문장이 두 번 읽힙니다.
-          */}
-          <img className="place-link__thumb" src={thumbUrl} alt="" loading="lazy" />
-          {video && (
-            <span className="place-link__play" aria-hidden="true">
-              ▶
-            </span>
-          )}
-        </div>
-      ) : null}
+      {/*
+        그림이 없어도 틀은 그립니다.
+
+        여럿이 한 줄에 설 때 크기가 다르면 짧은 카드에 빈 자리가 크게
+        생기고, 줄 전체가 어긋나 보입니다. 크기를 맞추는 편이 낫습니다.
+
+        대신 빈 회색 네모로 두지 않습니다. 그러면 그림을 못 불러온 것으로
+        읽힙니다. 가운데 표시를 하나 놓아 "미리보기가 없는 링크"라는 것이
+        의도된 모양임을 알립니다.
+      */}
+      <div className="place-link__frame">
+        {thumbUrl ? (
+          <>
+            {/*
+              alt는 비웁니다. 바로 아래 제목이 같은 말을 하고 있어서, 채우면
+              화면을 안 보는 사람에게 같은 문장이 두 번 읽힙니다.
+            */}
+            <img className="place-link__thumb" src={thumbUrl} alt="" loading="lazy" />
+            {video && (
+              <span className="place-link__play" aria-hidden="true">
+                ▶
+              </span>
+            )}
+          </>
+        ) : (
+          <span className="place-link__blank" aria-hidden="true">
+            {video ? '▶' : '↗'}
+          </span>
+        )}
+      </div>
 
       <span className="place-link__body">
         <span className="place-link__kind">{video ? '영상으로 보기' : '자세히 보기'}</span>

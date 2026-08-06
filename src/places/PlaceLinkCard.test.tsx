@@ -29,11 +29,34 @@ describe('PlaceLinkCard', () => {
     expect(screen.getByRole('presentation')).toHaveAttribute('src', 'https://x/thumb.jpg');
   });
 
-  it('썸네일이 없으면 그림 자리를 만들지 않는다', () => {
-    render(<PlaceLinkCard link={reel} thumbUrl={null} />);
+  it('썸네일이 없어도 같은 크기를 지킨다', () => {
+    const { container } = render(<PlaceLinkCard link={reel} thumbUrl={null} />);
 
-    // 빈 회색 네모가 서 있으면 그림을 못 불러온 것으로 읽힙니다.
+    /*
+     * 여럿이 한 줄에 설 때 크기가 다르면 짧은 카드에 빈 자리가 크게
+     * 생기고 줄 전체가 어긋나 보입니다.
+     *
+     * 처음에는 반대로 짰습니다 -- 그림이 없으면 틀도 안 그렸습니다.
+     * 카드 하나만 볼 때는 그게 맞았는데, 두 개를 나란히 세워보니
+     * 아니었습니다.
+     */
+    expect(container.querySelector('.place-link__frame')).toBeInTheDocument();
+    // 그래도 img는 두지 않습니다. 빈 주소를 넣으면 브라우저가 지금
+    // 페이지를 다시 부르거나 깨진 그림을 그립니다.
     expect(screen.queryByRole('presentation')).not.toBeInTheDocument();
+  });
+
+  it('미리보기가 없다는 표시를 놓는다', () => {
+    const { container } = render(<PlaceLinkCard link={reel} thumbUrl={null} />);
+
+    // 빈 회색 네모로 두면 그림을 못 불러온 것으로 읽힙니다.
+    expect(container.querySelector('.place-link__blank')).toBeInTheDocument();
+  });
+
+  it('그림이 있으면 자리표시를 겹치지 않는다', () => {
+    const { container } = render(<PlaceLinkCard link={reel} thumbUrl="https://x/t.jpg" />);
+
+    expect(container.querySelector('.place-link__blank')).not.toBeInTheDocument();
   });
 
   it('영상이면 재생 표시를 얹는다', () => {
