@@ -83,10 +83,13 @@ describe('움직임 예산', () => {
         transitionsOf(rule).map((value) => ({ ...rule, value })),
       )
       /*
-       * 0s만 예외입니다. 누르는 순간을 즉시로 만드는 데 씁니다 —
        * "없음"은 시간이 아니라서 예산에 들지 않습니다.
+       *
+       * 0s는 누르는 순간을 즉시로 만드는 데 쓰고, none은 끄는 동안 시트가
+       * 손가락에 붙어 있게 하는 데 씁니다. 둘 다 움직임을 만드는 선언이
+       * 아니라 없애는 선언입니다.
        */
-      .filter(({ value }) => value !== '0s')
+      .filter(({ value }) => value !== '0s' && value !== 'none')
       .filter(({ value }) => !value.includes('var(--dur-'))
       .map(({ file, selector, value }) => `${file} — ${selector} { transition: ${value} }`);
 

@@ -12,6 +12,7 @@ import { usePrefetchedReviews } from '../reviews/usePrefetchedReviews';
 import { describeAttribute } from './describeAttribute';
 import { describeFactsChecked } from './factsChecked';
 import { useHorizontalSwipe } from './useHorizontalSwipe';
+import { useSheetDrag } from './useSheetDrag';
 import './PlaceSheet.css';
 
 export interface PlaceSheetProps {
@@ -121,6 +122,23 @@ export function PlaceSheet({
     };
   }, []);
 
+  /*
+   * 아래로 끌어 닫습니다.
+   *
+   * 어디서든 끌 수 있는 것은 아닙니다. 시트는 스크롤되는 상자라, 글을
+   * 읽다가 위로 올리려던 손짓이 시트를 닫아버리면 읽던 자리를 잃습니다.
+   * 손잡이와 머리에서는 언제든, 그 밖에서는 맨 위까지 올라와 있을 때만
+   * 시작합니다.
+   */
+  const drag = useSheetDrag({
+    onDismiss: onClose,
+    canStart: (event) => {
+      const from = event.target as Element | null;
+      if (from?.closest?.('.place-sheet__grabber, .place-sheet__header')) return true;
+      return event.currentTarget.scrollTop <= 0;
+    },
+  });
+
   const [tab, setTab] = useState<TabName>('info');
   // 다른 핀을 누르면 정보부터 다시 봅니다. 후기 탭인 채로 장소만 바뀌면
   // 방금 누른 곳이 어떤 곳인지 모르는 채로 남의 후기부터 읽게 됩니다.
@@ -216,9 +234,11 @@ export function PlaceSheet({
         'place-sheet',
         entering && 'place-sheet--entering',
         closing && 'place-sheet--closing',
+        drag.dragging && 'place-sheet--dragging',
       ]
         .filter(Boolean)
         .join(' ')}
+      {...drag.handlers}
       /*
        * 나가는 중에는 낭독에서 감춥니다.
        *
@@ -232,7 +252,17 @@ export function PlaceSheet({
       // 포커스를 받되 Tab 순서에는 끼지 않습니다.
       tabIndex={-1}
       ref={attach}
-      style={sheetColor(category)}
+      style={{
+        ...sheetColor(category),
+        /*
+         * 끌린 자리는 인라인으로 둡니다. 다만 들어오는 중과 나가는 중에는
+         * 안 씁니다 -- 그때는 표시(--entering, --closing)가 자리를 정하는데,
+         * 인라인 값이 남아 있으면 그걸 이겨서 시트가 제자리에 붙어버립니다.
+         */
+        ...(!entering && !closing && (drag.dragging || drag.offset > 0)
+          ? { transform: `translateY(${drag.offset}px)` }
+          : null),
+      }}
     >
       {/* 바텀시트에 손잡이가 없으면 미완성처럼 보입니다. */}
       <div className="place-sheet__grabber" aria-hidden="true" />

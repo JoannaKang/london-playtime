@@ -458,6 +458,46 @@ describe('PlaceSheet', () => {
     expect(loadReviews).toHaveBeenCalledWith(museum.id);
   });
 
+  /*
+   * 손가락 하나를 흉내 냅니다.
+   *
+   * fireEvent.pointerDown을 그대로 쓸 수 없습니다. jsdom에는 PointerEvent가
+   * 없어서 좌표와 isPrimary가 통째로 빠지고, 그러면 어느 방향으로 얼마나
+   * 끌었는지가 늘 undefined가 되어 시험 자체가 성립하지 않습니다.
+   */
+  const dragSheet = (from: number, to: number) => {
+    const sheet = document.querySelector('.place-sheet') as HTMLElement;
+    const send = (type: string, y: number) => {
+      const event = new Event(type, { bubbles: true });
+      Object.assign(event, { isPrimary: true, pointerId: 1, clientX: 100, clientY: y });
+      fireEvent(sheet, event);
+    };
+    send('pointerdown', from);
+    send('pointermove', to);
+    send('pointerup', to);
+  };
+
+  it('아래로 끌어내리면 닫는다', () => {
+    const onClose = setup();
+
+    dragSheet(100, 320);
+
+    /*
+     * 닫는 길이 X 버튼 하나뿐이면 그 버튼을 못 찾은 사람에게는 닫는 길이
+     * 없는 것과 같습니다. 아래로 미는 것은 배워서 아는 손짓이 아닙니다.
+     */
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('위로 끌면 닫지 않는다', () => {
+    const onClose = setup();
+
+    dragSheet(320, 100);
+
+    // 시트는 이미 제 높이만큼 차 있습니다. 위로 끌 자리가 없습니다.
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('아래에서 올라온다', async () => {
     setup();
     const sheet = document.querySelector('.place-sheet') as HTMLElement;

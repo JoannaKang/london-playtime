@@ -412,3 +412,25 @@
   background: var(--brand-pressed);
   border-color: var(--brand-pressed);
 }
+
+/*
+ * 끄는 동안에는 전이를 끕니다.
+ *
+ * 켜져 있으면 손가락이 간 자리를 시트가 200ms 뒤에 따라옵니다. 끌고 있는
+ * 물건이 손에 붙어 있지 않으면 끄는 것으로 느껴지지 않습니다.
+ */
+.place-sheet--dragging {
+  transition: none;
+}
+
+/*
+ * 손잡이와 머리는 언제나 끌 수 있는 자리입니다.
+ *
+ * touch-action을 꺼야 브라우저가 이 자리에서 스크롤을 먼저 가져가지
+ * 않습니다. 안 끄면 아래로 미는 순간 브라우저가 스크롤로 판단해 포인터를
+ * 회수하고, 시트는 끌리다 만 채로 남습니다.
+ */
+.place-sheet__grabber,
+.place-sheet__header {
+  touch-action: none;
+}

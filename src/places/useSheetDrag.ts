@@ -69,8 +69,13 @@ export function useSheetDrag({ onDismiss, canStart }: SheetDragOptions): SheetDr
 
   const onPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
-      // 두 손가락 이상은 지도 조작입니다. 시트가 가로챌 일이 아닙니다.
-      if (!event.isPrimary) return;
+      /*
+       * 두 손가락 이상은 지도 조작입니다. 시트가 가로챌 일이 아닙니다.
+       *
+       * false일 때만 물러납니다. 값이 아예 없는 환경(jsdom 등)에서 !을
+       * 쓰면 모든 손짓이 두 번째 손가락으로 취급되어 끌기가 통째로 죽습니다.
+       */
+      if (event.isPrimary === false) return;
       if (canStart && !canStart(event)) return;
 
       start.current = { x: event.clientX, y: event.clientY, at: event.timeStamp };
