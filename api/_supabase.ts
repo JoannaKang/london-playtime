@@ -215,6 +215,30 @@ export async function signPhotoUpload(
 }
 
 /**
+ * 정정 제안을 조회합니다.
+ *
+ * place_edits에는 공개 읽기 정책이 아예 없어서, 이 경로 말고는 아무도 못
+ * 봅니다. 비밀 키가 그 규칙을 건너뜁니다 -- 부르기 전에 반드시 관리자인지
+ * 확인하세요.
+ */
+export async function selectEdits(config: SupabaseConfig, query: string): Promise<SelectResult> {
+  try {
+    const response = await fetch(`${config.url}/rest/v1/place_edits?${query}`, {
+      headers: {
+        apikey: config.secretKey,
+        authorization: `Bearer ${config.secretKey}`,
+      },
+    });
+
+    if (!response.ok) return { ok: false, detail: await readError(response) };
+
+    return { ok: true, rows: await response.json() };
+  } catch (error) {
+    return { ok: false, detail: `요청 실패: ${describe(error)}` };
+  }
+}
+
+/**
  * 후기를 조회합니다.
  *
  * 비밀 키를 쓰므로 접근 규칙을 건너뜁니다. 즉 미승인 후기도 보입니다.
