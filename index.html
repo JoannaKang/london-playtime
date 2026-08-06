@@ -10,6 +10,27 @@
       src/index.css의 --surface-map과 같은 값이어야 합니다.
     -->
     <meta name="theme-color" content="#f8f8f8" />
+    <!--
+      홈 화면에 저장하면 사파리 껍데기 없이 열립니다.
+
+      위아래 띠 문제를 색으로 맞춰뒀지만, 여기서는 그 띠가 아예 없습니다.
+      브라우저 주소창과 도구 막대가 사라져서 지도가 화면을 전부 씁니다.
+      background_color와 theme_color는 --surface-map과 같은 값입니다.
+    -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!--
+      아이폰은 매니페스트의 아이콘 대신 이쪽을 봅니다.
+      두 그림 다 scripts/appIcons.ts가 지도 핀에서 만듭니다.
+    -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!--
+      매니페스트의 display를 못 읽는 아이폰이 아직 있습니다.
+      둘 다 두면 어느 쪽을 보든 전체 화면으로 열립니다.
+    -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <!-- 홈 화면 아래 표시되는 이름. 길면 아이폰이 잘라냅니다. -->
+    <meta name="apple-mobile-web-app-title" content="Playtime" />
     <title>London Playtime</title>
   </head>
   <body>

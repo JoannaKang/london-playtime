@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 /**
  * 브라우저 껍데기 색과 페이지 바탕색이 같아야 합니다.
@@ -66,5 +66,46 @@ describe('브라우저 껍데기 색', () => {
   it('토큰을 실제로 찾아냈다', () => {
     // 정규식이 빗나가면 위에서 null끼리 비교하고 조용히 통과합니다.
     expect(token('surface-map')).toMatch(/^#[0-9a-f]{6}$/);
+  });
+});
+
+/**
+ * 홈 화면에 저장했을 때의 색과 그림.
+ *
+ * 여기서는 사파리 껍데기가 아예 없어서 띠 문제가 생기지 않습니다. 대신
+ * 앱이 뜨는 동안 background_color가 화면을 채우므로, 그 값이 지도와 다르면
+ * 열 때마다 다른 색이 번쩍입니다. 위와 같은 값을 지켜야 하는 이유입니다.
+ */
+describe('홈 화면 앱', () => {
+  const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8'));
+  const html = readFileSync('index.html', 'utf8');
+
+  it('매니페스트를 잇는다', () => {
+    // 안 이으면 파일만 있고 아무도 안 읽습니다.
+    expect(html).toContain('rel="manifest"');
+  });
+
+  it('뜨는 동안의 색이 지도와 같다', () => {
+    expect(manifest.background_color).toBe(token('surface-map'));
+    expect(manifest.theme_color).toBe(token('surface-map'));
+  });
+
+  it('전체 화면으로 연다', () => {
+    // 이게 browser면 홈 화면에서 열어도 주소창이 그대로 따라옵니다.
+    expect(manifest.display).toBe('standalone');
+  });
+
+  it('가리키는 그림이 실제로 있다', () => {
+    const targets = [
+      ...manifest.icons.map((icon: { src: string }) => icon.src),
+      // 아이폰은 매니페스트가 아니라 이쪽을 봅니다.
+      /rel="apple-touch-icon"\s+href="([^"]+)"/.exec(html)?.[1],
+    ];
+
+    for (const target of targets) {
+      expect(target).toBeTruthy();
+      // 없으면 홈 화면에 저장할 때 아이콘 자리가 빈 채로 남습니다.
+      expect(existsSync(`public${target}`)).toBe(true);
+    }
   });
 });
