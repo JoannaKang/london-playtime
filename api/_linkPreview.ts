@@ -20,6 +20,8 @@
  * 알아야 할 것이 인스타뿐이라 그만큼만 엽니다.
  */
 
+import { readMeta } from './_openGraph.js';
+
 const OEMBED = 'https://graph.facebook.com/v25.0/instagram_oembed';
 
 /** 페이지에서 훑어볼 앞부분. meta 태그는 head에 있으므로 이만큼이면 넘칩니다. */
@@ -139,69 +141,18 @@ async function peek(url: string, deps: ProbeDeps): Promise<PagePeek> {
     return { status: response.status };
   }
 
-  const ogImage = meta(html, 'og:image');
+  const ogImage = readMeta(html, 'og:image');
 
   return {
     status: response.status,
     ...(ogImage ? { ogImage } : {}),
-    ...(meta(html, 'og:title') ? { ogTitle: meta(html, 'og:title') } : {}),
+    ...(readMeta(html, 'og:title') ? { ogTitle: readMeta(html, 'og:title') } : {}),
     ...(ogImage && expiryOf(ogImage) ? { expiresAt: expiryOf(ogImage) } : {}),
     // 로그인 벽은 대개 og:image 없이 로그인 화면만 옵니다. 단정하지 않고
     // 신호로만 답니다 -- head를 함께 보내니 사람이 확인할 수 있습니다.
     ...(!ogImage && /loginForm|accounts\/login/i.test(html) ? { looksLikeLogin: true } : {}),
     head: html.slice(0, HEAD_KEEP),
   };
-}
-
-/**
- * head에서 og 값 하나를 뽑습니다.
- *
- * property가 먼저 오는 형태와 content가 먼저 오는 형태를 둘 다 봅니다.
- * 어느 쪽인지 가정하면 그 가정 하나로 아무것도 못 읽습니다.
- */
-function meta(html: string, key: string): string | undefined {
-  const escaped = key.replace(':', '\\:');
-  const patterns = [
-    new RegExp(`<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=["']([^"']*)["']`, 'i'),
-    new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]+(?:property|name)=["']${escaped}["']`, 'i'),
-  ];
-
-  for (const pattern of patterns) {
-    const found = pattern.exec(html);
-    if (found?.[1]) return decode(found[1]);
-  }
-  return undefined;
-}
-
-/**
- * meta의 content는 실체 참조로 인코딩돼 옵니다.
- *
- * 인스타는 한글을 통째로 숫자 참조로 보냅니다 — "국민"이 &#xad6d;&#xbbfc;로
- * 옵니다. 이름 있는 것만 풀면 한국어 제목이 통째로 못 읽는 글자가 됩니다.
- * 실제로 그렇게 배포됐습니다.
- *
- * &amp;를 맨 마지막에 푸는 것이 중요합니다. 먼저 풀면 &amp;lt;가 &lt;가
- * 되고 그것이 다시 <로 풀려서, 원문에 없던 태그가 생깁니다.
- */
-function decode(value: string): string {
-  return value
-    .replace(/&#x([0-9a-f]+);/gi, (whole, hex: string) => character(Number.parseInt(hex, 16), whole))
-    .replace(/&#(\d+);/g, (whole, digits: string) => character(Number.parseInt(digits, 10), whole))
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&amp;/g, '&');
-}
-
-/** 코드포인트 하나. 범위를 벗어나면 원문을 그대로 둡니다 — 지어내지 않습니다. */
-function character(code: number, whole: string): string {
-  if (!Number.isSafeInteger(code) || code < 0 || code > 0x10ffff) return whole;
-  try {
-    return String.fromCodePoint(code);
-  } catch {
-    return whole;
-  }
 }
 
 /** 인스타 게시물 주소일 때만 돌려줍니다. 아니면 undefined. */
