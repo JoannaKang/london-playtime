@@ -80,12 +80,53 @@ describe('validateDraft', () => {
     expect(check({ summary: '좋아요' }).fieldErrors.summary).toContain('조금만 더');
   });
 
-  it('링크가 든 추천 이유를 막는다', () => {
-    // 광고 제출은 거의 항상 링크를 답고 옵니다.
-    expect(check({ summary: '여기 정말 좋아요 https://example.com' }).fieldErrors.summary).toBe(
-      '추천 이유에는 링크를 넣을 수 없어요.',
+  it('링크가 든 추천 이유를 막되 갈 곳을 알려준다', () => {
+    // 광고 제출은 거의 항상 링크를 달고 옵니다. 그런데 릴스를 보고 온
+    // 사람도 여기 걸립니다. 막기만 하면 그 사람은 막다른 길에 부딪혀
+    // 정보를 통째로 버리고 떠납니다.
+    expect(check({ summary: '여기 정말 좋아요 https://example.com' }).fieldErrors.summary).toMatch(
+      /링크는 아래 「링크」 칸에 넣어주세요/,
     );
     expect(check({ summary: '예약은 mycafe.co.uk 에서 하세요' }).fieldErrors.summary).toBeDefined();
+  });
+
+  it('링크는 안 적어도 된다', () => {
+    // 대다수 제출에는 링크가 없습니다. 그 사람들이 오류를 보면 안 됩니다.
+    expect(check({ link: '' }).fieldErrors.link).toBeUndefined();
+    expect(check({ link: '   ' }).fieldErrors.link).toBeUndefined();
+  });
+
+  it('적었는데 주소가 아니면 말해준다', () => {
+    expect(check({ link: '그냥 글자' }).fieldErrors.link).toMatch(/https:\/\/ 로 시작하는/);
+  });
+
+  it('너무 길면 얼마까지 되는지 말해준다', () => {
+    // "주소가 아니에요"라고만 하면 멀쩡한 주소를 넣은 사람이 무엇을
+    // 고쳐야 하는지 알 수 없습니다. 길이는 고칠 수 있는 문제입니다.
+    const long = `https://x.com/${'a'.repeat(600)}`;
+
+    expect(check({ link: long }).fieldErrors.link).toMatch(/너무 길어요/);
+  });
+
+  it('http(s)가 아닌 링크를 막는다', () => {
+    // 시트가 그리는 a 태그에 그대로 들어가면 누르는 사람의 브라우저에서 실행됩니다.
+    expect(check({ link: 'javascript:alert(1)' }).fieldErrors.link).toBeDefined();
+  });
+
+  it('통과한 링크를 다듬어서 담는다', () => {
+    const result = check({
+      link: 'https://www.instagram.com/reel/Abc/?igsh=xyz',
+    });
+
+    // 검사한 값과 저장하는 값이 달라지면, 통과한 주소가 다른 주소로 저장됩니다.
+    expect(result.value?.links).toEqual([
+      { url: 'https://www.instagram.com/reel/Abc/', kind: 'video' },
+    ]);
+  });
+
+  it('안 적었으면 빈 배열이다', () => {
+    // null이나 undefined를 넣으면 화면이 map을 부르다 죽습니다.
+    expect(check({}).value?.links).toEqual([]);
   });
 
   it('연락처는 막지 않는다', () => {

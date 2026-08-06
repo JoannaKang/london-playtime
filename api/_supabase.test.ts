@@ -15,6 +15,7 @@ const row: PlaceRow = {
   lng: -0.1274,
   category_slug: 'restaurant',
   summary: '유모차 끌고 들어가도 눈치 안 줘요.',
+  links: [],
   attributes: { highChair: true },
 };
 

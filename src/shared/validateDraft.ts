@@ -1,6 +1,7 @@
 import type { AttributeValue } from './attributeValue';
 import type { Coordinates } from './place';
 import type { PlaceDraft } from './placeDraft';
+import { checkLink, readLink, MAX_LINK, type PlaceLink } from './placeLink.js';
 import { checkProse, MAX_PROSE } from './proseText.js';
 import { isInsideServiceArea, SERVICE_RADIUS_KM } from './serviceArea.js';
 import type { AttributeDefinition, Category } from './taxonomy';
@@ -17,7 +18,7 @@ import { validateAttributes } from './validateAttributes.js';
 
 const MAX_NAME = 120;
 const MAX_ADDRESS = 200;
-export type DraftField = 'location' | 'name' | 'address' | 'categorySlug' | 'summary';
+export type DraftField = 'location' | 'name' | 'address' | 'categorySlug' | 'summary' | 'link';
 
 /** 검증을 통과한 초안. 저장은 이 값으로 하세요. */
 export interface ValidatedDraft {
@@ -26,6 +27,8 @@ export interface ValidatedDraft {
   address: string;
   categorySlug: string;
   summary: string;
+  /** 안 적었으면 빈 배열입니다. 지금은 최대 하나가 들어옵니다. */
+  links: PlaceLink[];
   attributes: Record<string, AttributeValue>;
 }
 
@@ -46,6 +49,7 @@ export function validateDraft(
   const name = draft.name.trim();
   const address = draft.address.trim();
   const summary = draft.summary.trim();
+  const link = draft.link.trim();
 
   // "위치를 먼저 정해주세요"라고만 하면, 화면에 흐린 핀이 이미 보이는 사람은
   // 무엇을 더 해야 하는지 모릅니다. 지도를 조금만 움직이면 정해진다는 사실을
@@ -74,7 +78,22 @@ export function validateDraft(
   else if (problem === 'short')
     fieldErrors.summary = '조금만 더 적어주세요. 다른 부모가 갈지 말지 정하는 근거가 돼요.';
   else if (problem === 'long') fieldErrors.summary = `너무 길어요. ${MAX_PROSE}자까지 돼요.`;
-  else if (problem === 'link') fieldErrors.summary = '추천 이유에는 링크를 넣을 수 없어요.';
+  // 갈 곳을 함께 알려줍니다. 예전에는 막기만 해서, 릴스를 보고 온 사람은
+  // 여기서 막다른 길에 부딪혔습니다. 폼 어디에도 대신 넣을 칸이 없었고
+  // 오류도 그 사실을 말해주지 않아, 정보가 통째로 사라졌습니다.
+  else if (problem === 'link')
+    fieldErrors.summary = '링크는 아래 「링크」 칸에 넣어주세요. 추천 이유에는 넣을 수 없어요.';
+
+  /*
+   * 링크는 선택입니다. 비어 있으면 아무것도 묻지 않습니다.
+   *
+   * 적었는데 모양이 틀렸을 때만 말합니다. 안 적은 것과 잘못 적은 것을
+   * 같이 다루면, 대다수인 "안 적은 사람"이 오류를 보게 됩니다.
+   */
+  const linkProblem = link === '' ? null : checkLink(link);
+  if (linkProblem === 'long') fieldErrors.link = `주소가 너무 길어요. ${MAX_LINK}자까지 돼요.`;
+  else if (linkProblem)
+    fieldErrors.link = 'https:// 로 시작하는 주소를 넣어주세요. 인스타 릴스나 홈페이지요.';
 
   // 카테고리를 모르면 어떤 속성이 허용되는지도 모릅니다.
   // 이때 속성을 검사하면 전부 "이 카테고리에 쓸 수 없다"가 되어,
@@ -90,7 +109,23 @@ export function validateDraft(
     attributeErrors: errors,
     value:
       ok && draft.location
-        ? { location: draft.location, name, address, categorySlug: draft.categorySlug, summary, attributes: values }
+        ? {
+            location: draft.location,
+            name,
+            address,
+            categorySlug: draft.categorySlug,
+            summary,
+            // readLink가 다듬은 값을 씁니다. 검사한 값과 저장하는 값이
+            // 달라지면 통과한 주소가 다른 주소로 저장됩니다.
+            links: linkOf(link),
+            attributes: values,
+          }
         : null,
   };
+}
+
+/** 링크는 최대 하나입니다. 못 읽으면 빈 배열 -- 여기까지 왔다면 이미 통과한 값입니다. */
+function linkOf(link: string): PlaceLink[] {
+  const read = readLink(link);
+  return read ? [read] : [];
 }

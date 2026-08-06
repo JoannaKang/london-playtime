@@ -34,6 +34,7 @@ export function readDraft(storage: Storage): PlaceDraft {
       address: readString(saved.address),
       categorySlug: readString(saved.categorySlug),
       summary: readString(saved.summary),
+      link: readString(saved.link),
       // 속성은 여기서 값까지 따지지 않습니다. 정의를 알아야 판단할 수 있고,
       // 그 판단은 제출할 때 validateAttributes가 어차피 다시 합니다.
       attributes: isRecord(saved.attributes) ? saved.attributes : {},

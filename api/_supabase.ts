@@ -1,3 +1,4 @@
+import type { PlaceLink } from '../src/shared/placeLink.js';
 import type { AttributeValue } from '../src/shared/attributeValue';
 import type { EditRow } from './_submitEdit';
 
@@ -21,6 +22,13 @@ export interface PlaceRow {
   category_slug: string;
   summary: string;
   attributes: Record<string, AttributeValue>;
+  /**
+   * 릴스나 공식 페이지 주소. 안 적었으면 빈 배열입니다.
+   *
+   * 컬럼은 09_links.sql이 만듭니다. 그 SQL을 안 돌린 데이터베이스에
+   * 넣으면 저장이 통째로 실패합니다.
+   */
+  links: PlaceLink[];
   /**
    * 제출 시점의 좌표를 거꾸로 주소로 바꾼 값.
    *

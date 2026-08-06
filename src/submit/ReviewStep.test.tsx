@@ -10,6 +10,7 @@ const filled: PlaceDraft = {
   name: 'Young V&A',
   categorySlug: 'museum',
   summary: '아이가 직접 만지고 놀 수 있는 전시가 많아요.',
+  link: '',
   attributes: { changingTable: true, durationMinutes: 120 },
 };
 

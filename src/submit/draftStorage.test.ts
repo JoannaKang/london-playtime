@@ -30,6 +30,7 @@ const filled: PlaceDraft = {
   address: 'E2 9PA',
   categorySlug: 'museum',
   summary: '아이가 직접 만지고 놀 수 있어요.',
+  link: '',
   attributes: { changingTable: true },
 };
 

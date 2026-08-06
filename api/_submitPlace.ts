@@ -57,6 +57,9 @@ export async function handleSubmit(body: unknown, deps: SubmitDeps): Promise<Sub
     lng: value.location.lng,
     category_slug: value.categorySlug,
     summary: value.summary,
+    // validateDraft가 다듬어 준 것을 그대로 넣습니다. 여기서 다시 손질하면
+    // 검증한 값과 저장하는 값이 갈립니다.
+    links: value.links,
     attributes: value.attributes,
   });
 
@@ -94,6 +97,7 @@ function readDraft(body: unknown): PlaceDraft | null {
     address: readString(raw.address),
     categorySlug: readString(raw.categorySlug),
     summary: readString(raw.summary),
+    link: readString(raw.link),
     attributes: readAttributes(raw.attributes),
   };
 }

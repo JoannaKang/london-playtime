@@ -57,6 +57,7 @@ const seed = (partial: Partial<PlaceDraft> = {}) => {
     name: '',
     categorySlug: '',
     summary: '',
+    link: '',
     attributes: {},
     ...partial,
   });

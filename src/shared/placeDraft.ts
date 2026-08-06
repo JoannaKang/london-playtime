@@ -25,6 +25,14 @@ export interface PlaceDraft {
   /** 한국어 추천 이유. 이 지도가 구글 지도와 다른 지점이 여기입니다. */
   summary: string;
   /**
+   * 릴스나 공식 페이지 주소. 선택입니다.
+   *
+   * 하나만 받습니다. 저장은 배열이지만 폼이 여럿을 묻지는 않습니다 --
+   * 붙여넣기 한 번이라 부담이 없는 칸이어도, 빈 상자를 여럿 세우는 순간
+   * 채워야 할 것처럼 보입니다.
+   */
+  link: string;
+  /**
    * AttributeDefinition.key를 키로 갖습니다.
    *
    * unknown인 이유는 폼이 정의를 런타임에 읽어 그리기 때문입니다.
@@ -45,6 +53,7 @@ export function emptyDraft(): PlaceDraft {
     address: '',
     categorySlug: '',
     summary: '',
+    link: '',
     attributes: {},
   };
 }
