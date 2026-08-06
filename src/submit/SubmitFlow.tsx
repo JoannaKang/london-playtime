@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Coordinates, Place } from '../shared/place';
-import type { PlaceDraft } from '../shared/placeDraft';
+import { emptyDraft, type PlaceDraft } from '../shared/placeDraft';
 import type { AttributeDefinition, Category } from '../shared/taxonomy';
 import { validateDraft, type DraftField, type ValidatedDraft } from '../shared/validateDraft';
 import type { PlaceFinder } from './findPlaceByName';
@@ -225,6 +225,25 @@ export function SubmitFlow({
     body.querySelector<HTMLElement>('.location-step__error')?.scrollIntoView?.({ block: 'center' });
   };
 
+  /**
+   * 빈 폼으로 처음부터 다시 시작합니다.
+   *
+   * 아는 곳을 여러 개 이어서 넣는 사람이 있습니다. 그때마다 지도로 나갔다가
+   * 등록 버튼을 다시 찾는 것은 한 장소당 두 번의 헛걸음입니다.
+   *
+   * 카테고리까지 남겨두면 연달아 넣을 때 더 빠르겠지만 그러지 않습니다.
+   * 앞 장소의 값이 남아 있으면 안 고치고 지나가고, 그렇게 들어온 장소는
+   * 틀렸다는 티도 안 납니다. 비우는 쪽이 낫습니다.
+   */
+  const startAnother = () => {
+    setDraft(emptyDraft());
+    setErrors({});
+    setStep(ORDER[0]);
+    setSubmitState({ phase: 'idle' });
+    // 첫 단계로 되돌리는 것만으로 위의 포커스 효과가 다시 돕니다. 보낸
+    // 시점의 단계는 언제나 마지막 단계라 여기서 반드시 값이 바뀝니다.
+  };
+
   const goBack = () => {
     const index = ORDER.indexOf(step);
     // 첫 단계에서 뒤로 가면 폼을 닫습니다. 적은 것은 보존되므로 다시 열면
@@ -245,7 +264,15 @@ export function SubmitFlow({
             <br />
             그때까지는 지도에서 안 보여요.
           </p>
-          <button type="button" className="submit-flow__next" onClick={onCancel}>
+          {/*
+            더 넣는 쪽을 주 버튼으로 둡니다. 여기까지 온 사람은 방금 한 번
+            보낸 사람이고, 지도는 언제든 돌아갈 수 있어서 놓치는 것이
+            없습니다. 반대로 여기서 나가면 등록 버튼을 다시 찾아야 합니다.
+          */}
+          <button type="button" className="submit-flow__next" onClick={startAnother}>
+            장소 더 추가하기
+          </button>
+          <button type="button" className="submit-flow__back" onClick={onCancel}>
             지도로 돌아가기
           </button>
         </div>

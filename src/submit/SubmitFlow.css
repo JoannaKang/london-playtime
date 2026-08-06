@@ -158,7 +158,13 @@
  * 방향이라 그 1이 세로로 작용해서 버튼이 화면 높이를 다 먹었습니다.
  * 같은 클래스가 방향이 다른 두 곳에 놓여 생긴 일입니다.
  */
-.submit-flow__done .submit-flow__next {
+/*
+ * 보낸 뒤의 두 갈래는 위아래로 쌓습니다. 나란히 놓으면 "장소 더 추가하기"가
+ * 좁은 화면에서 두 줄로 접히고, 96px로 폭을 잡아둔 __back과 나란히 서면
+ * 주-보조 관계도 흐려집니다.
+ */
+.submit-flow__done .submit-flow__next,
+.submit-flow__done .submit-flow__back {
   flex: none;
   align-self: stretch;
 }

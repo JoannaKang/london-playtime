@@ -359,6 +359,45 @@ describe('SubmitFlow', () => {
     expect(screen.getByText(/보통 하루 안에요/)).toBeInTheDocument();
   });
 
+  it('보낸 뒤 지도로 나가지 않고 다음 장소를 이어서 적는다', async () => {
+    const { onCancel } = setup(seed({ ...NAMED, ...PLACED }));
+    await goToLastStep();
+    await next();
+    expect(await screen.findByText('고마워요. 잘 받았어요.')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '장소 더 추가하기' }));
+
+    // 아는 곳을 여러 개 이어서 넣는 사람이 있습니다. 지도로 나갔다가 등록
+    // 버튼을 다시 찾게 하면 한 장소당 두 번의 헛걸음입니다.
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(screen.getByText('3단계 중 1')).toBeInTheDocument();
+    // 화면을 안 보는 사람에게도 새 폼이 열린 것이 읽혀야 합니다. 단계가
+    // 이미 'basics'라 단계 변화만 보고 있으면 여기서 아무 일도 안 납니다.
+    expect(screen.getByRole('heading', { name: '어떤 곳이에요?' })).toHaveFocus();
+  });
+
+  it('이어서 적을 때 앞 장소의 값이 남아 있지 않다', async () => {
+    const storage = seed({ ...NAMED, ...PLACED });
+    const { onSubmit } = setup(storage);
+    await goToLastStep();
+    await next();
+
+    await userEvent.click(await screen.findByRole('button', { name: '장소 더 추가하기' }));
+
+    // 앞 장소의 값이 남아 있으면 안 고치고 지나갑니다. 그렇게 들어온 장소는
+    // 틀렸다는 티도 안 나서, 승인하는 쪽에서도 걸러지지 않습니다.
+    expect(screen.getByLabelText('장소 이름')).toHaveValue('');
+    expect(screen.getByLabelText('왜 좋았나요')).toHaveValue('');
+    // 보관해둔 초안도 함께 비워야 합니다. 이대로 탭을 닫았다가 다시 열면
+    // 방금 보낸 장소가 되살아납니다.
+    expect(readDraft(storage).name).toBe('');
+
+    // 빈 폼이라 그냥 넘어가지지 않습니다 -- 두 번째가 첫 번째를 그대로
+    // 복사해 보내는 일이 없어야 합니다.
+    await next();
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
   it('실패하면 적은 것을 지우지 않고 그대로 둔다', async () => {
     const storage = seed({ ...NAMED, ...PLACED });
     const failing = async (): Promise<SubmitResult> => ({ ok: false, message: '연결이 끊겼어요.' });
