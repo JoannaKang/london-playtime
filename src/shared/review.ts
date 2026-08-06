@@ -42,6 +42,10 @@ export interface PlaceReview {
   photos: ReviewPhoto[];
   status: PlaceStatus;
   createdAt: string;
+  /** 언제 판정했는지. 아직 대기 중이면 없습니다. */
+  reviewedAt?: string;
+  /** 왜 거절했는지. 승인했거나 대기 중이면 없습니다. */
+  reviewNote?: string;
 }
 
 /**
@@ -97,6 +101,8 @@ export function toReview(raw: unknown): PlaceReview | null {
     photos: photos(row.photos),
     status,
     createdAt: text(row.created_at) ?? '',
+    ...optional('reviewedAt', row.reviewed_at),
+    ...optional('reviewNote', row.review_note),
   };
 }
 
@@ -104,6 +110,12 @@ export function toReview(raw: unknown): PlaceReview | null {
 export function toReviews(raw: unknown): PlaceReview[] {
   if (!Array.isArray(raw)) return [];
   return raw.map(toReview).filter((review): review is PlaceReview => review !== null);
+}
+
+/** 값이 있을 때만 키를 만듭니다. undefined를 넣으면 없는 것과 구분되지 않습니다. */
+function optional(key: string, raw: unknown): Record<string, string> {
+  const value = text(raw);
+  return value ? { [key]: value } : {};
 }
 
 /** 빈 문자열은 없는 것으로 봅니다. 본문이 ''인 후기는 본문이 없는 것입니다. */

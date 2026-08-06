@@ -44,6 +44,10 @@ export interface QueuedEdit {
   note?: string;
   status: PlaceStatus;
   createdAt: string;
+  /** 언제 판정했는지. 아직 대기 중이면 없습니다. */
+  reviewedAt?: string;
+  /** 왜 거절했는지. 승인했거나 대기 중이면 없습니다. */
+  reviewNote?: string;
 }
 
 /**
@@ -131,6 +135,8 @@ export function toEdit(raw: unknown): QueuedEdit | null {
     ...(note ? { note } : {}),
     status,
     createdAt: text(row.created_at) ?? '',
+    ...(text(row.reviewed_at) ? { reviewedAt: row.reviewed_at as string } : {}),
+    ...(text(row.review_note) ? { reviewNote: row.review_note as string } : {}),
   };
 }
 

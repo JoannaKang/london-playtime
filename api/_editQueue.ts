@@ -63,6 +63,8 @@ function queryFor(kind: QueueKind): string {
     'note',
     'status',
     'created_at',
+    'reviewed_at',
+    'review_note',
     'places(name,category_slug,attributes)',
   ].join(',');
 

@@ -1,0 +1,124 @@
+/*
+ * 처리한 것 목록.
+ *
+ * 판정 줄과 달리 화면 높이를 꽉 채우지 않습니다. 여기는 훑는 자리라
+ * 세로로 굴러가는 편이 자연스럽고, 아래 고정할 판정 버튼도 없습니다.
+ */
+.reviewed {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--surface);
+  padding: 0 var(--space-4) calc(env(safe-area-inset-bottom, 0px) + var(--space-4));
+}
+
+.reviewed__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0 var(--space-3);
+}
+
+.reviewed__count {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * 대기 줄로 돌아가는 길.
+ *
+ * 여기가 막다른 곳이면 관리자는 탭을 다시 눌러 빠져나와야 합니다. 들어온
+ * 길과 나가는 길이 다르면 매번 헤맵니다.
+ */
+.reviewed__back {
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-trough);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  cursor: pointer;
+}
+
+.reviewed__error {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-base);
+  color: var(--danger);
+  word-break: keep-all;
+}
+
+.reviewed__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.reviewed__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border-hairline);
+}
+
+/* 이게 없으면 긴 장소 이름이 줄어들지 못하고 되돌리기 버튼을 밀어냅니다. */
+.reviewed__what {
+  min-width: 0;
+}
+
+.reviewed__title {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semi);
+  color: var(--text-primary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.reviewed__meta {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  /* 8.63:1 */
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * 되돌리기.
+ *
+ * 채워 그리지 않습니다. 훑어보는 화면에서 눈에 띄는 버튼이 줄마다 있으면
+ * 그게 이 화면이 권하는 행동처럼 보입니다. 여기 온 사람은 대개 확인만
+ * 하러 왔습니다.
+ */
+.reviewed__undo {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  cursor: pointer;
+}
+
+.reviewed__undo:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.reviewed__back:focus-visible,
+.reviewed__undo:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

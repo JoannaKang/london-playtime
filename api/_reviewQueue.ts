@@ -105,7 +105,8 @@ function text<K extends keyof PlaceContext>(key: K, value: unknown): PlaceContex
  * 없어요"가 광고인지 사실인지 판정할 수 없습니다.
  */
 function queryFor(kind: QueueKind): string {
-  const columns = 'id,place_id,body,photos,status,created_at,places(name,summary)';
+  const columns =
+    'id,place_id,body,photos,status,created_at,reviewed_at,review_note,places(name,summary)';
 
   if (kind === 'reviewed') {
     return [
