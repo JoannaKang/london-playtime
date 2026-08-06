@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "template:places": "tsx scripts/writeTemplate.ts",
     "import:places": "tsx scripts/importPlaces.ts",
+    "groups": "tsx scripts/groupCoverage.ts",
     "shot": "tsx scripts/screenshot.ts",
     "shot:preview": "tsx scripts/shotPreview.ts"
   },
