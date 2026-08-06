@@ -20,6 +20,14 @@ export interface SubmitFailure {
   /** 사용자에게 그대로 보여줄 한국어 문구입니다. */
   message: string;
   /**
+   * 서버가 답한 상태 코드. 연결이 끊겼으면 없습니다.
+   *
+   * 화면에 보여주지 않습니다. 부르는 쪽이 "이건 다른 경로로 다시 해볼 만한
+   * 실패인가"를 판단하는 데만 씁니다 -- 관리자 토큰이 만료돼 401이 온
+   * 경우가 그렇습니다. 그때 제출을 통째로 잃으면 안 됩니다.
+   */
+  status?: number;
+  /**
    * 무엇 때문에 실패했는지. 주소에 ?debug를 붙였을 때만 화면에 나옵니다.
    *
    * 폰에는 개발자 콘솔이 없어서 화면이 유일한 창구입니다. 서버가 우리
@@ -31,11 +39,24 @@ export interface SubmitFailure {
 
 export type SubmitResult = SubmitSuccess | SubmitFailure;
 
-export async function postJson(path: string, payload: unknown): Promise<SubmitResult> {
+/**
+ * token을 주면 Authorization 헤더에 실어 보냅니다.
+ *
+ * 토큰을 여기서 만들지 않고 받기만 합니다. 이 함수는 누가 관리자인지
+ * 모르고, 알아서도 안 됩니다 -- 그 판단은 서버가 토큰을 확인해서 합니다.
+ */
+export async function postJson(
+  path: string,
+  payload: unknown,
+  token?: string,
+): Promise<SubmitResult> {
   try {
     const response = await fetch(path, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
       body: JSON.stringify(payload),
     });
 
@@ -44,13 +65,14 @@ export async function postJson(path: string, payload: unknown): Promise<SubmitRe
     // 서버가 무엇이 문제인지 한국어로 알려주면 그대로 전합니다.
     // 우리가 다시 지어내면 서버가 아는 것보다 부정확해집니다.
     const message = await readMessage(response);
-    if (message) return { ok: false, message };
+    if (message) return { ok: false, message, status: response.status };
 
     // 우리 서버가 만든 응답이 아닙니다. 함수가 배포되지 않았거나, 프록시가
     // 끼어들었거나, 죽은 경우입니다. 사용자 문구만으로는 구분이 안 됩니다.
     return {
       ok: false,
       message: '보내지 못했어요. 적은 내용은 그대로 있어요.',
+      status: response.status,
       detail: `HTTP ${response.status}`,
     };
   } catch (error) {
