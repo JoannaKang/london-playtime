@@ -82,6 +82,52 @@ describe('ReviewedList', () => {
     expect(screen.getByRole('button', { name: '되돌리는 중' })).toBeInTheDocument();
   });
 
+  it('내리기는 두 번 눌러야 한다', async () => {
+    const onRetire = vi.fn();
+    setup({ rows: [row({ onRetire })] });
+
+    await userEvent.click(screen.getByRole('button', { name: '지도에서 내리기' }));
+
+    /*
+     * 이 목록은 훑는 자리라 손가락이 굴러가는 도중에 닿습니다. 한 번의
+     * 실수로 지도에서 장소가 사라지면, 알아채기 전까지는 아무도 그 곳을
+     * 못 봅니다.
+     */
+    expect(onRetire).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: '정말 내릴까요?' }));
+    expect(onRetire).toHaveBeenCalledTimes(1);
+  });
+
+  it('한 줄에서 물어보는 동안 다른 줄은 그대로다', async () => {
+    setup({
+      rows: [
+        row({ id: 'a', onRetire: vi.fn() }),
+        row({ id: 'b', title: 'Victoria Park', onRetire: vi.fn() }),
+      ],
+    });
+
+    await userEvent.click(screen.getAllByRole('button', { name: '지도에서 내리기' })[0]);
+
+    // 한 번 누른 줄만 되묻습니다. 목록 전체가 물음으로 바뀌면 어느 곳을
+    // 내리려던 것인지 알 수 없습니다.
+    expect(screen.getByRole('button', { name: '정말 내릴까요?' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: '지도에서 내리기' })).toHaveLength(1);
+  });
+
+  it('내릴 수 없는 것에는 버튼을 두지 않는다', () => {
+    setup({ rows: [row({ onUndo: vi.fn() })] });
+
+    // 이미 내려간 장소와 후기·정정에는 내릴 것이 없습니다.
+    expect(screen.queryByRole('button', { name: '지도에서 내리기' })).not.toBeInTheDocument();
+  });
+
+  it('되돌리는 중에는 내리기도 누를 수 없다', () => {
+    setup({ rows: [row({ onRetire: vi.fn(), onUndo: vi.fn() })], undoing: 'z' });
+
+    // 두 건이 엇갈리면 어느 것이 처리됐는지 화면과 실제가 어긋납니다.
+    expect(screen.getByRole('button', { name: '지도에서 내리기' })).toBeDisabled();
+  });
+
   it('대기 줄로 돌아갈 수 있다', async () => {
     const { onBack } = setup();
 

@@ -92,6 +92,43 @@
 }
 
 /*
+ * 줄마다의 행동 둘. 좁은 화면에서 이름과 나란히 서면 셋이 다 찌그러지므로
+ * 세로로 쌓습니다.
+ */
+.reviewed__actions {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: stretch;
+}
+
+/*
+ * 지도에서 내리기.
+ *
+ * 되돌리기와 같은 무게로 그립니다. 빨갛게 칠하면 훑어보는 화면에서 줄마다
+ * 경고가 켜진 것처럼 보이고, 정작 위험한 것은 색이 아니라 한 번의 실수라
+ * 두 번 누르게 하는 것으로 막습니다.
+ */
+.reviewed__retire {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  cursor: pointer;
+}
+
+.reviewed__retire:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/*
  * 되돌리기.
  *
  * 채워 그리지 않습니다. 훑어보는 화면에서 눈에 띄는 버튼이 줄마다 있으면
@@ -118,6 +155,7 @@
 }
 
 .reviewed__back:focus-visible,
+.reviewed__retire:focus-visible,
 .reviewed__undo:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
