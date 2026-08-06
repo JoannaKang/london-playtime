@@ -1,6 +1,8 @@
 import { checkAdmin, readAdminConfig } from '../_adminAuth.js';
 import { handleDecide } from '../_adminDecide.js';
-import { readSupabaseConfig, updatePlace } from '../_supabase.js';
+import { readSupabaseConfig, selectPlaces, updatePlace, uploadPublicImage } from '../_supabase.js';
+import { attachThumbs } from '../_attachThumbs.js';
+import { toPlaceLinks } from '../../src/shared/placeRow.js';
 
 /**
  * POST /api/admin/decide — 판정 한 건을 저장합니다.
@@ -41,6 +43,24 @@ export default async function handler(request: ApiRequest, response: ApiResponse
 
     const outcome = await handleDecide(await readBody(request), {
       update: (id, from, patch) => updatePlace(supabaseConfig, id, from, patch),
+      loadLinks: async (id) => {
+        const found = await selectPlaces(
+          supabaseConfig,
+          `select=links&id=eq.${encodeURIComponent(id)}&limit=1`,
+        );
+        if (!found.ok) {
+          console.error('[판정] 링크 조회 실패', found.detail);
+          return [];
+        }
+        return toPlaceLinks((found.rows as { links?: unknown }[])[0]?.links);
+      },
+      attachThumbs: (links) =>
+        attachThumbs(links, {
+          fetch: globalThis.fetch,
+          upload: (path, bytes, contentType) =>
+            uploadPublicImage(supabaseConfig, path, bytes, contentType),
+          log: (detail) => console.error('[판정] 썸네일', detail),
+        }),
       log: (detail) => console.error('[판정] 저장 실패', detail),
     });
 

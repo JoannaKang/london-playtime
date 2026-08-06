@@ -1,3 +1,4 @@
+import type { PlaceLink } from '../src/shared/placeLink.js';
 import type { PlaceStatus } from '../src/shared/place.js';
 import { readReviewNote } from '../src/shared/reviewNote.js';
 import type { UpdateResult } from './_supabase.js';
@@ -23,6 +24,15 @@ export interface DecideResponse {
 export interface DecideDeps {
   /** 지금 상태가 from일 때만 바꾸고, 바뀐 행 수를 알려줍니다. */
   update: (id: string, from: PlaceStatus, patch: Record<string, unknown>) => Promise<UpdateResult>;
+  /**
+   * 이 장소에 달린 링크. 승인할 때만 부릅니다.
+   *
+   * 선택입니다. 없으면 썸네일 없이 승인만 합니다 -- 이 단계가 안 돌아도
+   * 장소는 지도에 올라야 합니다.
+   */
+  loadLinks?: (id: string) => Promise<PlaceLink[]>;
+  /** 링크에 썸네일을 붙입니다. 남의 서버를 두드리는 일이라 선택입니다. */
+  attachThumbs?: (links: PlaceLink[]) => Promise<PlaceLink[]>;
   /** 판정 시각. 테스트에서 고정할 수 있게 받습니다. */
   now?: () => string;
   log?: (detail: string) => void;
@@ -45,6 +55,24 @@ export async function handleDecide(body: unknown, deps: DecideDeps): Promise<Dec
 
   const patch = patchFor(decision, raw.reason, deps.now?.() ?? new Date().toISOString());
   if (!patch) return bad('거절 사유를 함께 보내주세요.');
+
+  /*
+   * 승인할 때 링크의 썸네일을 받아 둡니다.
+   *
+   * 여기가 그 링크를 관리자가 눈으로 본 직후입니다. 제출 시점에 받으면
+   * 아무나 우리 서버로 남의 주소를 열게 하는 길이 열립니다.
+   *
+   * 상태를 바꾸기 전에 받습니다. 그래서 그새 다른 사람이 먼저 판정했다면
+   * 받아둔 그림이 버킷에 홀로 남습니다. 20KB짜리이고 드문 일이라, 승인을
+   * 두 번 쓰는 것보다 낫다고 봤습니다.
+   */
+  if (decision === 'approve' && deps.loadLinks && deps.attachThumbs) {
+    const links = await deps.loadLinks(id);
+    // 붙일 것이 없으면 남의 서버를 두드리지 않습니다.
+    if (links.some((link) => !link.thumbPath)) {
+      patch.links = await deps.attachThumbs(links);
+    }
+  }
 
   const result = await deps.update(id, from, patch);
 

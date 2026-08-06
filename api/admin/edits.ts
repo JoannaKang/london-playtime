@@ -1,6 +1,5 @@
 import { checkAdmin, readAdminConfig } from '../_adminAuth.js';
 import { attachThumbs } from '../_attachThumbs.js';
-import { linkKind, type PlaceLink } from '../../src/shared/placeLink.js';
 import { handleEditDecide } from '../_editDecide.js';
 import { handleEditQueue, readQueueKind } from '../_editQueue.js';
 import {
@@ -12,6 +11,7 @@ import {
   uploadPublicImage,
 } from '../_supabase.js';
 import { toStoredEdit } from '../../src/shared/placeEditRow.js';
+import { toPlaceLinks } from '../../src/shared/placeRow.js';
 
 /**
  * /api/admin/edits — 정정 제안 줄을 보고(GET) 판정합니다(POST).
@@ -183,17 +183,4 @@ function parse(raw: string): unknown {
 
 function send(response: ApiResponse, status: number, message: string): void {
   response.status(status).json({ message });
-}
-
-/** 지금 달려 있는 링크. 모양이 어긋난 원소는 버립니다. */
-function toPlaceLinks(raw: unknown): PlaceLink[] {
-  if (!Array.isArray(raw)) return [];
-
-  return raw.flatMap((item) => {
-    if (typeof item !== 'object' || item === null) return [];
-    const { url, kind } = item as Record<string, unknown>;
-    if (typeof url !== 'string' || url.length === 0) return [];
-
-    return [{ url, kind: kind === 'video' || kind === 'page' ? kind : linkKind(url) }];
-  });
 }

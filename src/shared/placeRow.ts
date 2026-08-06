@@ -66,7 +66,7 @@ export function toPlaceRecord(raw: unknown): PlaceRecord | null {
     attributes: attributes(row.attributes),
     tags: strings(row.tags),
     photos: photos(row.photos),
-    links: links(row.links),
+    links: toPlaceLinks(row.links),
     status,
     createdAt: text(row.created_at) ?? '',
     updatedAt: text(row.updated_at) ?? '',
@@ -131,7 +131,7 @@ function photos(raw: unknown): PlacePhoto[] {
  * 호스트로 다시 판단합니다 -- 화면이 'video'를 믿고 재생 표시를 얹는데
  * 그게 카운슬 사이트면 눌러도 영상이 없습니다.
  */
-function links(raw: unknown): PlaceLink[] {
+export function toPlaceLinks(raw: unknown): PlaceLink[] {
   if (!Array.isArray(raw)) return [];
 
   return raw.flatMap((item) => {

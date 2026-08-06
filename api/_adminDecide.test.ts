@@ -148,4 +148,74 @@ describe('handleDecide', () => {
     expect(response.body.message).not.toMatch(/places|permission/);
     expect(log).toHaveBeenCalledWith(expect.stringContaining('permission denied'));
   });
+
+  it('승인할 때 링크의 썸네일을 붙인다', async () => {
+    const update = vi.fn(async () => ({ ok: true as const, changed: 1 }));
+    const attachThumbs = vi.fn(async (links: { url: string; kind: 'video' | 'page' }[]) =>
+      links.map((link) => ({ ...link, thumbPath: '2026-08/x.jpg' })),
+    );
+
+    await handleDecide(
+      { id: 'a', from: 'pending', decision: 'approve' },
+      {
+        update,
+        loadLinks: async () => [{ url: 'https://x.com/a', kind: 'video' }],
+        attachThumbs,
+      },
+    );
+
+    const patch = (update.mock.calls[0] as unknown as [string, string, Record<string, unknown>])[2];
+    expect(patch.links).toEqual([
+      { url: 'https://x.com/a', kind: 'video', thumbPath: '2026-08/x.jpg' },
+    ]);
+  });
+
+  it('거절할 때는 남의 서버를 두드리지 않는다', async () => {
+    const attachThumbs = vi.fn(async () => []);
+    await handleDecide(
+      { id: 'a', from: 'pending', decision: 'reject', reason: 'spam' },
+      {
+        update: async () => ({ ok: true, changed: 1 }),
+        loadLinks: async () => [{ url: 'https://x.com/a', kind: 'video' }],
+        attachThumbs,
+      },
+    );
+
+    // 지도에 안 올릴 것의 그림을 받아 버킷에 넣을 이유가 없습니다.
+    expect(attachThumbs).not.toHaveBeenCalled();
+  });
+
+  it('이미 붙어 있으면 다시 받지 않는다', async () => {
+    const attachThumbs = vi.fn(async () => []);
+    await handleDecide(
+      { id: 'a', from: 'pending', decision: 'approve' },
+      {
+        update: async () => ({ ok: true, changed: 1 }),
+        loadLinks: async () => [{ url: 'https://x.com/a', kind: 'video', thumbPath: '기존.jpg' }],
+        attachThumbs,
+      },
+    );
+
+    expect(attachThumbs).not.toHaveBeenCalled();
+  });
+
+  it('링크가 없으면 부르지 않는다', async () => {
+    const attachThumbs = vi.fn(async () => []);
+    await handleDecide(
+      { id: 'a', from: 'pending', decision: 'approve' },
+      { update: async () => ({ ok: true, changed: 1 }), loadLinks: async () => [], attachThumbs },
+    );
+
+    expect(attachThumbs).not.toHaveBeenCalled();
+  });
+
+  it('썸네일을 붙이는 길이 없어도 승인된다', async () => {
+    // 이 단계가 안 돌아도 장소는 지도에 올라야 합니다.
+    const result = await handleDecide(
+      { id: 'a', from: 'pending', decision: 'approve' },
+      { update: async () => ({ ok: true, changed: 1 }) },
+    );
+
+    expect(result.status).toBe(200);
+  });
 });
