@@ -96,6 +96,26 @@ describe('ReviewsPanel', () => {
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
+  it('불러오는 동안에는 후기 모양을 미리 그려둔다', () => {
+    const { container } = setup({ load: () => new Promise(() => {}) });
+
+    /*
+     * 날짜 자리, 글 두 줄 자리, 사진 자리. 흰 상자에서 후기가 나타나면
+     * "없던 것이 생기는" 것으로 보이지만, 회색 자리가 채워지면 "비어
+     * 있던 것이 채워지는" 것으로 보입니다.
+     */
+    expect(container.querySelector('.reviews__skeleton-date')).not.toBeNull();
+    expect(container.querySelectorAll('.reviews__skeleton-line')).toHaveLength(2);
+    expect(container.querySelector('.reviews__skeleton-photo')).not.toBeNull();
+  });
+
+  it('미리 그린 모양은 낭독에 아무 말도 하지 않는다', () => {
+    const { container } = setup({ load: () => new Promise(() => {}) });
+
+    // 뜻이 없는 상자들입니다. 읽으면 "그림 넷"이라고만 들립니다.
+    expect(container.querySelector('.reviews--loading')).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('불러오는 동안에도 자리는 지킨다', () => {
     const { container } = setup({ load: () => new Promise(() => {}) });
 

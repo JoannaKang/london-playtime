@@ -112,8 +112,13 @@
    * 예전에는 이 회색이 img 자신에게 있었는데, 그러면 사진을 흐리게
    * 나타나게 할 때 회색까지 같이 흐려져서 자리가 사라집니다. 자리를
    * 잡는 쪽과 나타나는 쪽을 갈라둡니다.
+   *
+   * 스켈레톤의 사진 자리와 같은 색이어야 합니다. 후기가 도착할 때 그
+   * 상자가 그대로 남고 위로 사진만 스며드는 것으로 보여야 하는데, 색이
+   * 다르면 거기서 한 번 더 바뀝니다. --surface-sunken은 흰 종이 위에서
+   * 1.04:1이라 자리를 보여준다는 목적도 못 채웠습니다.
    */
-  background: var(--surface-sunken);
+  background: var(--surface-trough);
   /* 사진 아래 baseline 간격이 생겨 목록이 어긋나는 것을 막습니다. */
   line-height: 0;
   border-radius: var(--radius-md);
@@ -261,15 +266,55 @@
 }
 
 /*
- * 불러오는 동안 비워두는 자리.
+ * 후기가 오기 전에 그 모양을 미리 그려둡니다.
  *
- * 글자는 없습니다. 높이만 있습니다. 이 높이가 없으면 시트가 접혔다 펴지면서
- * 깜빡이고, 지도까지 두 번 따라 움직입니다 -- 이유는 ReviewsPanel.tsx에.
+ * 빈 흰 상자가 아닌 이유가 있습니다. 흰 상자에서 후기가 나타나면 "없던
+ * 것이 생기는" 것으로 보이지만, 회색 자리가 채워지면 "비어 있던 것이
+ * 채워지는" 것으로 보입니다. 특히 사진 자리는 크기와 색이 아래 실제
+ * 사진 자리와 같아서, 바뀌는 것은 그 위에 사진이 스며드는 것뿐입니다.
  *
- * 216px은 후기가 없을 때의 실제 높이입니다. 화면 녹화에서 잰 값이라
- * (시트 562 - 머리·탭·버튼 348 = 214) 대개는 도착해도 높이가 안 바뀝니다.
- * 후기가 있으면 그만큼 길어지는데, 그건 늘어나는 것이라 접히는 것과 다릅니다.
+ * 색은 --surface-trough입니다. --surface-sunken은 흰 종이 위에서 1.04:1이라
+ * DESIGN.md 1절 기준으로 "존재하지 않는 것"입니다. 자리를 보여주는 것이
+ * 목적인데 안 보이면 아무 일도 하지 않는 셈입니다. 이 색은 1.28:1이고,
+ * 시트 손잡이가 흰 종이 위에서 같은 값을 씁니다.
  */
 .reviews--loading {
-  min-height: 216px;
+  display: flex;
+  flex-direction: column;
+  /* 왼쪽 정렬선을 지킵니다. 안 그러면 막대가 폭을 다 먹습니다. */
+  align-items: flex-start;
+}
+
+.reviews--loading > * {
+  border-radius: var(--radius-md);
+  background: var(--surface-trough);
+}
+
+/* --text-sm(13px) 한 줄 자리. 실제 날짜와 같은 높이입니다. */
+.reviews__skeleton-date {
+  width: 72px;
+  height: 13px;
+  margin-bottom: var(--space-3);
+}
+
+/* --text-body(15px) 한 줄. 아래 여백은 line-height 1.7의 줄 사이와 같습니다. */
+.reviews__skeleton-line {
+  width: 100%;
+  height: 15px;
+  margin-bottom: 10px;
+}
+
+/* 마지막 줄은 짧게 끝납니다. 문단은 대개 그렇게 끝납니다. */
+.reviews__skeleton-line--short {
+  width: 62%;
+}
+
+/*
+ * 사진 자리. 아래 .reviews__photo와 높이가 같아야 이어집니다.
+ * 폭은 가로 사진(4:3) 기준입니다 -- 세로 사진이면 도착하면서 좁아집니다.
+ */
+.reviews__skeleton-photo {
+  width: 240px;
+  height: 180px;
+  margin-top: var(--space-2);
 }

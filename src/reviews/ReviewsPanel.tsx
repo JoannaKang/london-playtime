@@ -67,9 +67,30 @@ export function ReviewsPanel({
    * 지도까지 두 번 움직였습니다. 후기를 기다리는 동안 지도가 딴 데로
    * 갔다 오는 셈입니다.
    *
-   * 빈 상자 하나가 그걸 다 막습니다. 글자는 없고 자리만 있습니다.
+   * 그래서 후기 한 건의 모양을 미리 그려둡니다. 글자는 없습니다 --
+   * 날짜 자리, 글 두 줄 자리, 사진 자리뿐입니다.
+   *
+   * 빈 흰 상자가 아니라 이 모양인 이유가 있습니다. 흰 상자에서 후기가
+   * 나타나면 **없던 것이 생기는** 것으로 보이지만, 회색 자리가 채워지면
+   * **비어 있던 것이 채워지는** 것으로 보입니다. 특히 사진 자리는 크기와
+   * 색이 실제 사진의 자리와 같아서, 바뀌는 것은 그 위에 사진이 스며드는
+   * 것뿐입니다.
+   *
+   * 깜빡이거나 물결치게 하지 않습니다. 후기는 시트를 여는 순간부터 받기
+   * 시작하므로 이 모양은 대개 한 프레임도 안 보입니다. 주기가 다 돌지도
+   * 못하는 애니메이션은 그 자체가 깜빡임입니다.
    */
-  if (status === 'loading') return <div className="reviews reviews--loading" />;
+  if (status === 'loading') {
+    return (
+      // 낭독에는 아무 뜻이 없습니다. 곧 올 것의 자리일 뿐입니다.
+      <div className="reviews reviews--loading" aria-hidden="true">
+        <span className="reviews__skeleton-date" />
+        <span className="reviews__skeleton-line" />
+        <span className="reviews__skeleton-line reviews__skeleton-line--short" />
+        <span className="reviews__skeleton-photo" />
+      </div>
+    );
+  }
 
   if (status === 'error') {
     return (

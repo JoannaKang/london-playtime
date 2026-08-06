@@ -328,8 +328,17 @@ async function captureReviewsLoading(page: Page) {
   const hold = () => {};
   await page.route('**/rest/v1/place_reviews*', hold);
 
-  await page.getByRole('tab', { name: '정보' }).click();
+  /*
+   * 다른 장소로 옮깁니다.
+   *
+   * 후기는 시트를 여는 순간부터 받아둡니다. 그래서 같은 장소에서 탭만
+   * 넘기면 이미 와 있어서 이 모양이 아예 안 나옵니다 -- 실제로 한 번
+   * 빈 자리 화면이 찍혔습니다. 장소가 바뀌어야 새로 받고, 그 요청이
+   * 위에서 붙잡혀 있습니다.
+   */
+  await openSheet(page, 1);
   await page.getByRole('tab', { name: /방문 후기/ }).click();
+  await page.waitForSelector('.reviews--loading');
   await shoot(page, '09b-sheet-reviews-loading');
 
   /*
@@ -337,7 +346,7 @@ async function captureReviewsLoading(page: Page) {
    * 그 버튼은 후기가 도착해야 나타납니다.
    */
   await page.unroute('**/rest/v1/place_reviews*', hold);
-  await page.getByRole('tab', { name: '정보' }).click();
+  await openSheet(page, 0);
   await page.getByRole('tab', { name: /방문 후기/ }).click();
   await page.waitForSelector('.reviews__empty-cta');
 }
