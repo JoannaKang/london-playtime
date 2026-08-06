@@ -66,7 +66,7 @@ type SubmitState =
   | { phase: 'idle' }
   | { phase: 'sending' }
   | { phase: 'failed'; message: string; detail?: string }
-  | { phase: 'done'; name: string };
+  | { phase: 'done'; name: string; approved: boolean };
 
 export interface SubmitFlowProps {
   categories: Category[];
@@ -207,7 +207,14 @@ export function SubmitFlow({
     // 보관은 여기서 끝냅니다. 보내기 전에 지우면, 못 보냈는데 적은 것만
     // 사라진 상태가 됩니다.
     clearDraft(storage);
-    setSubmitState({ phase: 'done', name: result.value.name });
+    /*
+     * 승인 여부는 서버가 답한 것을 그대로 씁니다.
+     *
+     * 관리자 경로로 보냈다고 승인됐다고 단정하면 안 됩니다. 토큰이 만료돼
+     * 평소 경로로 되돌아갔을 수 있고, 그때는 승인 대기가 맞습니다. 화면이
+     * 짐작하면 "지도에 올렸어요"를 보고도 지도에 없는 상태가 생깁니다.
+     */
+    setSubmitState({ phase: 'done', name: result.value.name, approved: outcome.approved === true });
   };
 
   /** 첫 오류를 화면 안으로 끌어옵니다. 고칠 수 있는 칸이면 거기로 옮깁니다. */
@@ -260,9 +267,20 @@ export function SubmitFlow({
           {/* 무엇이 접수됐는지 그대로 되돌려줍니다. 이름이 보여야 보낸 것이 맞다고 압니다. */}
           <p className="submit-flow__done-name">{submitState.name}</p>
           <p className="submit-flow__done-note">
-            확인하고 지도에 올릴게요. 보통 하루 안에요.
-            <br />
-            그때까지는 지도에서 안 보여요.
+            {submitState.approved ? (
+              /*
+               * 승인 줄을 건너뛴 경우입니다. 여기에 "확인하고 올릴게요"를
+               * 그대로 두면, 이미 지도에 있는데도 승인 화면을 또 열어보게
+               * 됩니다.
+               */
+              <>지도에 바로 올렸어요. 지금 가면 보여요.</>
+            ) : (
+              <>
+                확인하고 지도에 올릴게요. 보통 하루 안에요.
+                <br />
+                그때까지는 지도에서 안 보여요.
+              </>
+            )}
           </p>
           {/*
             더 넣는 쪽을 주 버튼으로 둡니다. 여기까지 온 사람은 방금 한 번

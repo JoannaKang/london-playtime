@@ -398,6 +398,32 @@ describe('SubmitFlow', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
+  it('바로 올라갔으면 지도에 있다고 말한다', async () => {
+    const approved = async (): Promise<SubmitResult> => ({ ok: true, approved: true });
+    setup(seed({ ...NAMED, ...PLACED }), approved);
+    await goToLastStep();
+
+    await next();
+
+    // "확인하고 올릴게요"를 그대로 두면 이미 지도에 있는데도 승인 화면을
+    // 또 열어보게 됩니다.
+    expect(await screen.findByText(/지금 가면 보여요/)).toBeInTheDocument();
+    expect(screen.queryByText(/보통 하루 안에요/)).not.toBeInTheDocument();
+  });
+
+  it('승인 여부는 서버가 답한 것만 믿는다', async () => {
+    // 관리자 경로로 보냈어도 토큰이 만료돼 평소 경로로 되돌아간 경우입니다.
+    const fellBack = async (): Promise<SubmitResult> => ({ ok: true });
+    setup(seed({ ...NAMED, ...PLACED }), fellBack);
+    await goToLastStep();
+
+    await next();
+
+    // 화면이 짐작하면 "지도에 올렸어요"를 보고도 지도에 없는 상태가 생깁니다.
+    expect(await screen.findByText(/보통 하루 안에요/)).toBeInTheDocument();
+    expect(screen.queryByText(/지금 가면 보여요/)).not.toBeInTheDocument();
+  });
+
   it('실패하면 적은 것을 지우지 않고 그대로 둔다', async () => {
     const storage = seed({ ...NAMED, ...PLACED });
     const failing = async (): Promise<SubmitResult> => ({ ok: false, message: '연결이 끊겼어요.' });

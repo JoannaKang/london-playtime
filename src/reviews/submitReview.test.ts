@@ -39,7 +39,11 @@ describe('postReview', () => {
     const result = await postReview(draft);
 
     // 우리가 다시 지어내면 서버가 아는 것보다 부정확해집니다.
-    expect(result).toEqual({ ok: false, message: '후기에는 링크를 넣을 수 없어요.' });
+    expect(result).toEqual({
+      ok: false,
+      message: '후기에는 링크를 넣을 수 없어요.',
+      status: 400,
+    });
   });
 
   it('우리 응답이 아니면 상태 번호를 남긴다', async () => {
