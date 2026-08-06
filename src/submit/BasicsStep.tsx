@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { PlaceDraft } from '../shared/placeDraft';
 import type { Category } from '../shared/taxonomy';
 import type { DraftField } from '../shared/validateDraft';
@@ -14,6 +15,11 @@ import './BasicsStep.css';
  * 시트의 "길찾기"와 "영업시간·리뷰 보기"가 이 이름으로 검색을 엽니다.
  * 다만 한글로 적었다고 막지는 않습니다. 런던에도 한글 간판을 단 가게가 있고,
  * 진짜 제출을 막는 쪽이 검색이 한 번 빗나가는 것보다 손해가 큽니다.
+ *
+ * 힌트를 한 줄로 줄이면서 "없으면 아는 이름으로"를 덧붙였습니다. 두 줄짜리
+ * 힌트가 첫 화면의 세로를 먹기도 했지만, 그보다 예전 문구가 구글 지도에
+ * 없는 곳을 등록하려는 사람을 첫 칸에서 멈춰 세웠습니다. 베이비 클래스가
+ * 대개 그렇습니다.
  */
 
 /** 이 길이는 validateDraft와 맞춰 둡니다. 폼이 통과시킨 값을 서버가 거절하면 안 됩니다. */
@@ -30,9 +36,24 @@ export interface BasicsStepProps {
   onChange: (patch: Partial<BasicsDraft>) => void;
   /** 다음으로 넘어가려 할 때 채워집니다. 적는 도중에는 비어 있습니다. */
   errors?: Partial<Record<DraftField, string>>;
+  /**
+   * 이름과 카테고리 사이에 들어갈 것. 위치 블록이 여기 옵니다.
+   *
+   * 이 자리를 슬롯으로 여는 이유는 순서 때문입니다. 이름 다음에 바로
+   * 주소와 지도가 와야 "이 이름이 이 자리가 맞나"가 한눈에 들어옵니다.
+   * 그러려면 위치가 이 컴포넌트의 한복판에 끼어야 하는데, 위치를 이
+   * 안으로 들여오면 이 컴포넌트가 지도 SDK까지 알게 됩니다.
+   */
+  locationSlot?: ReactNode;
 }
 
-export function BasicsStep({ categories, draft, onChange, errors = {} }: BasicsStepProps) {
+export function BasicsStep({
+  categories,
+  draft,
+  onChange,
+  errors = {},
+  locationSlot,
+}: BasicsStepProps) {
   const showCount = draft.summary.length >= COUNT_FROM;
 
   return (
@@ -44,7 +65,7 @@ export function BasicsStep({ categories, draft, onChange, errors = {} }: BasicsS
           장소 이름
         </label>
         <p className="basics-step__hint" id="place-name-hint">
-          구글 지도에 나오는 영문 이름으로 적어주세요. 길찾기가 이 이름으로 열려요.
+          구글 지도에 나오는 영문 이름으로요. 없으면 아는 이름으로 적어도 돼요.
         </p>
         <input
           id="place-name"
@@ -63,6 +84,8 @@ export function BasicsStep({ categories, draft, onChange, errors = {} }: BasicsS
           </p>
         )}
       </div>
+
+      {locationSlot}
 
       <CategoryChoice
         categories={categories}

@@ -19,7 +19,7 @@ const BASE_URL = `http://localhost:${PORT}`;
 const OUT_DIR = 'screenshots';
 
 /** 아이폰 13 기준. 이 서비스는 사실상 모바일 전용입니다. */
-const VIEWPORT = { width: 390, height: 844 };
+const VIEWPORT = { width: 402, height: 874 };
 
 /*
  * 지도에 세울 장소. 데이터베이스 행 모양 그대로입니다.
@@ -289,10 +289,20 @@ async function captureSubmitFlow(context: BrowserContext, page: Page) {
   await page.getByRole('button', { name: '장소 등록' }).click();
   await page.waitForSelector('.basics-step');
   await page.getByLabel('장소 이름').fill('Dishoom Covent Garden');
+  await page.getByLabel('주소 또는 우편번호').fill('12 Upper St Martins Lane, WC2H 9FB');
   await page.getByRole('radio', { name: /레스토랑/ }).click();
   await page
     .getByLabel('왜 좋았나요')
     .fill('유모차를 끌고 들어가도 자리를 옮겨주고, 아이 의자가 넉넉해요.');
+  /*
+   * 맨 위로 되돌린 뒤 찍습니다.
+   *
+   * 칸을 채우면 그 칸으로 스크롤이 따라가서, 아무 조치 없이 찍으면 늘
+   * 화면 아래쪽만 남습니다. 그런데 이 단계에서 확인해야 하는 것은 정확히
+   * "스크롤하기 전에 무엇이 보이는가"입니다. 지도가 첫 화면에 들어왔는지가
+   * 이 화면의 성패라서요.
+   */
+  await page.evaluate(() => document.querySelector('.submit-flow__body')?.scrollTo(0, 0));
   await shoot(page, '05-submit-basics');
 
   await page.getByRole('button', { name: '다음' }).click();

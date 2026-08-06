@@ -270,28 +270,46 @@ export function SubmitFlow({
       <div className="submit-flow__body" ref={bodyRef}>
         {step === 'basics' && (
           <>
-            <BasicsStep categories={categories} draft={draft} onChange={patch} errors={errors} />
-            {/*
-              위치를 같은 단계에 둡니다. 이름과 위치는 같은 질문의 두 조각이고,
-              적은 이름으로 지도에서 찾아주려면 둘이 한 화면에 있어야 합니다.
-            */}
-            <LocationStep
-              location={draft.location}
-              address={draft.address}
-              onLocation={(location) => patch({ location })}
-              onAddress={(address) => patch({ address })}
+            <BasicsStep
+              categories={categories}
+              draft={draft}
+              onChange={patch}
               errors={errors}
-              places={places}
-              placeName={draft.name}
-              findPlace={findPlace}
               /*
-               * 카테고리를 같은 화면에서 고르기 때문에 여기서 이미 알 수
-               * 있습니다. 카페면 가게 입구, 공원이면 놀이터 자리입니다.
+               * 위치를 이름과 카테고리 사이에 끼웁니다.
+               *
+               * 이름 다음에 바로 주소와 지도가 와야 "이 이름이 이 자리가
+               * 맞나"가 한눈에 들어옵니다. 예전에는 카테고리 칩과 추천 이유가
+               * 그 사이를 막아서, 402px 화면에서 지도가 51px만 보였습니다.
+               * 핀은 늘 화면 밖에 있었고 "현재 위치로 놓기"를 눌러도 아무
+               * 일이 없는 것처럼 보였습니다.
+               *
+               * 첫 화면에 지도와 칩을 둘 다 놓는 것은 자리가 모자라 안 됩니다.
+               * 지도를 택했습니다 -- 등록 자체가 막히는 쪽을 먼저 풉니다.
                */
-              pinHint={categories.find((c) => c.slug === draft.categorySlug)?.pinHint}
-            >
-              {renderMap?.({ center: draft.location, onChange: (location) => patch({ location }) })}
-            </LocationStep>
+              locationSlot={
+                <LocationStep
+                  location={draft.location}
+                  address={draft.address}
+                  onLocation={(location) => patch({ location })}
+                  onAddress={(address) => patch({ address })}
+                  errors={errors}
+                  places={places}
+                  placeName={draft.name}
+                  findPlace={findPlace}
+                  /*
+                   * 카테고리를 같은 화면에서 고르기 때문에 여기서 이미 알 수
+                   * 있습니다. 카페면 가게 입구, 공원이면 놀이터 자리입니다.
+                   */
+                  pinHint={categories.find((c) => c.slug === draft.categorySlug)?.pinHint}
+                >
+                      {renderMap?.({
+                        center: draft.location,
+                        onChange: (location) => patch({ location }),
+                      })}
+                </LocationStep>
+              }
+            />
           </>
         )}
 

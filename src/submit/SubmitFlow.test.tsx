@@ -109,6 +109,42 @@ describe('SubmitFlow', () => {
     expect(screen.getByLabelText('주소 또는 우편번호')).toBeInTheDocument();
   });
 
+  it('이름 다음이 주소, 그다음이 지도, 카테고리는 그 뒤다', () => {
+    render(
+      <SubmitFlow
+        categories={INITIAL_CATEGORIES}
+        definitions={INITIAL_ATTRIBUTES}
+        onSubmit={async () => ({ ok: true as const })}
+        onCancel={vi.fn()}
+        storage={fakeStorage()}
+        renderMap={() => <div>지도 자리</div>}
+        findPlace={vi.fn()}
+      />,
+    );
+
+    /*
+     * 이 순서가 이 화면의 전부입니다.
+     *
+     * 예전에는 지도가 카테고리 칩과 추천 이유 뒤에 있어서, 402px 화면에서
+     * 첫 화면에 51px만 보였습니다. 핀은 늘 화면 밖에 있었고 "현재 위치로
+     * 놓기"를 눌러도 아무 일이 없는 것처럼 보였습니다.
+     */
+    const order = [
+      screen.getByLabelText('장소 이름'),
+      screen.getByLabelText('주소 또는 우편번호'),
+      screen.getByRole('button', { name: '이 정보로 찾기' }),
+      screen.getByText('지도 자리'),
+      screen.getByRole('radiogroup', { name: '어떤 곳인가요' }),
+      screen.getByLabelText('왜 좋았나요'),
+    ];
+
+    for (let i = 1; i < order.length; i += 1) {
+      expect(
+        order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
   it('제목이 단계마다 하나다', () => {
     setup();
 

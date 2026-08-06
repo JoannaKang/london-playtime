@@ -64,6 +64,16 @@ describe('BasicsStep', () => {
     );
   });
 
+  it('구글 지도에 없는 곳도 적을 수 있다고 말한다', () => {
+    setup();
+
+    // 베이비 클래스는 대개 구글 지도에 자기 이름으로 없습니다. 영문 이름만
+    // 말하면 그 사람은 첫 칸에서 멈춥니다.
+    expect(screen.getByLabelText('장소 이름')).toHaveAccessibleDescription(
+      /없으면 아는 이름으로 적어도 돼요/,
+    );
+  });
+
   it('한글 이름을 막지는 않는다', async () => {
     const onChange = setup();
 
