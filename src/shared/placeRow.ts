@@ -68,6 +68,9 @@ export function toPlaceRecord(raw: unknown): PlaceRecord | null {
     status,
     createdAt: text(row.created_at) ?? '',
     updatedAt: text(row.updated_at) ?? '',
+    // 컬럼이 없는 데이터베이스에서도 장소는 그려져야 합니다. 확인 시각을
+    // 모른다고 지도에서 빠질 이유가 없습니다.
+    ...optional('factsCheckedAt', row.facts_checked_at),
     ...optional('geocodedAddress', row.geocoded_address),
     ...optional('reviewNote', row.review_note),
     ...optional('reviewedAt', row.reviewed_at),

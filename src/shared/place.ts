@@ -63,6 +63,22 @@ export interface Place {
   status: PlaceStatus;
   createdAt: string;
   updatedAt: string;
+
+  /**
+   * 시설 정보를 마지막으로 확인한 때.
+   *
+   * updatedAt과 다릅니다. updatedAt은 이 행의 어느 칸이든 바뀌면 움직이는
+   * 기계의 시각이고(관리자가 승인만 눌러도 움직입니다), 이건 "누군가 실제로
+   * 가보고 이 목록이 맞다고 했다"는 사람의 시각입니다.
+   *
+   * 장소당 하나입니다. 속성별로 두면 정확하긴 하지만 여덟 줄 옆에 날짜가
+   * 여덟 개 붙고, 아무도 안 읽습니다. 그래서 화면 문구도 "전부 확인됨"이
+   * 아니라 "마지막 확인"입니다.
+   *
+   * 아직 07_facts_checked.sql을 안 돌린 데이터베이스가 있을 수 있어
+   * 없을 수도 있습니다.
+   */
+  factsCheckedAt?: string;
 }
 
 export const CURRENT_PLACE_SCHEMA_VERSION = 1;
