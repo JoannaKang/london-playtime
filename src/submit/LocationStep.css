@@ -217,3 +217,38 @@
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
+
+/*
+ * 구글이 무엇을 찾았는지.
+ *
+ * 이름 검색은 확인 신호가 저절로 생깁니다 -- 내가 친 것과 다른 이름이
+ * 돌아오면 틀린 줄 압니다. 주소 검색은 그렇지 않습니다. "SW11 5TN"을
+ * 치면 "SW11 5TN"이 돌아와서 아무것도 확인해주지 않습니다. 이 줄이
+ * 그 자리를 메웁니다.
+ *
+ * 오류가 아니므로 붉지 않습니다. 다만 방금 무슨 일이 일어났는지는
+ * 보여야 해서 바탕을 깔았습니다.
+ */
+.location-step__found {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  word-break: keep-all;
+}
+
+.location-step__found-label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semi);
+  color: var(--text-secondary);
+}
+
+/* 장소명과 주소는 영문 원본이라 keep-all이 듣지 않습니다. 길면 끊어 씁니다. */
+.location-step__found-name {
+  font-size: var(--text-base);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}

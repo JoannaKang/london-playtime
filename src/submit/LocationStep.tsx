@@ -65,12 +65,34 @@ export function LocationStep({
   const { status, position, message, locate } = useGeolocation();
   const [finding, setFinding] = useState(false);
   const [findError, setFindError] = useState<{ message: string; detail?: string } | null>(null);
+  /*
+   * 구글이 무엇을 찾았는지.
+   *
+   * 이름 검색은 확인 신호가 저절로 생깁니다 -- 내가 친 것과 다른 이름이
+   * 돌아오면 틀린 줄 압니다. 그런데 주소 검색은 "SW11 5TN"을 치면
+   * "SW11 5TN"이 돌아옵니다. 당연히 일치하니 아무것도 확인해주지 않습니다.
+   *
+   * 그래서 건물 이름을 보여줍니다. 그게 두 번째 신호입니다. 이 줄이 없으면
+   * 엉뚱한 좌표가 조용히 들어가는데, 그게 원래 주소 검색을 만들지 않은
+   * 이유였습니다.
+   */
+  const [foundAt, setFoundAt] = useState<{ name: string; address: string } | null>(null);
   // 부모가 새 함수를 넘겨줄 때마다 위치를 다시 밀어넣지 않도록 붙잡아 둡니다.
   const report = useRef(onLocation);
   report.current = onLocation;
 
   // 지도를 미는 동안 좌표가 계속 바뀝니다. 그때마다 전체 목록을 훑지 않습니다.
   const nearby = useMemo(() => nearbyPlaces(places, location), [places, location]);
+
+  /*
+   * 두 칸 중 하나라도 바뀌면 지난 결과를 지웁니다.
+   *
+   * 남겨두면 오래된 결과가 다음 검색을 확인해주는 것처럼 보입니다. 확인하라고
+   * 둔 줄이 확인을 방해하면 없느니만 못합니다.
+   */
+  useEffect(() => {
+    setFoundAt(null);
+  }, [placeName, address]);
 
   /*
    * 이름과 주소를 합쳐서 던집니다.
@@ -91,10 +113,13 @@ export function LocationStep({
 
     setFinding(true);
     setFindError(null);
+    setFoundAt(null);
     const result = await findPlace(query);
     setFinding(false);
 
     if (!result.ok) return setFindError({ message: result.message, detail: result.detail });
+
+    setFoundAt({ name: result.place.name, address: result.place.address });
 
     // 찾아준 자리를 그대로 확정하지 않습니다. 구글이 아는 좌표가 가게 정문이
     // 아닐 수 있어서, 지도를 옮겨두고 확인은 사람이 합니다.
@@ -153,6 +178,27 @@ export function LocationStep({
           {status === 'locating' ? '위치를 찾는 중…' : '현재 위치로 놓기'}
         </button>
       </div>
+
+      {foundAt && (
+        <p className="location-step__found" role="status">
+          <span className="location-step__found-label">구글에서 찾은 곳</span>
+          {foundAt.name ? (
+            <span className="location-step__found-name">
+              {foundAt.name}
+              {foundAt.address && ` · ${foundAt.address}`}
+            </span>
+          ) : (
+            /*
+             * 이름 없이 주소만 돌아온 경우입니다. 우편번호로 찾으면 흔합니다.
+             * 그때 핀은 건물 입구가 아니라 도로 한 구간에 찍히므로, 맞다고
+             * 넘어가면 안 된다는 것을 분명히 말해야 합니다.
+             */
+            <span className="location-step__found-name">
+              {foundAt.address} — 대략의 자리예요. 지도를 밀어 정확한 곳에 맞춰주세요.
+            </span>
+          )}
+        </p>
+      )}
 
       {findError && (
         <p className="location-step__error" role="status">

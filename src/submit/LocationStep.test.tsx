@@ -227,6 +227,88 @@ describe('LocationStep', () => {
     expect(screen.getByRole('button', { name: '이 정보로 찾기' })).toBeDisabled();
   });
 
+  it('구글이 무엇을 찾았는지 보여준다', async () => {
+    const findPlace = vi.fn(async () => ({
+      ok: true as const,
+      place: {
+        name: 'Battersea Arts Centre',
+        address: 'Lavender Hill, London SW11 5TN',
+        location: { lat: 51.46, lng: -0.15 },
+      },
+    }));
+    setup({ placeName: 'Mini Mozart', address: 'SW11 5TN', findPlace });
+
+    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+
+    // 주소 검색은 친 것이 그대로 돌아와서 아무것도 확인해주지 않습니다.
+    // 건물 이름이 두 번째 신호입니다.
+    expect(await screen.findByText(/Battersea Arts Centre/)).toBeInTheDocument();
+  });
+
+  it('이름 없이 주소만 돌아오면 대략의 자리라고 말한다', async () => {
+    const findPlace = vi.fn(async () => ({
+      ok: true as const,
+      place: { name: '', address: 'SW11 5TN, UK', location: { lat: 51.46, lng: -0.15 } },
+    }));
+    setup({ placeName: '', address: 'SW11 5TN', findPlace });
+
+    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+
+    // 우편번호 자리는 건물 입구가 아니라 도로 한 구간입니다.
+    expect(await screen.findByText(/대략의 자리예요/)).toBeInTheDocument();
+  });
+
+  it('칸을 고치면 지난 결과를 지운다', async () => {
+    const findPlace = vi.fn(async () => ({
+      ok: true as const,
+      place: { name: 'Battersea Arts Centre', address: 'SW11 5TN', location: { lat: 51.46, lng: -0.15 } },
+    }));
+    const view = render(
+      <LocationStep
+        location={null}
+        address="SW11 5TN"
+        onLocation={vi.fn()}
+        onAddress={vi.fn()}
+        placeName="Mini Mozart"
+        findPlace={findPlace}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+    await screen.findByText(/Battersea Arts Centre/);
+
+    view.rerender(
+      <LocationStep
+        location={null}
+        address="E8 4QJ"
+        onLocation={vi.fn()}
+        onAddress={vi.fn()}
+        placeName="Mini Mozart"
+        findPlace={findPlace}
+      />,
+    );
+
+    // 남겨두면 오래된 결과가 다음 검색을 확인해주는 것처럼 보입니다.
+    expect(screen.queryByText(/Battersea Arts Centre/)).not.toBeInTheDocument();
+  });
+
+  it('못 찾으면 지난 결과를 남기지 않는다', async () => {
+    const findPlace = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        place: { name: 'Battersea Arts Centre', address: 'SW11 5TN', location: { lat: 51.46, lng: -0.15 } },
+      })
+      .mockResolvedValue({ ok: false, message: '못 찾았어요.' });
+    setup({ placeName: 'Mini Mozart', address: 'SW11 5TN', findPlace });
+
+    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+    await screen.findByText(/Battersea Arts Centre/);
+    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+
+    await screen.findByText('못 찾았어요.');
+    expect(screen.queryByText(/Battersea Arts Centre/)).not.toBeInTheDocument();
+  });
+
   it('손으로 적어둔 주소를 덮지 않는다', async () => {
     const findPlace = vi.fn(async () => ({
       ok: true as const,
