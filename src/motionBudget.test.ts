@@ -9,13 +9,17 @@ import { globSync, readFileSync } from 'node:fs';
  * 물건들이 서로 다른 물성을 갖게 되고, 그게 "목업을 엎어놓은 느낌"의
  * 다른 이름입니다. 크기 토큰을 여섯 개로 묶어둔 것과 같은 이유입니다.
  *
- * ---- animation은 왜 안 보는가 ----
+ * ---- animation에는 이름을 적은 예외만 둡니다 ----
  *
- * transition은 상태와 상태 사이의 시간이라 이 예산에 듭니다. 그런데
- * animation에는 성격이 다른 것이 섞여 있습니다 — 토스트의 4초는 움직이는
+ * animation에는 성격이 다른 것이 섞여 있습니다. 토스트의 4초는 움직이는
  * 시간이 아니라 **사람이 한 줄을 읽는 시간**이고, 지도 로딩 문구의 0.4초
  * 지연은 "대개 그 전에 지도가 뜬다"는 관찰에서 나온 값입니다. 둘 다 움직임
  * 예산과 다른 근거를 갖고 있어서 같은 자로 재면 안 됩니다.
+ *
+ * 그렇다고 animation을 통째로 빼두면 거기가 구멍이 됩니다. 실제로 시트의
+ * 탭 전환이 생짜 160ms로 예산 밖에 남아 있었고, 그게 탭을 넘길 때 깜빡이는
+ * 원인의 하나였습니다. 그래서 **아래에 이름을 적은 것만** 빼고 나머지는
+ * transition과 똑같이 잽니다.
  *
  * ---- 왜 CSS 파일을 읽어서 보는가 ----
  *
@@ -47,6 +51,23 @@ function transitionsOf(rule: Rule): string[] {
   return [...rule.body.matchAll(/transition(?:-duration)?:\s*([^;}]*)/g)].map((m) => m[1].trim());
 }
 
+/** 한 규칙 안의 animation 선언들. */
+function animationsOf(rule: Rule): string[] {
+  return [...rule.body.matchAll(/animation(?:-duration)?:\s*([^;}]*)/g)].map((m) => m[1].trim());
+}
+
+/**
+ * 움직임 예산으로 재지 않는 애니메이션.
+ *
+ * 시간이 움직임이 아니라 다른 것에서 나온 것들입니다. 새로 넣으려면
+ * 그 시간이 어디서 나왔는지 여기에 적으세요 -- 적을 근거가 없으면
+ * 그건 예외가 아니라 토큰을 써야 하는 움직임입니다.
+ */
+const NOT_MOTION: Record<string, string> = {
+  'app-toast': '4초는 움직이는 시간이 아니라 사람이 한 줄을 읽는 시간입니다',
+  'map-view-appear': '0.4초 지연은 "대개 그 전에 지도가 뜬다"는 관찰에서 나왔습니다',
+};
+
 describe('움직임 예산', () => {
   const files = globSync('src/**/*.css');
 
@@ -74,6 +95,34 @@ describe('움직임 예산', () => {
      * 그건 시간을 새로 만들 일이 아니라 그 움직임이 필요한지 다시 볼 일입니다.
      */
     expect(raw).toEqual([]);
+  });
+
+  it('animation 시간도 토큰에서 온다', () => {
+    const raw = files
+      .flatMap(rulesOf)
+      .flatMap((rule) => animationsOf(rule).map((value) => ({ ...rule, value })))
+      // none과 0s는 시간이 아니라 "없음"이라 예산에 들지 않습니다.
+      .filter(({ value }) => value !== 'none' && value !== '0s')
+      .filter(({ value }) => !value.includes('var(--dur-'))
+      // 이름을 적어둔 예외.
+      .filter(({ value }) => !Object.keys(NOT_MOTION).some((name) => value.includes(name)))
+      .map(({ file, selector, value }) => `${file} — ${selector} { animation: ${value} }`);
+
+    /*
+     * 실패하면 --dur-tap이나 --dur-panel을 쓰세요. 시간이 움직임이 아니라
+     * 다른 것(읽는 시간, 관찰한 지연)에서 나온 것이라면 NOT_MOTION에 이름과
+     * 근거를 적으세요. 근거를 못 적겠으면 그건 예외가 아닙니다.
+     */
+    expect(raw).toEqual([]);
+  });
+
+  it('예외에는 전부 근거가 적혀 있다', () => {
+    const blank = Object.entries(NOT_MOTION)
+      .filter(([, why]) => why.trim().length < 10)
+      .map(([name]) => name);
+
+    // 근거 없이 이름만 늘어나면 예외 목록이 곧 예산을 대신하게 됩니다.
+    expect(blank).toEqual([]);
   });
 
   it('누르면 줄어드는 요소는 움직임을 줄여달라는 요청을 받는다', () => {
