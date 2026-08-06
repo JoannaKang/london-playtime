@@ -72,12 +72,26 @@ export function LocationStep({
   // 지도를 미는 동안 좌표가 계속 바뀝니다. 그때마다 전체 목록을 훑지 않습니다.
   const nearby = useMemo(() => nearbyPlaces(places, location), [places, location]);
 
+  /*
+   * 이름과 주소를 합쳐서 던집니다.
+   *
+   * 둘을 나눠 버튼 두 개로 만들지 않는 이유는, 사용자가 "구글이 이 이름을
+   * 알까?"를 눌러보기 전에 판단할 수 없기 때문입니다. 베이비 클래스는
+   * 대개 구글 지도에 자기 이름으로 등록돼 있지 않은데, 그걸 아는 방법이
+   * 눌러보는 것뿐입니다.
+   *
+   * 합친 질의가 각각보다 낫습니다. 구글이 모르는 브랜드는 무시하고 건물과
+   * 우편번호로 내려앉는데, 그게 우리가 원하는 동작입니다. 상호명이 섞인
+   * 모호한 질의가 Text Search의 본래 용도이기도 합니다.
+   */
+  const query = `${placeName} ${address}`.trim();
+
   const search = async () => {
-    if (!findPlace || finding) return;
+    if (!findPlace || finding || query === '') return;
 
     setFinding(true);
     setFindError(null);
-    const result = await findPlace(placeName);
+    const result = await findPlace(query);
     setFinding(false);
 
     if (!result.ok) return setFindError({ message: result.message, detail: result.detail });
@@ -122,11 +136,12 @@ export function LocationStep({
             type="button"
             className="location-step__find"
             onClick={search}
-            // 이름을 아직 안 적었으면 찾을 것이 없습니다. 부르면 그대로
-            // 요금이 나가므로 결과가 뻔한 요청은 보내지 않습니다.
-            disabled={finding || placeName.trim() === ''}
+            // 둘 다 비었으면 찾을 것이 없습니다. 부르면 그대로 요금이
+            // 나가므로 결과가 뻔한 요청은 보내지 않습니다. 반대로 하나만
+            // 있으면 부릅니다 -- 우편번호만 아는 사람이 여기 걸립니다.
+            disabled={finding || query === ''}
           >
-            {finding ? '찾는 중…' : '이 이름으로 찾기'}
+            {finding ? '찾는 중…' : '이 정보로 찾기'}
           </button>
         )}
         <button

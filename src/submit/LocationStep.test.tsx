@@ -185,7 +185,7 @@ describe('LocationStep', () => {
     }));
     const { onLocation, onAddress } = setup({ placeName: 'Young V&A', findPlace });
 
-    await userEvent.click(screen.getByRole('button', { name: '이 이름으로 찾기' }));
+    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
 
     // 지금 있는 곳과 등록하려는 곳이 멀면 지도를 밀어 찾기가 사실상 불가능합니다.
     expect(findPlace).toHaveBeenCalledWith('Young V&A');
@@ -193,11 +193,38 @@ describe('LocationStep', () => {
     expect(onAddress).toHaveBeenCalledWith('E2 9PA');
   });
 
-  it('이름을 안 적었으면 찾기를 누를 수 없다', () => {
-    setup({ placeName: '  ', findPlace: vi.fn() });
+  it('이름과 주소를 합쳐서 찾는다', async () => {
+    const findPlace = vi.fn(async () => ({
+      ok: true as const,
+      place: { name: 'Battersea Arts Centre', address: 'Lavender Hill', location: { lat: 51.4, lng: -0.16 } },
+    }));
+    setup({ placeName: 'Mini Mozart', address: 'SW11 5TN', findPlace });
+
+    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+
+    // 구글이 모르는 브랜드는 무시하고 우편번호로 내려앉습니다. 그게 목적입니다.
+    expect(findPlace).toHaveBeenCalledWith('Mini Mozart SW11 5TN');
+  });
+
+  it('주소만 적어도 찾을 수 있다', async () => {
+    const findPlace = vi.fn(async () => ({
+      ok: true as const,
+      place: { name: '', address: 'SW11 5TN', location: { lat: 51.4, lng: -0.16 } },
+    }));
+    setup({ placeName: '', address: 'SW11 5TN', findPlace });
+
+    // 집에서 릴스를 보고 등록하는 사람은 우편번호만 압니다. 이름으로만
+    // 찾을 수 있으면 그 사람은 여기서 막힙니다.
+    expect(screen.getByRole('button', { name: '이 정보로 찾기' })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+    expect(findPlace).toHaveBeenCalledWith('SW11 5TN');
+  });
+
+  it('둘 다 비었으면 찾기를 누를 수 없다', () => {
+    setup({ placeName: '  ', address: '  ', findPlace: vi.fn() });
 
     // 부르면 그대로 요금이 나갑니다. 결과가 뻔한 요청은 보내지 않습니다.
-    expect(screen.getByRole('button', { name: '이 이름으로 찾기' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '이 정보로 찾기' })).toBeDisabled();
   });
 
   it('손으로 적어둔 주소를 덮지 않는다', async () => {
@@ -207,7 +234,7 @@ describe('LocationStep', () => {
     }));
     const { onAddress } = setup({ placeName: 'Young V&A', address: 'E2 9PA', findPlace });
 
-    await userEvent.click(screen.getByRole('button', { name: '이 이름으로 찾기' }));
+    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
 
     expect(onAddress).not.toHaveBeenCalled();
   });
@@ -216,7 +243,7 @@ describe('LocationStep', () => {
     const findPlace = vi.fn(async () => ({ ok: false as const, message: '못 찾았어요.' }));
     const { onLocation } = setup({ placeName: '없는 가게', findPlace });
 
-    await userEvent.click(screen.getByRole('button', { name: '이 이름으로 찾기' }));
+    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
 
     // 편의 기능이지 필수 경로가 아닙니다. 여기서 막히면 안 됩니다.
     expect(await screen.findByText('못 찾았어요.')).toBeInTheDocument();
@@ -226,7 +253,7 @@ describe('LocationStep', () => {
   it('거절 사유를 평소에는 감춘다', async () => {
     setup({ placeName: 'Young V&A', findPlace: rejectedWith('429: Quota exceeded') });
 
-    await userEvent.click(screen.getByRole('button', { name: '이 이름으로 찾기' }));
+    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
 
     // 영문 오류 문장은 이 서비스를 쓰는 사람에게는 읽을 수 없는 글자이고,
     // 프로젝트 번호 같은 내부 값이 섞여 나옵니다.
@@ -238,7 +265,7 @@ describe('LocationStep', () => {
     window.history.replaceState({}, '', '/?debug');
     setup({ placeName: 'Young V&A', findPlace: rejectedWith('429: Quota exceeded') });
 
-    await userEvent.click(screen.getByRole('button', { name: '이 이름으로 찾기' }));
+    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
 
     // 폰에는 개발자 콘솔이 없습니다. 화면이 유일한 창구라서 감추기만 하면
     // 다음 문제에서 또 이유를 못 봅니다.
@@ -248,7 +275,7 @@ describe('LocationStep', () => {
   it('찾는 함수가 없으면 버튼을 그리지 않는다', () => {
     setup({ placeName: 'Young V&A' });
 
-    expect(screen.queryByRole('button', { name: '이 이름으로 찾기' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '이 정보로 찾기' })).not.toBeInTheDocument();
   });
 
   it('근처에 이미 있는 장소를 알려준다', () => {
