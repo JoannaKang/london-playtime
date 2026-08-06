@@ -117,6 +117,14 @@ const PLACE_ROWS = [
     lng: -0.0625,
     category_slug: 'park',
     summary: '모래놀이터가 넓고 그늘이 있어요. 물놀이는 여름에만 열어요.',
+    /*
+     * 그림 없는 링크 하나뿐인 경우. 카페와 나란히 봐야 하는 짝입니다.
+     *
+     * 카페에는 그림 있는 링크가 섞여 있어서 둘 다 4:5 틀을 잡습니다.
+     * 여기는 맞출 상대가 없어서 한 줄로 눕습니다. 한쪽만 찍어두면 다음에
+     * 누가 규칙을 되돌려도 스크린샷으로는 안 드러납니다.
+     */
+    links: [{ url: 'https://www.cityoflondon.gov.uk/barbican-library', kind: 'page' }],
     attributes: {
       sandPlay: true,
       parkToilet: true,
