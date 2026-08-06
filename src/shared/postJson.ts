@@ -13,6 +13,14 @@
 
 export interface SubmitSuccess {
   ok: true;
+  /**
+   * 승인 줄을 건너뛰고 바로 지도에 올랐는지.
+   *
+   * 완료 화면의 문구가 이 값으로 갈립니다. 화면이 짐작하지 않고 실제로
+   * 일어난 일을 받아 적게 하려고 결과에 담습니다 -- 관리자 경로로 보냈어도
+   * 토큰이 만료돼 평소 경로로 되돌아갔으면 승인 대기가 맞습니다.
+   */
+  approved?: boolean;
 }
 
 export interface SubmitFailure {

@@ -1,5 +1,5 @@
 import type { ValidatedDraft } from '../shared/validateDraft';
-import { postSubmission } from './submitPlace';
+import { postDirectSubmission, postSubmission } from './submitPlace';
 
 const draft: ValidatedDraft = {
   location: { lat: 51.5296, lng: -0.0553 },
@@ -54,6 +54,7 @@ describe('postSubmission', () => {
     await expect(postSubmission(draft)).resolves.toEqual({
       ok: false,
       message: '이미 등록된 장소예요.',
+      status: 400,
     });
   });
 
@@ -123,5 +124,94 @@ describe('원인 알려주기', () => {
 
     const result = await postSubmission(draft);
     expect(result).toHaveProperty('detail', 'Failed to fetch');
+  });
+});
+
+describe('postDirectSubmission', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('관리자 경로로 토큰을 실어 보낸다', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(201, {}));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await postDirectSubmission(draft, '토큰값');
+
+    const [path, options] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(path).toBe('/api/admin/places');
+    expect((options.headers as Record<string, string>).authorization).toBe('Bearer 토큰값');
+    // 화면이 짐작하지 않고 실제로 일어난 일을 받아 적게 합니다.
+    expect(result).toEqual({ ok: true, approved: true });
+  });
+
+  it('토큰이 만료됐으면 평소 경로로 다시 보낸다', async () => {
+    const fetchMock = vi.fn(async (path: string) =>
+      path === '/api/admin/places'
+        ? jsonResponse(401, { message: '권한이 없어요.' })
+        : jsonResponse(201, {}),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await postDirectSubmission(draft, '만료된토큰');
+
+    // 폼을 채우는 동안 한 시간이 지나는 일이 실제로 일어납니다. 여기서
+    // 끝내면 방금 적은 장소가 통째로 사라집니다. 관리자가 아니게 됐을
+    // 뿐이지 장소가 틀린 것은 아닙니다.
+    expect(fetchMock.mock.calls.map(([path]) => path)).toEqual([
+      '/api/admin/places',
+      '/api/places',
+    ]);
+    // 승인 대기로 들어갔으므로 승인됐다고 말하지 않습니다.
+    expect(result).toEqual({ ok: true, fellBack: true });
+  });
+
+  it('관리자가 아니어도 평소 경로로 다시 보낸다', async () => {
+    const fetchMock = vi.fn(async (path: string) =>
+      path === '/api/admin/places'
+        ? jsonResponse(403, { message: '권한이 없어요.' })
+        : jsonResponse(201, {}),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    expect(await postDirectSubmission(draft, '남의토큰')).toEqual({ ok: true, fellBack: true });
+  });
+
+  it('내용이 틀린 것은 다시 보내지 않는다', async () => {
+    const fetchMock = vi.fn(async () => jsonResponse(400, { message: '이름을 적어주세요.' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await postDirectSubmission(draft, '토큰값');
+
+    // 같은 내용을 다시 보내면 같은 이유로 또 실패합니다. 두 번 실패하는
+    // 동안 사용자는 두 배로 기다립니다.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({ ok: false, message: '이름을 적어주세요.' });
+  });
+
+  it('저장 실패도 다시 보내지 않는다', async () => {
+    const fetchMock = vi.fn(async () =>
+      jsonResponse(502, { message: '저장하지 못했어요. 잠시 뒤 다시 보내주세요.' }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await postDirectSubmission(draft, '토큰값');
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('되돌아간 경로에서도 실패하면 그 사유를 전한다', async () => {
+    const fetchMock = vi.fn(async (path: string) =>
+      path === '/api/admin/places'
+        ? jsonResponse(401, { message: '권한이 없어요.' })
+        : jsonResponse(502, { message: '저장하지 못했어요. 잠시 뒤 다시 보내주세요.' }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await postDirectSubmission(draft, '만료된토큰');
+
+    // "권한이 없어요"를 보여주면 안 됩니다. 그건 이미 지나간 문제고,
+    // 지금 막고 있는 것은 저장 실패입니다.
+    expect(result).toMatchObject({ message: '저장하지 못했어요. 잠시 뒤 다시 보내주세요.' });
   });
 });
