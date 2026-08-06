@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { MAX_LINK } from '../shared/placeLink';
 import type { PlaceDraft } from '../shared/placeDraft';
 import type { Category } from '../shared/taxonomy';
 import type { DraftField } from '../shared/validateDraft';
@@ -28,7 +29,7 @@ const MAX_SUMMARY = 300;
 /** 남은 여유가 이만큼 아래로 떨어지면 셈을 보여줍니다. */
 const COUNT_FROM = MAX_SUMMARY - 40;
 
-export type BasicsDraft = Pick<PlaceDraft, 'name' | 'categorySlug' | 'summary'>;
+export type BasicsDraft = Pick<PlaceDraft, 'name' | 'categorySlug' | 'summary' | 'link'>;
 
 export interface BasicsStepProps {
   categories: Category[];
@@ -124,6 +125,51 @@ export function BasicsStep({
         {errors.summary && (
           <p className="basics-step__error" id="place-summary-error">
             {errors.summary}
+          </p>
+        )}
+      </div>
+
+      {/*
+        링크.
+
+        추천 이유 바로 아래입니다. 시트에서 카드가 서는 자리와 같아서,
+        적는 순서와 읽히는 순서가 어긋나지 않습니다.
+
+        재배치 뒤로는 접힘선 아래라 첫 화면 세로를 한 픽셀도 안 먹습니다.
+        "선택 항목이 늘면 완료율이 떨어진다"는 규칙은 생각을 요구하는
+        질문에 대한 것이고, 붙여넣기 한 번이고 답이 이미 손에 있는 칸은
+        그 부류가 아닙니다. 그래도 (선택)을 라벨에 박고 다음을 막지 않습니다.
+      */}
+      <div className="basics-step__field">
+        <label className="basics-step__label" htmlFor="place-link">
+          링크 <span className="basics-step__optional">(선택)</span>
+        </label>
+        <p className="basics-step__hint" id="place-link-hint">
+          인스타 릴스나 홈페이지 주소요. 붙여넣기만 하면 돼요.
+        </p>
+        <input
+          id="place-link"
+          className="basics-step__input"
+          /*
+           * type="url"입니다. 폰 자판이 주소용으로 바뀌고, 사파리가 첫
+           * 글자를 대문자로 만들거나 자동수정하는 것을 함께 막아야 합니다.
+           * 붙여넣은 주소가 조용히 망가지면 무엇이 틀렸는지 알기 어렵습니다.
+           */
+          type="url"
+          inputMode="url"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          value={draft.link}
+          maxLength={MAX_LINK}
+          placeholder="https://"
+          onChange={(event) => onChange({ link: event.target.value })}
+          aria-describedby={describe('place-link-hint', errors.link && 'place-link-error')}
+          aria-invalid={errors.link ? true : undefined}
+        />
+        {errors.link && (
+          <p className="basics-step__error" id="place-link-error">
+            {errors.link}
           </p>
         )}
       </div>

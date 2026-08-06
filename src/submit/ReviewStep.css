@@ -136,3 +136,17 @@
 .review-step__answer-value {
   font-weight: var(--weight-medium);
 }
+
+/*
+ * 보낼 링크.
+ *
+ * 공백 없는 긴 주소라 안 끊으면 카드가 통째로 가로 스크롤 컨테이너가
+ * 됩니다. 붙여넣은 것이 그대로인지 눈으로 봐야 하는 자리라 줄이지 않고
+ * 전부 보여주되, 끊어서 보여줍니다.
+ */
+.review-step__link {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}

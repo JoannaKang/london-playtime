@@ -108,4 +108,19 @@ describe('ReviewStep', () => {
     // 빈칸보다는 코드값이라도 낫습니다.
     expect(screen.getByText('museum')).toBeInTheDocument();
   });
+
+  it('적은 링크를 보여준다', () => {
+    setup({ link: 'https://www.instagram.com/reel/Abc/' });
+
+    // 무엇을 보내는지 한 화면에서 보는 자리입니다. 빠지면 확인이 안 됩니다.
+    expect(screen.getByText('https://www.instagram.com/reel/Abc/')).toBeInTheDocument();
+  });
+
+  it('안 적었으면 링크 줄을 그리지 않는다', () => {
+    setup({ link: '' });
+
+    // "링크: 없음"을 보여주면 빠뜨린 것처럼 읽힙니다. 선택 항목은
+    // 비어 있는 것이 정상입니다.
+    expect(screen.queryByText('링크')).not.toBeInTheDocument();
+  });
 });

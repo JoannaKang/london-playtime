@@ -4,7 +4,7 @@ import { INITIAL_CATEGORIES } from '../shared/taxonomy';
 import type { DraftField } from '../shared/validateDraft';
 import { BasicsStep, type BasicsDraft } from './BasicsStep';
 
-const empty: BasicsDraft = { name: '', categorySlug: '', summary: '' };
+const empty: BasicsDraft = { name: '', categorySlug: '', summary: '', link: '' };
 
 const setup = (
   draft: Partial<BasicsDraft> = {},
@@ -122,5 +122,50 @@ describe('BasicsStep', () => {
     const name = screen.getByLabelText('장소 이름');
     expect(name).not.toHaveAttribute('aria-invalid');
     expect(name.getAttribute('aria-describedby')).toBe('place-name-hint');
+  });
+
+  it('링크를 적을 수 있다', async () => {
+    const onChange = setup();
+
+    await userEvent.type(screen.getByLabelText(/링크/), 'h');
+
+    expect(onChange).toHaveBeenCalledWith({ link: 'h' });
+  });
+
+  it('링크가 선택이라고 말한다', () => {
+    setup();
+
+    // 대다수 제출에는 링크가 없습니다. 필수로 읽히면 없는 사람이 멈춥니다.
+    expect(screen.getByText('(선택)')).toBeInTheDocument();
+  });
+
+  it('붙여넣은 주소가 조용히 망가지지 않게 한다', () => {
+    setup();
+
+    // 사파리는 첫 글자를 대문자로 만들고 자동수정합니다. 주소가 망가지면
+    // 무엇이 틀렸는지 알기 어렵습니다.
+    const link = screen.getByLabelText(/링크/);
+    expect(link).toHaveAttribute('type', 'url');
+    expect(link).toHaveAttribute('autocapitalize', 'off');
+    expect(link).toHaveAttribute('autocorrect', 'off');
+  });
+
+  it('링크 오류를 그 칸에 붙여 읽어준다', () => {
+    setup({}, { link: 'https:// 로 시작하는 주소를 넣어주세요.' });
+
+    const link = screen.getByLabelText(/링크/);
+    expect(link).toHaveAttribute('aria-invalid', 'true');
+    expect(link).toHaveAccessibleDescription(/https:\/\/ 로 시작하는/);
+  });
+
+  it('추천 이유 다음에 온다', () => {
+    setup();
+
+    // 시트에서 카드가 서는 자리와 같습니다. 적는 순서와 읽히는 순서가
+    // 어긋나지 않아야 합니다.
+    const summary = screen.getByLabelText('왜 좋았나요');
+    const link = screen.getByLabelText(/링크/);
+
+    expect(summary.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

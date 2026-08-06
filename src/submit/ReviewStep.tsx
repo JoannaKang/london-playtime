@@ -46,6 +46,17 @@ export function ReviewStep({ draft, categories, definitions, onEdit }: ReviewSte
         <p className="review-step__summary">{draft.summary}</p>
       </Row>
 
+      {/*
+        적었을 때만 보여줍니다. 안 적은 사람에게 "링크: 없음"을 보여주면
+        빠뜨린 것처럼 읽힙니다. 선택 항목은 비어 있는 것이 정상입니다.
+      */}
+      {draft.link.trim() !== '' && (
+        <Row label="링크" onEdit={() => onEdit('basics')}>
+          {/* 붙여넣은 주소가 그대로인지 눈으로 봐야 하므로 줄이지 않습니다. */}
+          <p className="review-step__link">{draft.link.trim()}</p>
+        </Row>
+      )}
+
       <Row label="위치" onEdit={() => onEdit('basics')}>
         <p className="review-step__address">{draft.address}</p>
         {draft.location ? (
