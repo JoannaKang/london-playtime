@@ -1,4 +1,4 @@
-import { handleSubmit } from './_submitPlace';
+import { handleSubmit, readPlaceRow } from './_submitPlace';
 import { validateDraft } from '../src/shared/validateDraft';
 import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from '../src/shared/taxonomy';
 import type { PlaceRow } from './_supabase';
@@ -170,5 +170,34 @@ describe('handleSubmit', () => {
     expect(row.links).toEqual([
       { url: 'https://www.instagram.com/reel/Abc/', kind: 'video' },
     ]);
+  });
+});
+
+describe('readPlaceRow', () => {
+  it('통과한 것을 테이블 모양으로 바꾼다', async () => {
+    const ready = readPlaceRow(valid);
+
+    expect(ready.ok).toBe(true);
+    // 좌표는 한 칸이 아니라 두 컬럼입니다. 여기가 전선의 모양과 테이블의
+    // 모양이 갈리는 자리입니다.
+    expect(ready).toMatchObject({
+      row: { name: 'Dishoom Covent Garden', lat: 51.5128, lng: -0.1274, category_slug: 'restaurant' },
+    });
+  });
+
+  it('통과하지 못하면 한국어 사유를 돌려준다', async () => {
+    const ready = readPlaceRow({ ...valid, name: '' });
+
+    // 관리자 직접 등록도 이 함수를 지납니다. 검증을 두 벌로 두면 한쪽만
+    // 고쳐지고, 그 한쪽이 검증 없이 저장되는 길이 됩니다.
+    expect(ready.ok).toBe(false);
+    expect(ready).toMatchObject({ message: expect.stringContaining('이름') });
+  });
+
+  it('묶음이 아니면 읽지 못했다고 답한다', async () => {
+    expect(readPlaceRow('장소를 넣어줘')).toEqual({
+      ok: false,
+      message: '보낸 내용을 읽지 못했어요.',
+    });
   });
 });

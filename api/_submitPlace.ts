@@ -27,9 +27,16 @@ export interface SubmitDeps {
   log?: (detail: string) => void;
 }
 
-export async function handleSubmit(body: unknown, deps: SubmitDeps): Promise<SubmitResponse> {
+/**
+ * 받은 것을 저장할 행으로 바꿉니다. 통과하지 못하면 한국어 사유를 답합니다.
+ *
+ * 익명 제출과 관리자 직접 등록이 이 함수 하나를 함께 씁니다. 검증을 두 벌로
+ * 두면 한쪽만 고쳐지고, 그 한쪽이 검증을 지나지 않고 저장되는 길이 됩니다.
+ * 관리자가 보낸 것이라도 우리가 만든 폼을 거쳤다는 보장은 없습니다.
+ */
+export function readPlaceRow(body: unknown): { ok: true; row: PlaceRow } | { ok: false; message: string } {
   const draft = readDraft(body);
-  if (!draft) return bad('보낸 내용을 읽지 못했어요.');
+  if (!draft) return { ok: false, message: '보낸 내용을 읽지 못했어요.' };
 
   /*
    * 카테고리와 속성 정의를 시드에서 읽습니다.
@@ -48,7 +55,7 @@ export async function handleSubmit(body: unknown, deps: SubmitDeps): Promise<Sub
     // 첫 번째 것만 보냅니다. 폼이 이미 칸마다 붙여 보여줬는데도 여기까지
     // 왔다면 폼을 거치지 않은 요청이고, 그쪽에는 목록을 줄 이유가 없습니다.
     const first = Object.values(fieldErrors)[0] ?? attributeErrors[0];
-    return bad(first ?? '보낸 내용을 확인해주세요.');
+    return { ok: false, message: first ?? '보낸 내용을 확인해주세요.' };
   }
 
   /*
@@ -59,16 +66,26 @@ export async function handleSubmit(body: unknown, deps: SubmitDeps): Promise<Sub
    */
   const link = readLink(value.link);
 
-  const result = await deps.insert({
-    name: value.name,
-    address: value.address,
-    lat: value.location.lat,
-    lng: value.location.lng,
-    category_slug: value.categorySlug,
-    summary: value.summary,
-    links: link ? [link] : [],
-    attributes: value.attributes,
-  });
+  return {
+    ok: true,
+    row: {
+      name: value.name,
+      address: value.address,
+      lat: value.location.lat,
+      lng: value.location.lng,
+      category_slug: value.categorySlug,
+      summary: value.summary,
+      links: link ? [link] : [],
+      attributes: value.attributes,
+    },
+  };
+}
+
+export async function handleSubmit(body: unknown, deps: SubmitDeps): Promise<SubmitResponse> {
+  const ready = readPlaceRow(body);
+  if (!ready.ok) return bad(ready.message);
+
+  const result = await deps.insert(ready.row);
 
   if (!result.ok) {
     deps.log?.(result.detail);
