@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { debugEnabled } from '../shared/debugMode';
 import { useTaxonomy } from '../taxonomy/useTaxonomy';
 import type { PlaceRecord } from '../shared/placeRow';
+import type { QueuedEdit } from '../shared/placeEditRow';
 import type { QueuedReview } from '../shared/review';
 import { useRadioKeys } from '../submit/useRadioKeys';
 import { AdminLogin } from './AdminLogin';
 import { ReviewQueue } from './ReviewQueue';
+import { EditReviewQueue, type EditDecision } from './EditReviewQueue';
 import { VisitReviewQueue } from './VisitReviewQueue';
 import {
   createAdminApi,
@@ -82,13 +84,17 @@ function currentUrl(): string {
 /**
  * 무엇을 판정하는 중인지.
  *
- * 장소와 후기는 묻는 것이 다릅니다. 장소는 "실재하나, 핀이 맞나"고 후기는
- * "광고인가, 사람이 찍혔나"입니다. 한 줄에 섞어 세우면 카드가 바뀔 때마다
- * 판정 기준을 다시 갈아끼워야 합니다.
+ * 셋이 묻는 것이 다릅니다. 장소는 "실재하나, 핀이 맞나", 후기는 "광고인가,
+ * 사람이 찍혔나", 정정은 "이 값이 지금 맞나"입니다. 한 줄에 섞어 세우면
+ * 카드가 바뀔 때마다 판정 기준을 다시 갈아끼워야 합니다.
+ *
+ * 순서가 곧 우선순위입니다. 장소가 먼저인 것은 지도에 아직 없는 곳이 밀리면
+ * 제출한 사람이 가장 오래 기다리기 때문입니다.
  */
 const TABS = [
   { key: 'places', label: '장소' },
   { key: 'reviews', label: '후기' },
+  { key: 'edits', label: '정정' },
 ] as const;
 
 type Tab = (typeof TABS)[number]['key'];
@@ -102,7 +108,8 @@ type Tab = (typeof TABS)[number]['key'];
  */
 type Loaded =
   | { tab: 'places'; places: PlaceRecord[]; debug?: unknown }
-  | { tab: 'reviews'; reviews: QueuedReview[] };
+  | { tab: 'reviews'; reviews: QueuedReview[] }
+  | { tab: 'edits'; edits: QueuedEdit[] };
 
 type Phase =
   | { name: 'checking' }
@@ -185,6 +192,14 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
       setPhase({ name: 'loading' });
       const api = depsRef.current.makeApi(current, setSession);
 
+      if (which === 'edits') {
+        const result = await api.fetchEdits('pending');
+        if (result.ok) {
+          return setPhase({ name: 'ready', data: { tab: 'edits', edits: result.value } });
+        }
+        return fell(result);
+      }
+
       if (which === 'reviews') {
         const result = await api.fetchReviews('pending');
         if (result.ok) {
@@ -240,6 +255,18 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
     }
     return { ok: false, message: result.message };
   };
+
+  /*
+   * 정정 판정은 아직 서버로 가지 않습니다.
+   *
+   * 반영은 places를 실제로 고치는 일이라 다음 단계입니다. 지금 조용히
+   * 성공을 돌려주면 관리자가 반영된 줄 알고 넘어가고, 지도는 그대로입니다 --
+   * 그게 가장 나쁜 실패라서 대신 그렇게 말합니다.
+   */
+  const decideEdit = async (_input: EditDecision) => ({
+    ok: false,
+    message: '아직 반영 기능을 잇는 중이에요. 지금은 판정할 수 없어요.',
+  });
 
   const leave = () => {
     signOut();
@@ -342,6 +369,15 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
 
       {ready?.tab === 'reviews' && (
         <VisitReviewQueue reviews={ready.reviews} onDecide={decideReview} onRefresh={refresh} />
+      )}
+
+      {ready?.tab === 'edits' && (
+        <EditReviewQueue
+          edits={ready.edits}
+          categories={categories}
+          attributes={attributes}
+          onDecide={decideEdit}
+        />
       )}
     </main>
   );

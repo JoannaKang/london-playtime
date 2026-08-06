@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CURRENT_PLACE_SCHEMA_VERSION } from '../shared/place';
 import type { PlaceRecord } from '../shared/placeRow';
+import type { QueuedEdit } from '../shared/placeEditRow';
 import type { QueuedReview } from '../shared/review';
 import { AdminPage, type AdminPageDeps } from './AdminPage';
 import type { AdminSession } from './adminSession';
@@ -63,6 +64,16 @@ const quietReviews = {
   fetchReviews: async () => ({ ok: true as const, value: [] }),
   decideReview: async () => ({ ok: true as const, value: undefined }),
   fetchEdits: async () => ({ ok: true as const, value: [] }),
+};
+
+const correction: QueuedEdit = {
+  id: 'e1',
+  placeId: 'a',
+  place: { name: 'Scenery', categorySlug: 'cafe', attributes: { highChair: false } },
+  changes: { highChair: { from: false, to: true } },
+  closed: false,
+  status: 'pending',
+  createdAt: '2026-08-06T09:00:00.000Z',
 };
 
 const visit: QueuedReview = {
@@ -250,6 +261,51 @@ describe('AdminPage', () => {
      * 둘이 겹쳐 남으면 어느 것을 판정하는지 모른 채 누르게 됩니다.
      */
     expect(screen.queryByRole('button', { name: '이 자리가 맞아요' })).not.toBeInTheDocument();
+  });
+
+  it('정정 탭으로 옮기면 정정 줄을 물어온다', async () => {
+    const fetchEdits = vi.fn(async () => ({ ok: true as const, value: [correction] }));
+    setup({
+      resume: async () => session,
+      makeApi: () => ({
+        fetchQueue: async () => ({ ok: true, value: [pending] }),
+        decide: async () => ({ ok: true, value: undefined }),
+        fetchReviews: async () => ({ ok: true, value: [] }),
+        decideReview: async () => ({ ok: true, value: undefined }),
+        fetchEdits,
+      }),
+    });
+    await screen.findByRole('heading', { name: 'Scenery' });
+
+    await userEvent.click(screen.getByRole('tab', { name: '정정' }));
+
+    expect(fetchEdits).toHaveBeenCalledWith('pending');
+    // 무엇이 무엇으로 바뀌는지가 카드까지 전해져야 합니다.
+    expect(await screen.findByText('하이체어')).toBeInTheDocument();
+  });
+
+  it('반영을 아직 못 한다는 사실을 조용히 넘기지 않는다', async () => {
+    setup({
+      resume: async () => session,
+      makeApi: () => ({
+        fetchQueue: async () => ({ ok: true, value: [pending] }),
+        decide: async () => ({ ok: true, value: undefined }),
+        fetchReviews: async () => ({ ok: true, value: [] }),
+        decideReview: async () => ({ ok: true, value: undefined }),
+        fetchEdits: async () => ({ ok: true, value: [correction] }),
+      }),
+    });
+    await screen.findByRole('heading', { name: 'Scenery' });
+    await userEvent.click(screen.getByRole('tab', { name: '정정' }));
+    await screen.findByText('하이체어');
+
+    await userEvent.click(screen.getByRole('button', { name: '승인' }));
+
+    /*
+     * 조용히 성공을 돌려주면 관리자가 반영된 줄 알고 넘어가고, 지도는
+     * 그대로입니다. 그게 가장 나쁜 실패라서 대신 그렇게 말합니다.
+     */
+    expect(await screen.findByRole('alert')).toHaveTextContent(/아직 반영 기능을 잇는 중/);
   });
 
   it('후기 판정도 후기 쪽으로 보낸다', async () => {
