@@ -234,6 +234,24 @@ async function capture() {
   await page.waitForSelector('.category-filter__chip');
   await shoot(page, '01-map');
 
+  /*
+   * 필터 바를 끝까지 민 모습.
+   *
+   * 양 끝 페이드는 스크롤 위치를 읽지 않습니다 -- 페이드 폭을 좌우 여백과
+   * 같게 둬서, 맨 끝에서는 그 여백이 페이드 자리에 들어오고 마지막 칩은
+   * 온전히 남는다는 계산 위에 서 있습니다. 그 계산이 맞는지는 실제로
+   * 밀어보지 않으면 알 수 없고, 틀리면 마지막 칩이 늘 흐린 채로 남습니다.
+   */
+  await page.evaluate(() => {
+    const list = document.querySelector('.category-filter__list');
+    if (list) list.scrollLeft = list.scrollWidth;
+  });
+  await shoot(page, '01-map-filter-end');
+  await page.evaluate(() => {
+    const list = document.querySelector('.category-filter__list');
+    if (list) list.scrollLeft = 0;
+  });
+
   await openSheet(page, 0);
   await shoot(page, '02-sheet');
 

@@ -21,6 +21,37 @@
   /* 칩이 늘어나도 한 줄을 유지합니다. 두 줄이 되면 지도를 잡아먹습니다. */
   overflow-x: auto;
   scrollbar-width: none;
+
+  /*
+   * 양 끝을 흐리게 해서 "옆으로 더 있다"고 말합니다.
+   *
+   * 없으면 마지막 칩이 화면 끝에서 그냥 잘립니다. 이어지는 띠와 잘린 띠는
+   * 화면에서 같은 모양인데 뜻이 정반대입니다 -- 하나는 밀어보라는 말이고
+   * 하나는 화면이 깨졌다는 말입니다.
+   *
+   * 지도 위에 얹혀 있어서 그라데이션을 덮을 수 없습니다. 무슨 색으로
+   * 덮든 그 아래 지도와 어긋납니다. 그래서 색을 칠하는 대신 마스크로
+   * 칩 자체를 투명하게 만듭니다.
+   *
+   * 페이드 폭을 좌우 여백과 같게 두는 것이 요점입니다. 맨 처음과 맨
+   * 끝에서는 그 여백이 페이드 자리에 들어와서, 첫 칩과 끝 칩은 흐려지지
+   * 않습니다. 스크롤 위치를 알아내는 코드가 필요 없습니다.
+   */
+  --fade: var(--space-4);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade),
+    #000 calc(100% - var(--fade)),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade),
+    #000 calc(100% - var(--fade)),
+    transparent
+  );
 }
 
 .category-filter__list::-webkit-scrollbar {
