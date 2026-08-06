@@ -1,7 +1,7 @@
 import type { AttributeValue } from './attributeValue';
 import type { Coordinates } from './place';
 import type { PlaceDraft } from './placeDraft';
-import { checkLink, readLink, MAX_LINK, type PlaceLink } from './placeLink.js';
+import { checkLink, MAX_LINK } from './placeLink.js';
 import { checkProse, MAX_PROSE } from './proseText.js';
 import { isInsideServiceArea, SERVICE_RADIUS_KM } from './serviceArea.js';
 import type { AttributeDefinition, Category } from './taxonomy';
@@ -27,8 +27,20 @@ export interface ValidatedDraft {
   address: string;
   categorySlug: string;
   summary: string;
-  /** 안 적었으면 빈 배열입니다. 지금은 최대 하나가 들어옵니다. */
-  links: PlaceLink[];
+  /**
+   * 검증을 통과한 링크 주소. 안 적었으면 빈 문자열입니다.
+   *
+   * 배열이 아니라 문자열인 이유는 이 타입이 **전선 위를 지나가는 모양**이기
+   * 때문입니다. 서버는 받은 것을 다시 검증하는데, 그러려면 서버가 읽는
+   * 이름과 화면이 보내는 이름이 같아야 합니다.
+   *
+   * 한 번 어긋난 적이 있습니다. 여기가 links 배열이고 서버는 link 문자열을
+   * 찾아서, 새 장소에 적은 링크가 조용히 사라졌습니다. 오류도 안 났습니다 --
+   * 서버는 "안 적었나 보다"로 읽었으니까요.
+   *
+   * 저장할 배열 모양은 넣는 쪽이 만듭니다.
+   */
+  link: string;
   attributes: Record<string, AttributeValue>;
 }
 
@@ -115,17 +127,9 @@ export function validateDraft(
             address,
             categorySlug: draft.categorySlug,
             summary,
-            // readLink가 다듬은 값을 씁니다. 검사한 값과 저장하는 값이
-            // 달라지면 통과한 주소가 다른 주소로 저장됩니다.
-            links: linkOf(link),
+            link,
             attributes: values,
           }
         : null,
   };
-}
-
-/** 링크는 최대 하나입니다. 못 읽으면 빈 배열 -- 여기까지 왔다면 이미 통과한 값입니다. */
-function linkOf(link: string): PlaceLink[] {
-  const read = readLink(link);
-  return read ? [read] : [];
 }

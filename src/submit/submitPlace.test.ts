@@ -7,7 +7,7 @@ const draft: ValidatedDraft = {
   address: 'E2 9PA',
   categorySlug: 'museum',
   summary: '아이가 직접 만지고 놀 수 있는 전시가 많아요.',
-  links: [],
+  link: '',
   attributes: { changingTable: true },
 };
 

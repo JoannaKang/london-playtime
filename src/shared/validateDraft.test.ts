@@ -118,15 +118,14 @@ describe('validateDraft', () => {
       link: 'https://www.instagram.com/reel/Abc/?igsh=xyz',
     });
 
-    // 검사한 값과 저장하는 값이 달라지면, 통과한 주소가 다른 주소로 저장됩니다.
-    expect(result.value?.links).toEqual([
-      { url: 'https://www.instagram.com/reel/Abc/', kind: 'video' },
-    ]);
+    // 다듬지 않고 적은 그대로 실어 보냅니다. 꼬리표를 떼고 배열로 만드는
+    // 일은 저장하는 쪽이 합니다 -- 전선 위의 모양과 테이블의 모양은 다릅니다.
+    expect(result.value?.link).toBe('https://www.instagram.com/reel/Abc/?igsh=xyz');
   });
 
-  it('안 적었으면 빈 배열이다', () => {
-    // null이나 undefined를 넣으면 화면이 map을 부르다 죽습니다.
-    expect(check({}).value?.links).toEqual([]);
+  it('안 적었으면 빈 문자열이다', () => {
+    // null이나 undefined를 보내면 서버가 trim을 부르다 죽습니다.
+    expect(check({}).value?.link).toBe('');
   });
 
   it('연락처는 막지 않는다', () => {

@@ -1,4 +1,6 @@
 import { handleSubmit } from './_submitPlace';
+import { validateDraft } from '../src/shared/validateDraft';
+import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from '../src/shared/taxonomy';
 import type { PlaceRow } from './_supabase';
 
 /** 폼이 실제로 만들어 보내는 모양입니다. */
@@ -130,5 +132,43 @@ describe('handleSubmit', () => {
     expect(response.status).toBe(502);
     expect(response.body.message).not.toMatch(/places|policy/);
     expect(log).toHaveBeenCalledWith(expect.stringContaining('row-level security'));
+  });
+
+  /*
+   * 화면이 보내는 것을 서버가 그대로 읽는지.
+   *
+   * 한 번 어긋났습니다. ValidatedDraft가 links 배열을 싣고 서버는 link
+   * 문자열을 찾아서, 새 장소에 적은 링크가 조용히 사라졌습니다. 오류도
+   * 안 났습니다 -- 서버는 "안 적었나 보다"로 읽었으니까요.
+   *
+   * 양쪽 단위 테스트는 둘 다 초록이었습니다. 각자 자기 모양만 봤으니까요.
+   * 그래서 여기서는 validateDraft가 실제로 만든 값을 그대로 넘깁니다.
+   */
+  it('화면이 만든 값을 그대로 받아 저장한다', async () => {
+    const insert = vi.fn(async () => ({ ok: true as const }));
+    const { value } = validateDraft(
+      {
+        location: { lat: 51.5, lng: -0.1 },
+        name: 'Mini Mozart',
+        address: 'SW11 5TN',
+        categorySlug: 'class',
+        summary: '매주 악기 하나를 테마로 노래하고 동화구연도 해줘요.',
+        link: 'https://www.instagram.com/reel/Abc/?igsh=xyz',
+        attributes: {},
+      },
+      INITIAL_CATEGORIES,
+      INITIAL_ATTRIBUTES,
+    );
+
+    // 폼이 통과시킨 값입니다. 여기서 null이면 아래 검사가 의미 없어집니다.
+    expect(value).not.toBeNull();
+
+    await handleSubmit(JSON.parse(JSON.stringify(value)) as unknown, { insert });
+
+    const row = (insert.mock.calls[0] as unknown as [{ links: unknown }])[0];
+    // 꼬리표를 떼고 배열로 만드는 일은 저장하는 쪽이 합니다.
+    expect(row.links).toEqual([
+      { url: 'https://www.instagram.com/reel/Abc/', kind: 'video' },
+    ]);
   });
 });

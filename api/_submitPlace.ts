@@ -1,6 +1,7 @@
 import type { Coordinates } from '../src/shared/place';
 import type { PlaceDraft } from '../src/shared/placeDraft';
 import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from '../src/shared/taxonomy.js';
+import { readLink } from '../src/shared/placeLink.js';
 import { validateDraft } from '../src/shared/validateDraft.js';
 import type { InsertResult, PlaceRow } from './_supabase';
 
@@ -50,6 +51,14 @@ export async function handleSubmit(body: unknown, deps: SubmitDeps): Promise<Sub
     return bad(first ?? '보낸 내용을 확인해주세요.');
   }
 
+  /*
+   * 저장할 모양은 여기서 만듭니다.
+   *
+   * ValidatedDraft가 문자열을 들고 오는 이유는 그것이 전선 위의 모양이라
+   * 서버가 읽는 이름과 같아야 하기 때문입니다. 배열은 테이블의 모양입니다.
+   */
+  const link = readLink(value.link);
+
   const result = await deps.insert({
     name: value.name,
     address: value.address,
@@ -57,9 +66,7 @@ export async function handleSubmit(body: unknown, deps: SubmitDeps): Promise<Sub
     lng: value.location.lng,
     category_slug: value.categorySlug,
     summary: value.summary,
-    // validateDraft가 다듬어 준 것을 그대로 넣습니다. 여기서 다시 손질하면
-    // 검증한 값과 저장하는 값이 갈립니다.
-    links: value.links,
+    links: link ? [link] : [],
     attributes: value.attributes,
   });
 
