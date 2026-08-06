@@ -1,0 +1,104 @@
+/*
+ * 링크 카드.
+ *
+ * 추천 이유 바로 아래에 옵니다. 여기가 이 곳을 알게 된 경로를 보여주는
+ * 자리라, 시트에서 유일하게 그림이 큰 블록입니다.
+ */
+.place-link {
+  display: block;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+}
+
+.place-link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/*
+ * 4:5로 자릅니다.
+ *
+ * 릴스는 9:16 세로 영상이라 원본 비율로 폭을 채우면 카드 하나가 700px을
+ * 넘습니다. 시트가 그것만으로 한 화면이 되고, 아래 시설 목록과 후기는
+ * 아무도 못 봅니다.
+ *
+ * 그렇다고 16:9로 자르면 세로 영상의 위아래가 크게 잘려서 자막이 날아갑니다.
+ * 4:5는 세로의 느낌을 남기면서 시트가 감당할 수 있는 선입니다.
+ */
+.place-link__frame {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  background: var(--surface-inset);
+}
+
+.place-link__thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /*
+   * cover입니다. contain으로 두면 4:5 틀 안에 9:16 그림이 들어가면서
+   * 좌우에 회색 띠가 생깁니다. 자르는 편이 낫습니다 -- 릴스의 중요한
+   * 부분은 대개 가운데 있습니다.
+   */
+  object-fit: cover;
+}
+
+/*
+ * 재생 표시.
+ *
+ * 이게 없으면 그냥 사진으로 읽힙니다. 눌렀을 때 영상이 뜬다는 것을
+ * 미리 알려주는 것이 이 한 글자의 전부입니다.
+ *
+ * 그림 위에 얹히므로 어떤 그림이 와도 보여야 합니다. 반투명 검정 원 위의
+ * 흰 글자는 밝은 그림에서도 어두운 그림에서도 읽힙니다.
+ */
+.place-link__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-pill);
+  background: rgb(34 27 38 / 55%);
+  color: #fff;
+  font-size: 20px;
+  /* 삼각형이 원의 가운데로 보이게 살짝 밀어줍니다. */
+  padding-left: 4px;
+}
+
+.place-link__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-3);
+}
+
+.place-link__kind {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semi);
+  color: var(--text-on-sunken);
+}
+
+/*
+ * 두 줄까지만 보여줍니다.
+ *
+ * 인스타 캡션은 길고 해시태그가 줄줄이 붙습니다. 그대로 두면 카드보다
+ * 글이 길어져서, 무엇을 보여주려던 카드인지가 사라집니다.
+ */
+.place-link__title {
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}

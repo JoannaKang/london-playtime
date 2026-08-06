@@ -583,3 +583,33 @@ describe('PlaceSheet', () => {
     expect(sheet).not.toHaveAttribute('role', 'dialog');
   });
 });
+
+describe('PlaceSheet 링크', () => {
+  it('링크가 있으면 카드를 그린다', () => {
+    setup({ ...museum, links: [{ url: 'https://www.instagram.com/reel/Abc/', kind: 'video' }] });
+
+    expect(screen.getByRole('link', { name: /영상으로 보기/ })).toHaveAttribute(
+      'href',
+      'https://www.instagram.com/reel/Abc/',
+    );
+  });
+
+  it('링크가 없으면 아무것도 그리지 않는다', () => {
+    setup();
+
+    // 링크 없는 장소가 대다수입니다. 빈 자리를 두면 대다수 시트가
+    // 미완성으로 보입니다.
+    expect(screen.queryByText(/영상으로 보기|자세히 보기/)).not.toBeInTheDocument();
+  });
+
+  it('추천 이유 바로 다음에 온다', () => {
+    setup({ ...museum, links: [{ url: 'https://x.com/a', kind: 'page' }] });
+
+    // "왜 좋았나요"를 읽은 직후가 그 영상을 보고 싶어지는 자리입니다.
+    // 시설 목록 뒤로 밀면 이미 갈지 말지 정한 뒤라 늦습니다.
+    const summary = screen.getByText(museum.summary);
+    const card = screen.getByRole('link', { name: /자세히 보기/ });
+
+    expect(summary.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

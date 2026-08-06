@@ -5,6 +5,8 @@ import type { PlaceReview } from '../shared/review';
 import type { AttributeDefinition, AttributeGroup, Category } from '../shared/taxonomy';
 import { useRadioKeys } from '../submit/useRadioKeys';
 import { AttributeGroups } from './AttributeGroups';
+import { PlaceLinkCard } from './PlaceLinkCard';
+import { publicPhotoUrl } from '../reviews/photoUrl';
 import { ReviewsPanel } from '../reviews/ReviewsPanel';
 import { describeAttribute } from './describeAttribute';
 import { describeFactsChecked } from './factsChecked';
@@ -287,6 +289,23 @@ export function PlaceSheet({
               나눠 갖지 못했습니다 — 같은 사실을 아래 목록과 두 번 그렸을 뿐입니다.
             */}
             <p className="place-sheet__summary">{place.summary}</p>
+
+            {/*
+              이 곳을 알게 된 경로. 추천 이유 바로 다음입니다.
+
+              "왜 좋았나요"를 읽은 직후가 그 영상을 보고 싶어지는 자리입니다.
+              시설 목록 뒤로 밀면 이미 갈지 말지 정한 뒤라 늦습니다.
+
+              링크가 없는 장소가 대다수이므로 없으면 아무것도 그리지 않습니다.
+              빈 자리를 두면 대다수 시트가 미완성으로 보입니다.
+            */}
+            {(place.links ?? []).map((link) => (
+              <PlaceLinkCard
+                key={link.url}
+                link={link}
+                thumbUrl={publicPhotoUrl(link.thumbPath, import.meta.env)}
+              />
+            ))}
 
             <AttributeGroups displays={displays} groups={groups} />
 

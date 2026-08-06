@@ -132,7 +132,7 @@ function ReviewPhotos({ photos, placeName }: { photos: ReviewPhoto[]; placeName?
   const [opened, setOpened] = useState<number | null>(null);
 
   const shown = photos
-    .map((photo) => ({ photo, url: publicPhotoUrl(photo, import.meta.env) }))
+    .map((photo) => ({ photo, url: publicPhotoUrl(photo.path, import.meta.env) }))
     // 주소를 못 만든 사진은 자리를 남기지 않고 통째로 뺍니다. 빈 회색 칸은
     // "사진이 있는데 안 뜬다"고 말하면서 사용자가 할 수 있는 일은 없습니다.
     .filter((item): item is { photo: ReviewPhoto; url: string } => item.url !== null);
