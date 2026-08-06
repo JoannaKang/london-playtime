@@ -13,6 +13,8 @@
   display: flex;
   flex-direction: column;
   background: var(--surface);
+  /* 읽는 화면은 시계 아래로 파고들면 안 됩니다. 이유는 SubmitFlow.css에. */
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 .review-form__header {
