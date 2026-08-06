@@ -107,12 +107,19 @@ const PLACE_ROWS = [
     lng: -0.0625,
     category_slug: 'park',
     summary: '모래놀이터가 넓고 그늘이 있어요. 물놀이는 여름에만 열어요.',
-    attributes: { sandPlay: true, parkToilet: true, waterPlay: true, picnicTable: true },
+    attributes: {
+      sandPlay: true,
+      parkToilet: true,
+      waterPlay: true,
+      picnicTable: true,
+      ageBands: ['preschool', 'school', 'baby', 'toddler'],
+    },
     tags: [],
     photos: [],
     status: 'approved',
     created_at: '2026-07-20T09:00:00.000Z',
     updated_at: '2026-07-20T09:00:00.000Z',
+    facts_checked_at: '2026-08-01T09:00:00.000Z',
   },
 ];
 

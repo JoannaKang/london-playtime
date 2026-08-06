@@ -131,6 +131,61 @@ describe('describeAttribute', () => {
     expect(show({ target: ['baby', 'toddler'] }, ages).value).toBe('0~12개월 · 1~2세');
   });
 
+  it('고른 순서가 아니라 정의에 적힌 순서로 늘어놓는다', () => {
+    const ages = define('multiselect', {
+      label: '적합 연령',
+      options: [
+        { value: 'baby', label: '0~12개월' },
+        { value: 'toddler', label: '1~2세' },
+        { value: 'preschool', label: '3~5세' },
+        { value: 'school', label: '6세 이상' },
+      ],
+    });
+
+    /*
+     * 저장된 배열은 사람이 화면에서 누른 순서 그대로입니다. 그걸 그대로
+     * 그리면 나이가 뒤죽박죽인 줄이 나옵니다 -- 읽는 사람은 순서에서 뜻을
+     * 찾는데 여기 순서에는 뜻이 없습니다. 실제로 지도에 그렇게 떴습니다.
+     */
+    expect(show({ target: ['preschool', 'school', 'baby', 'toddler'] }, ages).value).toBe(
+      '0~12개월 · 1~2세 · 3~5세 · 6세 이상',
+    );
+  });
+
+  it('고른 것만 그린다', () => {
+    const ages = define('multiselect', {
+      label: '적합 연령',
+      options: [
+        { value: 'baby', label: '0~12개월' },
+        { value: 'toddler', label: '1~2세' },
+        { value: 'preschool', label: '3~5세' },
+        { value: 'school', label: '6세 이상' },
+      ],
+    });
+
+    /*
+     * 정의 순서로 늘어놓느라 정의를 훑는데, 거기서 고른 것만 남기는 것을
+     * 빠뜨리면 "0~12개월만"인 장소가 전 연령으로 보입니다. 아이를 데리고
+     * 갈지 정하는 값이라 그 거짓말이 비쌉니다.
+     */
+    expect(show({ target: ['school', 'baby'] }, ages).value).toBe('0~12개월 · 6세 이상');
+  });
+
+  it('같은 값을 두 번 골라도 한 번만 그린다', () => {
+    const ages = define('multiselect', {
+      label: '적합 연령',
+      options: [
+        { value: 'baby', label: '0~12개월' },
+        { value: 'toddler', label: '1~2세' },
+      ],
+    });
+
+    // 저장된 값이 어쩌다 겹쳐 있어도 화면이 같은 말을 두 번 하지 않습니다.
+    expect(show({ target: ['toddler', 'baby', 'toddler'] }, ages).value).toBe(
+      '0~12개월 · 1~2세',
+    );
+  });
+
   it('길어지는 값에는 자기 줄을 준다', () => {
     expect(show({ target: ['baby'] }, define('multiselect')).span).toBe('full');
     expect(show({ target: true }, define('boolean')).span).toBe('half');

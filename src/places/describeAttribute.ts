@@ -100,9 +100,23 @@ export function readAnswer(raw: unknown, definition: AttributeDefinition): Answe
 
     case 'multiselect': {
       if (!Array.isArray(raw)) return null;
-      const labels = raw
-        .map((item) => definition.options?.find((candidate) => candidate.value === item)?.label)
-        .filter((label): label is string => label !== undefined);
+
+      /*
+       * 고른 순서가 아니라 정의에 적힌 순서로 늘어놓습니다.
+       *
+       * 저장된 배열은 사람이 화면에서 누른 순서 그대로입니다. 그걸 그대로
+       * 그리면 "3~5세 · 6세 이상 · 0~12개월 · 1~2세"처럼 나이가 뒤죽박죽인
+       * 줄이 나옵니다. 읽는 사람은 순서에서 뜻을 찾는데, 여기 순서에는
+       * 뜻이 없습니다.
+       *
+       * 정의의 선택지 순서가 곧 그 속성의 자연스러운 순서입니다 -- 나이대는
+       * 어린 쪽부터 적혀 있습니다. 저장은 건드리지 않고 그릴 때만 맞춥니다.
+       */
+      const chosen = new Set(raw);
+      const labels = (definition.options ?? [])
+        .filter((option) => chosen.has(option.value))
+        .map((option) => option.label);
+
       if (labels.length === 0) return null;
       // 쉼표는 문장 부호라 나열이 문장처럼 읽힙니다. 가운뎃점이 항목 구분으로 읽힙니다.
       return { value: labels.join(' · '), tone: 'neutral' };
