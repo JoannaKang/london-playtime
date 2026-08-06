@@ -56,14 +56,20 @@ export function describeAttribute(place: Place, definition: AttributeDefinition)
   };
 }
 
-interface Answer {
+/**
+ * 값 하나가 화면에서 어떻게 읽히는가.
+ *
+ * 정정 카드도 이걸 씁니다 -- "무엇 → 무엇"의 양쪽을 지도 시트와 똑같은
+ * 말로 그려야 합니다. 두 벌로 두면 같은 값이 화면마다 다르게 읽힙니다.
+ */
+export interface Answer {
   value: string;
   /** 이름 없이도 읽히는 값이면 그걸 그대로 씁니다. */
   headline?: string;
   tone: AttributeTone;
 }
 
-function readAnswer(raw: unknown, definition: AttributeDefinition): Answer | null {
+export function readAnswer(raw: unknown, definition: AttributeDefinition): Answer | null {
   if (raw === undefined) return null;
 
   switch (definition.type) {

@@ -1,5 +1,6 @@
 import { debugEnabled } from '../shared/debugMode';
 import type { PlaceRecord } from '../shared/placeRow';
+import type { QueuedEdit } from '../shared/placeEditRow';
 import type { QueuedReview } from '../shared/review';
 import type { ReviewNote } from '../shared/reviewNote';
 import type { AdminSession, AuthConfig } from './adminSession';
@@ -54,6 +55,7 @@ export interface AdminApi {
   decide: (input: DecideInput) => Promise<ApiResult<void>>;
   fetchReviews: (kind: 'pending' | 'reviewed') => Promise<ApiResult<QueuedReview[]>>;
   decideReview: (input: ReviewDecideInput) => Promise<ApiResult<void>>;
+  fetchEdits: (kind: 'pending' | 'reviewed') => Promise<ApiResult<QueuedEdit[]>>;
 }
 
 export interface AdminApiDeps {
@@ -113,6 +115,25 @@ export function createAdminApi({ config, session, onSession }: AdminApiDeps): Ad
           value: Array.isArray(places) ? (places as PlaceRecord[]) : [],
           debug: body?.debug,
         };
+      } catch {
+        return { ok: false, message: '연결이 끊겼어요. 다시 시도해주세요.' };
+      }
+    },
+
+    async fetchEdits(kind) {
+      try {
+        const response = await send(`/api/admin/edits?status=${kind}`);
+        if (!response) return expired();
+        if (response.status === 401 || response.status === 403) return expired();
+        if (!response.ok) return { ok: false, message: await readMessage(response) };
+
+        // 서버가 이미 화면이 쓰는 모양으로 바꿔서 보냅니다. 여기서 다시
+        // toEdits를 부르면 안 됩니다 -- 그 함수는 데이터베이스 행(place_id)을
+        // 기대하는데 서버가 보낸 것은 이미 placeId라, 찾는 칸이 없어서 모든
+        // 행을 버립니다. 장소 목록에서 실제로 그렇게 배포된 적이 있습니다.
+        const body = (await response.json()) as { edits?: unknown };
+        const edits = body?.edits;
+        return { ok: true, value: Array.isArray(edits) ? (edits as QueuedEdit[]) : [] };
       } catch {
         return { ok: false, message: '연결이 끊겼어요. 다시 시도해주세요.' };
       }

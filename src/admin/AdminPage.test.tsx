@@ -62,6 +62,7 @@ beforeEach(() => {
 const quietReviews = {
   fetchReviews: async () => ({ ok: true as const, value: [] }),
   decideReview: async () => ({ ok: true as const, value: undefined }),
+  fetchEdits: async () => ({ ok: true as const, value: [] }),
 };
 
 const visit: QueuedReview = {
@@ -213,6 +214,7 @@ describe('AdminPage', () => {
         decide: async () => ({ ok: true, value: undefined }),
         fetchReviews,
         decideReview: async () => ({ ok: true, value: undefined }),
+        fetchEdits: async () => ({ ok: true, value: [] }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -235,6 +237,7 @@ describe('AdminPage', () => {
         decide: async () => ({ ok: true, value: undefined }),
         fetchReviews: async () => ({ ok: true, value: [visit] }),
         decideReview: async () => ({ ok: true, value: undefined }),
+        fetchEdits: async () => ({ ok: true, value: [] }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -259,6 +262,7 @@ describe('AdminPage', () => {
         decide,
         fetchReviews: async () => ({ ok: true, value: [visit] }),
         decideReview,
+        fetchEdits: async () => ({ ok: true, value: [] }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });

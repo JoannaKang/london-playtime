@@ -1,0 +1,169 @@
+/*
+ * 정정 제안 판정 카드.
+ *
+ * 껍데기와 액션 바는 장소 카드(ReviewCard.css)의 것을 그대로 씁니다. 세
+ * 버튼의 자리와 모양이 세 카드에서 같아야, 소파에서 위치 기억으로 누르는
+ * 근육이 성립합니다. 여기서는 본문에 들어가는 것만 정합니다.
+ */
+
+.edit-card__label {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  /* 8.63:1 */
+  color: var(--text-secondary);
+}
+
+/*
+ * 폐업 신고.
+ *
+ * 속성 몇 칸 고치는 것과 무게가 다릅니다 -- 승인하면 지도에서 내려갑니다.
+ * 붉은 띠를 왼쪽에 세워 표와 다른 종류라고 자리로 말합니다.
+ */
+.edit-card__closed {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3);
+  border-left: 3px solid var(--danger);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--surface-sunken);
+  color: var(--text-on-sunken);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semi);
+  word-break: keep-all;
+}
+
+/*
+ * 보낸 사람 메모.
+ *
+ * 판정 대상이 아니라 판정에 쓰는 근거라, 가라앉은 바닥에 얹어 "이건 배경"
+ * 이라고 자리로 말합니다. 후기 카드의 인용과 같은 규칙입니다.
+ */
+.edit-card__note {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--text-on-sunken);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  word-break: keep-all;
+  /* 공백 없는 광고 문자열이 카드를 가로로 늘리는 것을 막습니다. */
+  overflow-wrap: anywhere;
+}
+
+/*
+ * 표 한 줄.
+ *
+ * 격자를 쓰지 않습니다. 값 이름이 길고("유모차 반입") 값도 길어서
+ * ("매장 안까지 가능") 폰 폭에서 세 칸이 안 나옵니다. 세로로 쌓고 화살표로
+ * 방향을 말합니다.
+ */
+.edit-card__row {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+}
+
+/*
+ * 뺀 줄과 낡은 줄.
+ *
+ * 지우지 않고 남겨둡니다. 사라지면 무엇을 뺐는지 확인할 수 없습니다.
+ * 흐림만으로는 색각과 햇빛에서 사라지므로 버튼 글자나 안내 문장이 상태를
+ * 함께 말합니다.
+ */
+.edit-card__row[data-dropped] {
+  opacity: 0.55;
+}
+
+.edit-card__key {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+  color: var(--text-primary);
+  word-break: keep-all;
+}
+
+.edit-card__change {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+/*
+ * 바뀌기 전 값.
+ *
+ * 취소선을 긋지 않습니다. 이건 아직 확정된 변경이 아니라 제안이고,
+ * 관리자가 거절하면 이 값이 그대로 남습니다.
+ */
+.edit-card__was {
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+.edit-card__arrow {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.edit-card__will {
+  color: var(--text-primary);
+  font-weight: var(--weight-bold);
+  word-break: keep-all;
+}
+
+/*
+ * 그새 바뀌었다는 안내.
+ *
+ * 이 줄은 승인해도 반영되지 않습니다. 빼기 버튼 자리에 이 문장이 대신
+ * 들어가서, 고를 수 있는 것처럼 보이지 않게 합니다.
+ */
+.edit-card__stale {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  /* 붉은색을 쓰지 않습니다. 오류가 아니라 그 사이에 일어난 정상적인 일입니다. */
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+.edit-card__drop {
+  min-height: 36px;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-trough);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  cursor: pointer;
+}
+
+.edit-card__drop[aria-pressed='true'] {
+  background: var(--text-primary);
+  color: var(--text-on-fill);
+}
+
+.edit-card__drop:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/*
+ * 무엇이 반영되는지 숫자로.
+ *
+ * 표가 길어지면 흐릿해진 줄만으로는 승인을 누르는 순간 무엇이 바뀌는지
+ * 확신할 수 없습니다.
+ */
+.edit-card__summary {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
