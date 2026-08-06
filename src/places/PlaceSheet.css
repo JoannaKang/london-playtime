@@ -228,6 +228,39 @@
 }
 
 /*
+ * 마지막으로 확인한 때.
+ *
+ * 주소와 같은 무게의 잔글씨입니다. 시설 목록에 붙는 단서지 그 자체가
+ * 읽어야 할 정보는 아닙니다.
+ */
+.place-sheet__checked {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  /* 4.83:1 */
+  color: var(--text-secondary);
+  word-break: keep-all;
+}
+
+/*
+ * 오래된 경우.
+ *
+ * 붉은색을 쓰지 않습니다. 오류가 아니라 "누가 한 번 가서 봐주면 좋겠다"는
+ * 부탁이고, 붉게 칠하면 그 장소가 문제인 것처럼 읽힙니다.
+ *
+ * 색만으로 말하지 않습니다. 옆에 "오래됐어요"가 글자로 붙어서, 색을 못 보는
+ * 눈이나 햇빛 아래에서도 뜻이 남습니다.
+ */
+.place-sheet__checked[data-stale] {
+  /* 7.26:1 */
+  color: var(--text-primary);
+  font-weight: var(--weight-semi);
+}
+
+.place-sheet__stale {
+  font-weight: var(--weight-bold);
+}
+
+/*
  * 정보를 고치러 가는 길들.
  *
  * 세로로 쌓습니다. 나란히 두면 폭이 좁아 글자가 잘리고, 무엇보다 폐업이

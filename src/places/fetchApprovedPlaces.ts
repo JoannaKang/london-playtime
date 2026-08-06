@@ -34,6 +34,12 @@ const COLUMNS = [
   'status',
   'created_at',
   'updated_at',
+  /*
+   * 이 칸을 요청하려면 07_facts_checked.sql이 먼저 돌아 있어야 합니다.
+   * 없는 컬럼을 달라고 하면 PostgREST가 조회를 통째로 거절해서 지도가
+   * 통째로 빕니다 -- 한 칸 때문에 전부 잃습니다.
+   */
+  'facts_checked_at',
 ].join(',');
 
 /*

@@ -32,6 +32,21 @@ afterEach(() => {
 });
 
 describe('fetchApprovedPlaces', () => {
+  it('마지막 확인 시각도 함께 달라고 한다', async () => {
+    const fetchMock = responding([]);
+    vi.stubGlobal('fetch', fetchMock);
+
+    await fetchApprovedPlaces(config);
+
+    /*
+     * 이 칸을 안 받아오면 시트가 "언제 적 이야기인지"를 영영 말하지 못합니다.
+     * 화면 쪽은 값이 없으면 조용히 아무 말도 안 하도록 만들어져서, 빠져도
+     * 아무 데서도 안 터지고 기능만 사라집니다.
+     */
+    const [url] = fetchMock.mock.calls[0] as unknown as [string];
+    expect(url).toContain('facts_checked_at');
+  });
+
   it('승인된 것만 달라고 물어본다', async () => {
     const fetchMock = responding([]);
     vi.stubGlobal('fetch', fetchMock);

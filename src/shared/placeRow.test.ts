@@ -19,6 +19,23 @@ const row = {
 };
 
 describe('toPlaceRecord', () => {
+  it('마지막 확인 시각을 읽는다', () => {
+    const place = toPlaceRecord({ ...row, facts_checked_at: '2026-08-04T07:31:10.261Z' });
+
+    expect(place?.factsCheckedAt).toBe('2026-08-04T07:31:10.261Z');
+  });
+
+  it('그 칸이 없어도 장소는 그대로 만든다', () => {
+    const place = toPlaceRecord(row);
+
+    /*
+     * 07_facts_checked.sql을 아직 안 돌린 데이터베이스가 있을 수 있습니다.
+     * 확인 시각을 모른다고 장소가 지도에서 빠질 이유는 없습니다.
+     */
+    expect(place).not.toBeNull();
+    expect(place).not.toHaveProperty('factsCheckedAt');
+  });
+
   it('컬럼 이름을 화면이 쓰는 이름으로 바꾼다', () => {
     const record = toPlaceRecord(row);
 

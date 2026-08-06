@@ -263,6 +263,40 @@ describe('PlaceSheet', () => {
     expect(onWriteReview).toHaveBeenCalled();
   });
 
+  it('마지막으로 확인한 때를 시설 정보 아래에 적는다', () => {
+    setup({ ...museum, factsCheckedAt: new Date().toISOString() });
+
+    // 언제 적 이야기인지 모르면 "하이체어 있음"이 지난달 것인지 2년 전
+    // 것인지 구분이 안 됩니다.
+    const line = screen.getByText(/확인$/);
+    expect(line).toBeInTheDocument();
+    expect(screen.queryByText(/오래됐어요/)).not.toBeInTheDocument();
+    // 표시를 늘 켜두면 방금 확인한 장소도 낡아 보입니다.
+    expect(line.closest('.place-sheet__checked')).not.toHaveAttribute('data-stale');
+  });
+
+  it('반년이 지나면 오래됐다고 글자로도 말한다', () => {
+    const old = new Date();
+    old.setFullYear(old.getFullYear() - 1);
+    setup({ ...museum, factsCheckedAt: old.toISOString() });
+
+    // 색만으로 표시하면 색각 이상과 햇빛 아래에서 통째로 사라집니다.
+    expect(screen.getByText(/오래됐어요/)).toBeInTheDocument();
+    expect(document.querySelector('.place-sheet__checked')).toHaveAttribute('data-stale');
+  });
+
+  it('확인한 때를 모르면 아무 말도 하지 않는다', () => {
+    setup();
+
+    /*
+     * 값이 없는 것은 "확인한 적 없음"이 아니라 "알 수 없음"입니다.
+     * 모르면서 오래됐다고 하면 멀쩡한 정보를 의심하게 만들고, 최근이라고
+     * 하면 없는 사실을 지어냅니다.
+     */
+    expect(screen.queryByText(/확인$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/오래됐어요/)).not.toBeInTheDocument();
+  });
+
   it('정정할 길이 있으면 정보 탭 아래에 조용히 둔다', async () => {
     const onEdit = vi.fn();
     render(

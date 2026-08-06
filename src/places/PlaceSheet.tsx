@@ -7,6 +7,7 @@ import { useRadioKeys } from '../submit/useRadioKeys';
 import { AttributeGroups } from './AttributeGroups';
 import { ReviewsPanel } from '../reviews/ReviewsPanel';
 import { describeAttribute } from './describeAttribute';
+import { describeFactsChecked } from './factsChecked';
 import { useHorizontalSwipe } from './useHorizontalSwipe';
 import './PlaceSheet.css';
 
@@ -163,6 +164,8 @@ export function PlaceSheet({
   // 이름과 주소를 함께 넘겨야 같은 이름의 다른 지점으로 가지 않습니다.
   const query = encodeURIComponent(`${place.name} ${place.address}`);
 
+  const checked = describeFactsChecked(place.factsCheckedAt);
+
   return (
     <aside
       className="place-sheet"
@@ -288,6 +291,30 @@ export function PlaceSheet({
             <AttributeGroups displays={displays} groups={groups} />
 
             <p className="place-sheet__address">{place.address}</p>
+
+            {/*
+              언제 적 이야기인지.
+
+              시설 목록 바로 아래입니다 -- 그 목록에 붙는 단서라, 떨어뜨려
+              놓으면 무엇에 대한 날짜인지 알 수 없습니다.
+
+              모르면 아무 말도 하지 않습니다. 확인 시각이 없는 것은 "확인한
+              적 없음"이 아니라 "알 수 없음"이고, 모르면서 오래됐다고 하면
+              멀쩡한 정보를 의심하게 만듭니다.
+            */}
+            {checked && (
+              <p
+                className="place-sheet__checked"
+                data-stale={checked.stale || undefined}
+              >
+                {checked.label}
+                {/*
+                  오래됐다는 말을 색이 아니라 글자로도 답니다. 색만으로
+                  표시하면 색각 이상과 햇빛 아래에서 통째로 사라집니다.
+                */}
+                {checked.stale && <span className="place-sheet__stale"> · 오래됐어요</span>}
+              </p>
+            )}
 
             {/*
               정정 링크는 조용합니다.
