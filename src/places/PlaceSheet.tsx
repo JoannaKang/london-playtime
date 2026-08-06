@@ -8,6 +8,7 @@ import { AttributeGroups } from './AttributeGroups';
 import { PlaceLinkCard } from './PlaceLinkCard';
 import { publicPhotoUrl } from '../reviews/photoUrl';
 import { ReviewsPanel } from '../reviews/ReviewsPanel';
+import { usePrefetchedReviews } from '../reviews/usePrefetchedReviews';
 import { describeAttribute } from './describeAttribute';
 import { describeFactsChecked } from './factsChecked';
 import { useHorizontalSwipe } from './useHorizontalSwipe';
@@ -87,6 +88,15 @@ export function PlaceSheet({
 }: PlaceSheetProps) {
   const nameId = useId();
   const panelId = useId();
+
+  /*
+   * 시트가 열리는 순간 후기를 받기 시작합니다.
+   *
+   * 탭을 누른 뒤에 받으면 그 왕복 동안 패널이 비고, 그 빈 흰 면이 탭을
+   * 넘길 때의 깜빡임입니다. 사람은 시트를 열고 추천 이유와 시설 정보를
+   * 먼저 읽으므로, 그 사이에 받아두면 누르는 순간에는 이미 손에 있습니다.
+   */
+  const fetchReviews = usePrefetchedReviews(place.id, loadReviews);
 
   const [tab, setTab] = useState<TabName>('info');
   // 다른 핀을 누르면 정보부터 다시 봅니다. 후기 탭인 채로 장소만 바뀌면
@@ -283,7 +293,11 @@ export function PlaceSheet({
             key={place.id}
             category={category}
             placeName={place.name}
-            load={() => (loadReviews ? loadReviews(place.id) : Promise.resolve([]))}
+            /*
+             * 여기서 받기 시작하지 않습니다. 시트가 열릴 때 이미 시작했고,
+             * 이 함수는 그때 만든 약속을 그대로 돌려줍니다.
+             */
+            load={fetchReviews}
             onWrite={onWriteReview}
             onSettled={measureNow}
           />

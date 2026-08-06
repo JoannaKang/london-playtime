@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import userEvent from '@testing-library/user-event';
 import { CURRENT_PLACE_SCHEMA_VERSION, type Place } from '../shared/place';
@@ -456,6 +456,51 @@ describe('PlaceSheet', () => {
 
     expect(await screen.findByText('물놀이터는 6월 첫 주부터 열었어요.')).toBeInTheDocument();
     expect(loadReviews).toHaveBeenCalledWith(museum.id);
+  });
+
+  it('후기 탭을 누르기 전에 미리 가져온다', async () => {
+    const loadReviews = vi.fn(async () => []);
+    render(
+      <PlaceSheet
+        place={museum}
+        category={museumCategory}
+        attributes={INITIAL_ATTRIBUTES}
+        onClose={vi.fn()}
+        loadReviews={loadReviews}
+      />,
+    );
+
+    /*
+     * 아직 아무 탭도 안 눌렀습니다. 누른 뒤에 받으면 그 왕복 동안 패널이
+     * 비고, 그 빈 흰 면이 탭을 넘길 때의 깜빡임입니다. 화면 녹화에서
+     * 네 프레임(약 67ms)으로 확인했습니다.
+     *
+     * 사람은 시트를 열고 추천 이유부터 읽으므로, 그 사이에 받아두면
+     * 누르는 순간에는 이미 손에 있습니다.
+     */
+    await waitFor(() => expect(loadReviews).toHaveBeenCalledWith(museum.id));
+    expect(screen.getByRole('tab', { name: '정보' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('탭을 오가도 후기를 다시 가져오지 않는다', async () => {
+    const loadReviews = vi.fn(async () => []);
+    render(
+      <PlaceSheet
+        place={museum}
+        category={museumCategory}
+        attributes={INITIAL_ATTRIBUTES}
+        onClose={vi.fn()}
+        loadReviews={loadReviews}
+      />,
+    );
+    await waitFor(() => expect(loadReviews).toHaveBeenCalledTimes(1));
+
+    await userEvent.click(screen.getByRole('tab', { name: /방문 후기/ }));
+    await userEvent.click(screen.getByRole('tab', { name: '정보' }));
+    await userEvent.click(screen.getByRole('tab', { name: /방문 후기/ }));
+
+    // 탭은 보는 자리를 바꾸는 것이지 새로 묻는 일이 아닙니다.
+    expect(loadReviews).toHaveBeenCalledTimes(1);
   });
 
   it('다른 핀을 누르면 그 장소의 후기를 다시 가져온다', async () => {
