@@ -118,7 +118,36 @@ describe('LocationStep', () => {
 
     // 그 자리에 있는 사람과 집에서 떠올리는 사람이 둘 다 씁니다.
     expect(screen.getByText(/지도를 움직여 핀을 그 자리에 맞춰주세요/)).toBeInTheDocument();
-    expect(screen.getByText(/지금 그곳에 계시면 아래 버튼이 빠릅니다/)).toBeInTheDocument();
+    expect(screen.getByText(/지금 그곳에 계시면 위 버튼이 빠릅니다/)).toBeInTheDocument();
+  });
+
+  it('주소와 버튼이 지도보다 위에 있다', () => {
+    setup({ placeName: 'Mini Mozart', findPlace: vi.fn() });
+
+    /*
+     * 예전에는 지도가 맨 위였고 주소 칸이 맨 아래였습니다. 그래서 402px
+     * 화면에서 주소를 적으려면 지도를 지나 한참 내려가야 했고, 정작
+     * 그 주소로 찾을 방법은 없었습니다.
+     *
+     * 이제 이름 바로 아래에서 주소를 적고 그 자리에서 찾습니다. 지도는
+     * 결과를 확인하는 자리라 그 뒤입니다.
+     */
+    const address = screen.getByLabelText('주소 또는 우편번호');
+    const find = screen.getByRole('button', { name: '이 정보로 찾기' });
+    const map = screen.getByTestId('map');
+
+    expect(address.compareDocumentPosition(find) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(find.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('핀 안내는 지도 아래에 있다', () => {
+    setup();
+
+    // 카테고리 칩 곁에 있어야 칩을 누르는 순간 문구가 바뀌는 것이 보입니다.
+    const map = screen.getByTestId('map');
+    const guide = screen.getByText(/지도를 움직여 핀을 그 자리에 맞춰주세요/);
+
+    expect(map.compareDocumentPosition(guide) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('찾는 동안 다시 누르지 못하게 한다', async () => {

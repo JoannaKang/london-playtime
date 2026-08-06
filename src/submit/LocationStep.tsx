@@ -139,21 +139,32 @@ export function LocationStep({
 
   return (
     <section className="location-step">
-      <h2 className="location-step__title">어디에 있나요?</h2>
-
-      <div className="location-step__map">
-        {children ?? (
-          <p className="location-step__fallback">
-            지도를 불러오지 못했어요. 주소만 적어서 보내주시면 저희가 위치를 찾아 올릴게요.
+      <div className="location-step__field">
+        <label className="location-step__label" htmlFor="place-address">
+          주소 또는 우편번호
+        </label>
+        <p className="location-step__hint" id="place-address-hint">
+          우편번호만 적어도 돼요.
+        </p>
+        <input
+          id="place-address"
+          className="location-step__input"
+          type="text"
+          value={address}
+          maxLength={MAX_ADDRESS}
+          placeholder="E8 4QJ"
+          onChange={(event) => onAddress(event.target.value)}
+          aria-describedby={
+            errors.address ? 'place-address-hint place-address-error' : 'place-address-hint'
+          }
+          aria-invalid={errors.address ? true : undefined}
+        />
+        {errors.address && (
+          <p className="location-step__error" id="place-address-error">
+            {errors.address}
           </p>
         )}
       </div>
-
-      <p className="location-step__guide" aria-live="polite">
-        {location
-          ? (pinHint ?? '핀이 그 자리에 있나요? 지도를 움직여 맞춰주세요.')
-          : '지도를 움직여 핀을 그 자리에 맞춰주세요. 지금 그곳에 계시면 아래 버튼이 빠릅니다.'}
-      </p>
 
       <div className="location-step__actions">
         {findPlace && (
@@ -177,6 +188,15 @@ export function LocationStep({
         >
           {status === 'locating' ? '위치를 찾는 중…' : '현재 위치로 놓기'}
         </button>
+      </div>
+
+      <div className="location-step__map">
+        {children ?? (
+          <p className="location-step__fallback">
+            지도를 불러오지 못했어요. 주소를 적고 「이 정보로 찾기」를 누르면 위치를 잡아둘게요.
+            확인은 못 하니 저희가 한 번 더 볼게요.
+          </p>
+        )}
       </div>
 
       {foundAt && (
@@ -216,6 +236,18 @@ export function LocationStep({
       )}
       {errors.location && <p className="location-step__error">{errors.location}</p>}
 
+      {/*
+        핀 안내는 지도 바로 아래이자 카테고리 칩 바로 위입니다.
+        카테고리를 나중에 고르게 되면서 "공원이면 정문 말고 놀이터 자리"를
+        핀을 놓은 뒤에야 읽게 됐습니다. 안내를 칩 곁에 두면 칩을 누르는
+        순간 이 문구가 화면 안에서 바뀝니다.
+      */}
+      <p className="location-step__guide" aria-live="polite">
+        {location
+          ? (pinHint ?? '핀이 그 자리에 있나요? 지도를 움직여 맞춰주세요.')
+          : '지도를 움직여 핀을 그 자리에 맞춰주세요. 지금 그곳에 계시면 위 버튼이 빠릅니다.'}
+      </p>
+
       {nearby.length > 0 && (
         <div className="location-step__nearby">
           <p className="location-step__nearby-title">이 근처에 이미 있어요</p>
@@ -242,32 +274,6 @@ export function LocationStep({
         </div>
       )}
 
-      <div className="location-step__field">
-        <label className="location-step__label" htmlFor="place-address">
-          주소 또는 우편번호
-        </label>
-        <p className="location-step__hint" id="place-address-hint">
-          우편번호만 적어도 돼요.
-        </p>
-        <input
-          id="place-address"
-          className="location-step__input"
-          type="text"
-          value={address}
-          maxLength={MAX_ADDRESS}
-          placeholder="E8 4QJ"
-          onChange={(event) => onAddress(event.target.value)}
-          aria-describedby={
-            errors.address ? 'place-address-hint place-address-error' : 'place-address-hint'
-          }
-          aria-invalid={errors.address ? true : undefined}
-        />
-        {errors.address && (
-          <p className="location-step__error" id="place-address-error">
-            {errors.address}
-          </p>
-        )}
-      </div>
     </section>
   );
 }

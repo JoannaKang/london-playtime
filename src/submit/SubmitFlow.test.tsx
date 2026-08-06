@@ -102,10 +102,21 @@ describe('SubmitFlow', () => {
   it('이름과 위치를 한 화면에서 묻는다', () => {
     setup();
 
-    // 둘은 같은 질문의 두 조각입니다. 떨어져 있으면 적은 이름으로 지도에서
-    // 찾아주는 연결이 끊깁니다.
+    // 둘은 같은 질문의 두 조각입니다. 떨어져 있으면 적은 이름과 주소로
+    // 지도에서 찾아주는 연결이 끊깁니다.
     expect(screen.getByRole('heading', { name: '어떤 곳이에요?' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: '어디에 있나요?' })).toBeInTheDocument();
+    expect(screen.getByLabelText('장소 이름')).toBeInTheDocument();
+    expect(screen.getByLabelText('주소 또는 우편번호')).toBeInTheDocument();
+  });
+
+  it('제목이 단계마다 하나다', () => {
+    setup();
+
+    /*
+     * 한 단계에 h2가 둘이면 단계가 바뀔 때 포커스를 옮기는 코드가 첫 번째만
+     * 잡습니다. 화면을 안 보는 사람에게는 두 번째 제목이 없는 것과 같습니다.
+     */
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
   });
 
   it('마지막에는 무엇을 보내는지 다시 보여준다', async () => {
