@@ -4,6 +4,7 @@ import { useTaxonomy } from '../taxonomy/useTaxonomy';
 import type { PlaceRecord } from '../shared/placeRow';
 import type { QueuedEdit } from '../shared/placeEditRow';
 import type { QueuedReview } from '../shared/review';
+import { RETIRED } from '../shared/reviewNote';
 import { useRadioKeys } from '../submit/useRadioKeys';
 import { AdminLogin } from './AdminLogin';
 import { ReviewQueue } from './ReviewQueue';
@@ -348,10 +349,41 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
     setUndoError(result.message ?? '되돌리지 못했어요.');
   };
 
+  /**
+   * 올라간 장소를 지도에서 내립니다.
+   *
+   * 되돌리기와 달리 여기서 끝납니다. 문 닫았거나 잘못 올린 곳을 대기 줄에
+   * 다시 세워봐야 또 판정해야 할 뿐입니다.
+   *
+   * 사유는 retired로 고정입니다. 고르게 하지 않는 이유는 나머지 셋이 전부
+   * "왜 안 올렸나"이기 때문입니다 -- 광고라서, 이미 있어서, 정보가 없어서.
+   * 이미 올린 것을 내리는 이유는 그 셋과 결이 다릅니다.
+   *
+   * 되돌리기와 같은 자물쇠를 씁니다. 두 건이 엇갈리면 어느 것이 처리됐는지
+   * 화면과 실제가 어긋납니다.
+   */
+  const retire = async (id: string) => {
+    if (undoing) return;
+    setUndoing(id);
+    setUndoError(undefined);
+
+    // decide를 그대로 씁니다. 토큰이 만료됐을 때 로그인 화면으로 보내는
+    // 일까지 거기 있어서, 따로 부르면 그 처리가 이 길에서만 빠집니다.
+    const result = await decide({ id, from: 'approved', decision: 'reject', reason: RETIRED });
+    setUndoing(undefined);
+
+    if (result.ok) return refresh();
+    setUndoError(result.message ?? '내리지 못했어요.');
+  };
+
   /** 훑어볼 줄. 무엇을 처리했든 목록 모양은 하나입니다. */
   const reviewedRows = (data: Loaded) => {
     if (data.tab === 'places') {
-      return placeRows(data.places, (place) => void undo(place.id, place.status, decide));
+      return placeRows(
+        data.places,
+        (place) => void undo(place.id, place.status, decide),
+        (place) => void retire(place.id),
+      );
     }
     if (data.tab === 'reviews') {
       return reviewRows(data.reviews, (review) =>

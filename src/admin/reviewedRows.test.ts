@@ -170,3 +170,33 @@ describe('editRows', () => {
     expect(row.outcome).toBe('내렸어요 · 그새 바뀜');
   });
 });
+
+describe('placeRows 지도에서 내리기', () => {
+  it('올라간 장소에만 내리기를 붙인다', () => {
+    const onRetire = vi.fn();
+    const [row] = placeRows([place({ status: 'approved' })], vi.fn(), onRetire);
+
+    row.onRetire?.();
+    expect(onRetire).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
+  });
+
+  it('이미 내려간 장소에는 내리기를 두지 않는다', () => {
+    const [row] = placeRows(
+      [place({ status: 'rejected', reviewNote: 'retired' })],
+      vi.fn(),
+      vi.fn(),
+    );
+
+    // 눌러도 아무 일이 없거나 서버가 "네가 본 상태가 아니다"로 답합니다.
+    // 둘 다 무엇이 잘못됐는지 알 수 없는 답입니다.
+    expect(row.onRetire).toBeUndefined();
+  });
+
+  it('내리기를 안 넘기면 그 자리를 만들지 않는다', () => {
+    // 후기와 정정 목록은 이 인자를 안 넘깁니다.
+    const [row] = placeRows([place({ status: 'approved' })], vi.fn());
+
+    expect(row.onRetire).toBeUndefined();
+    expect(row.onUndo).toBeDefined();
+  });
+});

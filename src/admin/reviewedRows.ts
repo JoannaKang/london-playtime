@@ -53,6 +53,7 @@ function outcome(status: string, note: string | undefined, labels: Record<string
 export function placeRows(
   places: PlaceRecord[],
   onUndo: (place: PlaceRecord) => void,
+  onRetire?: (place: PlaceRecord) => void,
 ): ReviewedRow[] {
   return places.map((place) => ({
     id: place.id,
@@ -67,6 +68,14 @@ export function placeRows(
      * 데이터베이스를 직접 고치는 수밖에 없습니다.
      */
     onUndo: () => onUndo(place),
+    /*
+     * 내리기는 올라간 것에만 붙습니다.
+     *
+     * 이미 내려간 장소에 이 버튼을 두면 눌러도 아무 일이 없거나, 서버가
+     * "네가 본 상태가 아니다"로 답합니다. 둘 다 무엇이 잘못됐는지 알 수
+     * 없는 답입니다.
+     */
+    ...(onRetire && place.status === 'approved' ? { onRetire: () => onRetire(place) } : {}),
   }));
 }
 

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CURRENT_PLACE_SCHEMA_VERSION } from '../shared/place';
 import type { PlaceRecord } from '../shared/placeRow';
@@ -488,6 +488,67 @@ describe('AdminPage 처리한 것', () => {
     // 대기 줄로 돌아가면 훑던 자리를 잃습니다.
     expect(fake.fetchReviews).toHaveBeenCalledWith('reviewed');
     expect(await screen.findByText(/내렸어요 · 광고·스팸/)).toBeInTheDocument();
+  });
+
+  /** 지도에 올라가 있는 장소. 내릴 수 있어야 하는 바로 그 줄입니다. */
+  const onMap: PlaceRecord = {
+    ...pending,
+    status: 'approved',
+    reviewedAt: '2026-08-05T09:00:00.000Z',
+  };
+
+  /** 처리한 줄에 올라간 장소가 있는 상태로 들어갑니다. */
+  const enterWithApproved = async () => {
+    const fake = await enter({
+      fetchQueue: vi.fn(async (kind: 'pending' | 'reviewed') => ({
+        ok: true as const,
+        value: kind === 'reviewed' ? [onMap] : [pending],
+      })),
+    });
+    await userEvent.click(screen.getByRole('button', { name: '처리한 것' }));
+    await screen.findByRole('list', { name: '처리한 것' });
+    return fake;
+  };
+
+  it('올라간 장소를 지도에서 내린다', async () => {
+    const fake = await enterWithApproved();
+
+    await userEvent.click(screen.getByRole('button', { name: '지도에서 내리기' }));
+    await userEvent.click(screen.getByRole('button', { name: '정말 내릴까요?' }));
+
+    /*
+     * 사유는 retired로 고정입니다. 나머지 셋은 전부 "왜 안 올렸나"인데,
+     * 이미 올린 것을 내리는 이유는 그 셋과 결이 다릅니다.
+     */
+    expect(fake.decide).toHaveBeenCalledWith({
+      id: onMap.id,
+      from: 'approved',
+      decision: 'reject',
+      reason: 'retired',
+    });
+  });
+
+  it('내린 뒤에는 줄을 다시 받아온다', async () => {
+    const fake = await enterWithApproved();
+    const before = fake.fetchQueue.mock.calls.length;
+
+    await userEvent.click(screen.getByRole('button', { name: '지도에서 내리기' }));
+    await userEvent.click(screen.getByRole('button', { name: '정말 내릴까요?' }));
+
+    // 내린 건이 목록에 남아 있으면 한 번 더 누를 수 있고, 그 두 번째는
+    // 409로 떨어집니다.
+    await waitFor(() => expect(fake.fetchQueue.mock.calls.length).toBeGreaterThan(before));
+  });
+
+  it('내리지 못하면 그렇게 말한다', async () => {
+    const fake = await enterWithApproved();
+    fake.decide.mockResolvedValueOnce({ ok: false, message: '이 건은 이미 처리했어요.' } as never);
+
+    await userEvent.click(screen.getByRole('button', { name: '지도에서 내리기' }));
+    await userEvent.click(screen.getByRole('button', { name: '정말 내릴까요?' }));
+
+    // 실패를 삼키면 지도에서 내려간 줄 알고 돌아갑니다.
+    expect(await screen.findByRole('alert')).toHaveTextContent('이 건은 이미 처리했어요.');
   });
 
   it('되돌리기는 판정하기 전으로 보낸다', async () => {
