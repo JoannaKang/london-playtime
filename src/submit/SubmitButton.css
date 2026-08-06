@@ -36,8 +36,36 @@
     0 2px 6px rgb(34 27 38 / 20%),
     0 8px 20px rgb(34 27 38 / 22%);
   cursor: pointer;
+  transition:
+    background var(--dur-tap) var(--ease-out),
+    transform var(--dur-tap) var(--ease-out);
 }
 
+/*
+ * 누르는 순간은 즉시, 떼는 것만 되돌아옵니다.
+ *
+ * 양쪽을 같은 시간으로 두면 누를 때 손가락이 답을 기다리게 됩니다.
+ * 실제로 늦은 게 아니라 늦게 느껴지는데, 그 둘은 구별되지 않습니다.
+ * 여기서 transition-duration을 0으로 덮으면 눌림은 즉시이고, 뗄 때는
+ * 위 규칙의 시간이 다시 살아납니다.
+ */
 .submit-button:active {
+  transition-duration: 0s;
   background: var(--brand-pressed);
+  transform: scale(var(--press-scale));
+}
+
+/*
+ * 움직임을 줄여달라고 한 사람에게는 줄어들지 않게 합니다.
+ * 다만 색까지 없애지는 않습니다 — 눌렸다는 답 자체가 사라지면
+ * 버튼을 눌러도 아무 일이 안 일어난 것이 됩니다.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .submit-button {
+    transition: background var(--dur-tap) var(--ease-out);
+  }
+
+  .submit-button:active {
+    transform: none;
+  }
 }

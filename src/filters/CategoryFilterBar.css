@@ -51,8 +51,39 @@
   font-weight: var(--weight-medium);
   letter-spacing: var(--tracking-tight);
   white-space: nowrap;
-  box-shadow: var(--shadow-chip);
+  /*
+   * 안 고른 칩에도 안쪽 링 자리를 비워둡니다.
+   *
+   * 값이 transparent라 보이지 않지만, 고른 칩과 그림자 겹 수가 같아집니다.
+   * 겹 수가 다르면 브라우저가 둘 사이를 이을 수 없어서 링이 툭 나타납니다.
+   * 자리를 미리 파두면 링이 스며들어 옵니다.
+   */
+  box-shadow:
+    inset 0 0 0 1.5px transparent,
+    var(--shadow-chip);
   cursor: pointer;
+  transition:
+    background var(--dur-tap) var(--ease-out),
+    color var(--dur-tap) var(--ease-out),
+    box-shadow var(--dur-tap) var(--ease-out),
+    transform var(--dur-tap) var(--ease-out);
+}
+
+/*
+ * 누르는 순간은 즉시, 떼는 것만 되돌아옵니다. 이유는 SubmitButton.css에.
+ *
+ * 칩은 고르는 것이라 눌림과 골라짐이 잇따라 옵니다. 눌림이 즉시여야
+ * 그 둘이 한 동작으로 읽힙니다.
+ */
+.category-filter__chip:active {
+  transition-duration: 0s;
+  transform: scale(var(--press-scale));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category-filter__chip:active {
+    transform: none;
+  }
 }
 
 /* 세로로만 넓히므로 옆 칩과 겹치지 않습니다. */
