@@ -166,4 +166,39 @@ describe('toEdits', () => {
   it('배열이 아니면 빈 줄이다', () => {
     expect(toEdits({ 이상한: '응답' })).toEqual([]);
   });
+
+  it('링크만 있는 제안도 줄에 세운다', () => {
+    // 데이터베이스 제약과 서버 검사가 이 모양을 허용합니다. 여기서만
+    // 버리면 저장은 됐는데 관리자에게 안 보이는 상태가 됩니다.
+    const edit = toEdit({
+      id: 'e1',
+      place_id: 'p1',
+      changes: {},
+      category_slug: null,
+      closed: false,
+      confirmed: false,
+      link: 'https://www.instagram.com/reel/Abc/',
+      status: 'pending',
+      created_at: '2026-08-06T09:00:00.000Z',
+      places: { name: 'Kew', category_slug: 'park', attributes: {} },
+    });
+
+    expect(edit?.link).toBe('https://www.instagram.com/reel/Abc/');
+  });
+
+  it('정말 아무것도 없는 제안은 여전히 버린다', () => {
+    expect(
+      toEdit({
+        id: 'e1',
+        place_id: 'p1',
+        changes: {},
+        category_slug: null,
+        closed: false,
+        confirmed: false,
+        status: 'pending',
+        created_at: '2026-08-06T09:00:00.000Z',
+        places: { name: 'Kew', category_slug: 'park', attributes: {} },
+      }),
+    ).toBeNull();
+  });
 });

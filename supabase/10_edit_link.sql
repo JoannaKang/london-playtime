@@ -33,6 +33,31 @@ alter table public.place_edits
   add constraint place_edits_link_is_url
   check (link is null or link ~ '^https?://');
 
+-- ---- 빈 제안 제약을 다시 씁니다 ----
+--
+-- 08_confirmations.sql이 같은 일을 한 번 했습니다. place_edits_not_empty는
+-- "바뀐 것이 하나는 있어야 한다"를 봅니다. 그런데 링크만 더하는 제출은
+-- changes가 비어 있고 분류도 안 바꾸고 폐업도 확인도 아니라, 정확히 그
+-- 제약에 걸립니다.
+--
+-- 실제로 걸렸습니다. 컬럼만 만들고 이 줄을 안 써서, 링크만 적어 보낸
+-- 제출이 "보내지 못했어요"로 되돌아왔습니다.
+--
+-- 링크를 더하자는 것도 내용이 있는 제출입니다.
+
+alter table public.place_edits
+  drop constraint if exists place_edits_not_empty;
+
+alter table public.place_edits
+  add constraint place_edits_not_empty
+  check (
+    changes <> '{}'::jsonb
+    or category_slug is not null
+    or closed
+    or confirmed
+    or link is not null
+  );
+
 -- ---- 확인 ----
 
 select column_name, data_type, is_nullable
@@ -42,3 +67,7 @@ where table_schema = 'public' and table_name = 'place_edits' and column_name = '
 select conname, pg_get_constraintdef(oid)
 from pg_constraint
 where conrelid = 'public.place_edits'::regclass and conname = 'place_edits_link_is_url';
+
+select conname, pg_get_constraintdef(oid)
+from pg_constraint
+where conrelid = 'public.place_edits'::regclass and conname = 'place_edits_not_empty';

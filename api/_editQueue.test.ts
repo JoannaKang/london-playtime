@@ -92,4 +92,16 @@ describe('readQueueKind', () => {
     expect(readQueueKind('approved')).toBe('pending');
     expect(readQueueKind(undefined)).toBe('pending');
   });
+
+  it('링크 칸을 함께 물어본다', async () => {
+    const select = vi.fn(async () => ({ ok: true as const, rows: [] }));
+    await handleEditQueue('pending', { select });
+
+    /*
+     * 이 칸을 빠뜨리면 링크만 더하는 제안이 줄에서 통째로 사라집니다.
+     * toEdit이 "아무것도 안 바뀌는 제안"으로 보고 버리기 때문입니다.
+     * 저장은 됐는데 관리자에게 안 보이는, 가장 알아채기 어려운 실패입니다.
+     */
+    expect((select.mock.calls[0] as unknown as [string])[0]).toContain('link');
+  });
 });
