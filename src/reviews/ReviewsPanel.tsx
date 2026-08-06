@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useAsyncResource } from '../data/useAsyncResource';
 import type { PlaceReview, ReviewPhoto } from '../shared/review';
 import type { Category } from '../shared/taxonomy';
 import { formatReviewDate } from './formatReviewDate';
+import { PhotoLightbox, type LightboxPhoto } from './PhotoLightbox';
 import { publicPhotoUrl } from './photoUrl';
 import './ReviewsPanel.css';
 
@@ -127,6 +128,9 @@ export function ReviewsPanel({
  * 밀려납니다. 승인 카드에서 한 번 겪은 사고입니다.
  */
 function ReviewPhotos({ photos, placeName }: { photos: ReviewPhoto[]; placeName?: string }) {
+  /** 크게 보는 중인 사진의 번호. 안 열었으면 null입니다. */
+  const [opened, setOpened] = useState<number | null>(null);
+
   const shown = photos
     .map((photo) => ({ photo, url: publicPhotoUrl(photo, import.meta.env) }))
     // 주소를 못 만든 사진은 자리를 남기지 않고 통째로 뺍니다. 빈 회색 칸은
@@ -135,29 +139,56 @@ function ReviewPhotos({ photos, placeName }: { photos: ReviewPhoto[]; placeName?
 
   if (shown.length === 0) return null;
 
+  /*
+   * alt를 비우면 장식으로 취급되어 낭독에서 통째로 사라집니다. 사진이 있다는
+   * 사실 자체가 정보라, 무엇이 찍혔는지 모르더라도 있다는 것은 말해줘야
+   * 합니다. 무엇을 찍었는지는 바로 위 본문이 말합니다.
+   *
+   * 목록과 크게 보기가 같은 문구를 씁니다. 크게 본 사진이 목록의 어느
+   * 것이었는지가 이 이름 하나로 이어집니다.
+   */
+  const describe = (index: number) =>
+    placeName ? `${placeName} 사진 ${index + 1}` : `사진 ${index + 1}`;
+
+  const large: LightboxPhoto[] = shown.map(({ url }, index) => ({
+    url,
+    alt: describe(index),
+  }));
+
   return (
     <div className={shown.length > 1 ? 'reviews__photos reviews__photos--many' : 'reviews__photos'}>
       {shown.map(({ photo, url }, index) => (
-        <img
+        /*
+          버튼으로 감쌉니다. img에 onClick만 달면 키보드로는 닿지 않고
+          낭독기도 누를 수 있는 것으로 읽지 않습니다.
+        */
+        <button
           key={photo.path}
-          className="reviews__photo"
-          src={url}
-          /*
-             alt를 비우면 장식으로 취급되어 낭독에서 통째로 사라집니다. 사진이
-             있다는 사실 자체가 정보라, 무엇이 찍혔는지 모르더라도 있다는 것은
-             말해줘야 합니다. 무엇을 찍었는지는 바로 위 본문이 말합니다.
-          */
-          alt={placeName ? `${placeName} 사진 ${index + 1}` : `사진 ${index + 1}`}
-          width={photo.width}
-          height={photo.height}
-          /*
-             첫 사진에는 lazy를 붙이지 않습니다. 탭을 열면 곧바로 화면 안이라,
-             lazy면 레이아웃이 끝난 뒤에야 요청이 나가 눈에 띄게 늦습니다.
-          */
-          loading={index === 0 ? undefined : 'lazy'}
-          decoding="async"
-        />
+          type="button"
+          className="reviews__photo-open"
+          onClick={() => setOpened(index)}
+          // 사진 이름을 두 번 읽지 않게 합니다. 안쪽 img가 이미 말합니다.
+          aria-label={`${describe(index)} 크게 보기`}
+        >
+          <img
+            className="reviews__photo"
+            src={url}
+            alt={describe(index)}
+            width={photo.width}
+            height={photo.height}
+            /*
+               첫 사진에는 lazy를 붙이지 않습니다. 탭을 열면 곧바로 화면 안이라,
+               lazy면 레이아웃이 끝난 뒤에야 요청이 나가 눈에 띄게 늦습니다.
+            */
+            loading={index === 0 ? undefined : 'lazy'}
+            decoding="async"
+          />
+        </button>
       ))}
+
+      {opened !== null && (
+        <PhotoLightbox photos={large} index={opened} onClose={() => setOpened(null)} />
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PlaceReview } from '../shared/review';
 import { INITIAL_CATEGORIES } from '../shared/taxonomy';
@@ -225,5 +225,55 @@ describe('ReviewsPanel 사진', () => {
 
     await screen.findByRole('list');
     expect(document.querySelector('.reviews__photos')).toBeNull();
+  });
+
+  it('눌러서 크게 볼 수 있다', async () => {
+    setup({ load: async () => [review({ photos: [{ path: '2026-08/a.jpg' }] })] });
+
+    /*
+     * 버튼입니다. img에 onClick만 달면 키보드로는 닿지 않고 낭독기도 누를
+     * 수 있는 것으로 읽지 않습니다.
+     */
+    await userEvent.click(
+      await screen.findByRole('button', { name: /London Fields Playground 사진 1 크게 보기/ }),
+    );
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    /*
+     * 크게 본 사진도 목록과 같은 이름으로 읽힙니다. 여기서 이름이 달라지면
+     * 낭독기 사용자는 방금 누른 것이 어느 사진이었는지 잃습니다.
+     */
+    expect(
+      within(screen.getByRole('dialog')).getByRole('img', {
+        name: 'London Fields Playground 사진 1',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('누른 사진부터 크게 보여준다', async () => {
+    setup({
+      load: async () => [
+        review({ photos: [{ path: '2026-08/a.jpg' }, { path: '2026-08/b.jpg' }] }),
+      ],
+    });
+
+    const openers = await screen.findAllByRole('button', { name: /크게 보기/ });
+    await userEvent.click(openers[1]);
+
+    // 첫 장부터 보여주면 누른 사람은 자기가 잘못 눌렀다고 생각합니다.
+    expect(screen.getByText('2 / 2')).toBeInTheDocument();
+  });
+
+  it('닫으면 목록으로 돌아온다', async () => {
+    setup({ load: async () => [review({ photos: [{ path: '2026-08/a.jpg' }] })] });
+
+    const opener = await screen.findByRole('button', { name: /크게 보기/ });
+    await userEvent.click(opener);
+    await userEvent.click(screen.getByRole('button', { name: '닫기' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // 눌렀던 사진으로 포커스가 돌아와야 다음 사진으로 이어서 넘어갑니다.
+    expect(opener).toHaveFocus();
   });
 });

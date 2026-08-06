@@ -94,6 +94,30 @@
   display: none;
 }
 
+/*
+ * 사진을 감싸는 버튼.
+ *
+ * img에 onClick만 달면 키보드로는 닿지 않고 낭독기도 누를 수 있는 것으로
+ * 읽지 않습니다. 버튼이되 버튼처럼 보이지는 않아야 합니다 -- 테두리도
+ * 바탕도 없이 사진만 남깁니다.
+ */
+.reviews__photo-open {
+  display: block;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  /* 사진 아래 baseline 간격이 생겨 목록이 어긋나는 것을 막습니다. */
+  line-height: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.reviews__photo-open:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
 .reviews__photo {
   display: block;
   flex: none;
