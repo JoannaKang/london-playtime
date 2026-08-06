@@ -4,6 +4,7 @@ import {
   type AttributeChanges,
   type PlaceEditDraft,
 } from '../src/shared/placeEdit.js';
+import { readLink } from '../src/shared/placeLink.js';
 import { checkProse, MAX_PROSE } from '../src/shared/proseText.js';
 import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from '../src/shared/taxonomy.js';
 import { validateAttributes } from '../src/shared/validateAttributes.js';
@@ -29,6 +30,14 @@ export interface EditRow {
   closed: boolean;
   confirmed: boolean;
   note: string | null;
+  /**
+   * 더하자는 링크. 없으면 null입니다.
+   *
+   * changes에 넣지 않는 이유는 그것이 "본 값 → 바꾸자"의 짝이기 때문입니다.
+   * 링크는 대개 없던 것을 새로 붙이는 일이라 본 값이 빈칸이고, 무엇보다
+   * changes의 값은 속성 정의를 거쳐 검증되는데 링크는 정의가 없습니다.
+   */
+  link: string | null;
 }
 
 export interface SubmitEditResponse {
@@ -108,7 +117,17 @@ export async function handleSubmitEdit(
     return bad('문을 닫았다는 걸 어떻게 아셨는지 한 줄 적어주세요.');
   }
   if (note && problem === 'long') return bad(`너무 길어요. ${MAX_PROSE}자까지 돼요.`);
-  if (note && problem === 'link') return bad('링크는 넣을 수 없어요.');
+  // 갈 곳을 알려줍니다. 이제 링크를 넣을 칸이 따로 있습니다.
+  if (note && problem === 'link') return bad('링크는 아래 「링크」 칸에 넣어주세요.');
+
+  /*
+   * 링크는 선택입니다. 적었을 때만 검사합니다.
+   *
+   * readLink가 다듬은 값을 저장합니다. 검사한 값과 저장하는 값이 갈리면
+   * 통과한 주소가 다른 주소로 저장됩니다.
+   */
+  const link = draft.link ? readLink(draft.link) : null;
+  if (draft.link && !link) return bad('https:// 로 시작하는 주소를 넣어주세요.');
 
   /*
    * 아무 말도 없는 제출은 받지 않습니다.
@@ -116,7 +135,14 @@ export async function handleSubmitEdit(
    * 확인은 "아무것도 안 바꿈"이지만 아무 말도 안 한 것은 아닙니다. 그래서
    * 여기 함께 셉니다 -- 빼면 확인 제출이 통째로 거절됩니다.
    */
-  if (Object.keys(changes).length === 0 && newSlug === null && !closed && !confirmed) {
+  if (
+    Object.keys(changes).length === 0 &&
+    newSlug === null &&
+    !closed &&
+    !confirmed &&
+    // 링크만 더하는 제출도 할 말이 있는 제출입니다.
+    !link
+  ) {
     return bad('바뀐 내용이 없어요.');
   }
 
@@ -127,6 +153,7 @@ export async function handleSubmitEdit(
     closed,
     confirmed,
     note: note || null,
+    link: link?.url ?? null,
   });
 
   if (!result.ok) {
@@ -162,6 +189,7 @@ function readDraft(raw: unknown): PlaceEditDraft | null {
     closed: input.closed === true,
     confirmed: input.confirmed === true,
     note: text(input.note),
+    link: text(input.link),
   };
 }
 

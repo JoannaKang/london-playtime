@@ -28,6 +28,7 @@ describe('handleSubmitEdit', () => {
       closed: false,
       confirmed: false,
       note: null,
+      link: null,
     });
   });
 

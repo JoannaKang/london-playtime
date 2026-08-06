@@ -261,4 +261,37 @@ describe('EditForm', () => {
 
     expect(onCancel).toHaveBeenCalled();
   });
+
+  it('링크만 더해도 보낼 수 있다', async () => {
+    const { onSubmit } = setup();
+
+    await userEvent.type(
+      screen.getByLabelText(/링크 더하기/),
+      'https://www.instagram.com/reel/Abc/',
+    );
+    // 링크만 적어도 보낼 거리가 생깁니다. 속성을 하나도 안 고쳐도요.
+    await userEvent.click(screen.getByRole('button', { name: '보내기' }));
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ link: 'https://www.instagram.com/reel/Abc/' }),
+    );
+  });
+
+  it('링크를 안 적었으면 그 칸을 보내지 않는다', async () => {
+    const { onSubmit } = setup();
+
+    await userEvent.click(screen.getByRole('button', { name: '다 맞아요' }));
+
+    // 빈 값을 보내면 서버가 "https://로 시작하는 주소를 넣어주세요"로
+    // 거절합니다. 안 적은 것은 잘못이 아닙니다.
+    expect(onSubmit).toHaveBeenCalledWith(expect.not.objectContaining({ link: expect.anything() }));
+  });
+
+  it('지금 달린 링크를 칸에 채워두지 않는다', () => {
+    setup();
+
+    // 이 칸은 고치기가 아니라 더하기입니다. 채워두면 지우고 다른 것을
+    // 넣는 순간 앞의 것이 사라지는 것처럼 보이는데, 승인은 더하기만 합니다.
+    expect(screen.getByLabelText(/링크 더하기/)).toHaveValue('');
+  });
 });

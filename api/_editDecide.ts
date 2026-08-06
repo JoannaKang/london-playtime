@@ -1,6 +1,7 @@
 import type { AttributeValue } from '../src/shared/attributeValue.js';
 import type { PlaceStatus } from '../src/shared/place.js';
 import { applyAttributeChanges, type AttributeChanges } from '../src/shared/placeEdit.js';
+import { readLink, type PlaceLink } from '../src/shared/placeLink.js';
 import { RETIRED } from '../src/shared/reviewNote.js';
 import type { UpdateResult } from './_supabase.js';
 
@@ -38,12 +39,16 @@ export interface StoredEdit {
   closed: boolean;
   /** "가봤는데 다 맞아요". 바꾸는 것 없이 확인 시각만 새로 고칩니다. */
   confirmed: boolean;
+  /** 이 장소에 더하자는 링크. 없으면 null입니다. */
+  link: string | null;
 }
 
 /** 지금 장소. 판정 직전에 다시 읽은 값입니다. */
 export interface PlaceNow {
   categorySlug: string;
   attributes: Record<string, AttributeValue>;
+  /** 지금 달려 있는 링크. 더할 때 중복을 피하려면 지금 값을 알아야 합니다. */
+  links: PlaceLink[];
 }
 
 export interface EditDecideResponse {
@@ -159,6 +164,19 @@ export async function handleEditDecide(
    */
   const patch: Record<string, unknown> = { facts_checked_at: now };
   if (applied.length > 0) patch.attributes = attributes;
+
+  /*
+   * 링크는 바꾸는 것이 아니라 더하는 것입니다.
+   *
+   * 지금 목록을 통째로 갈아끼우면, 제안이 줄 서 있는 동안 다른 경로로 붙은
+   * 링크가 조용히 사라집니다. 같은 주소가 이미 있으면 아무것도 하지 않습니다 --
+   * 두 사람이 같은 릴스를 제보하는 일은 충분히 흔합니다.
+   */
+  const addedLink = edit.link ? readLink(edit.link) : null;
+  const alreadyThere = addedLink
+    ? place.links.some((existing) => existing.url === addedLink.url)
+    : true;
+  if (addedLink && !alreadyThere) patch.links = [...place.links, addedLink];
 
   /*
    * 분류 변경.

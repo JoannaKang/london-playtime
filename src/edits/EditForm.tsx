@@ -4,6 +4,7 @@ import type { Place } from '../shared/place';
 import type { AttributeDefinition, Category } from '../shared/taxonomy';
 import { AttributeStep } from '../submit/AttributeStep';
 import { CategoryChoice } from '../submit/CategoryChoice';
+import { MAX_LINK } from '../shared/placeLink';
 import { buildChanges } from './buildChanges';
 import type { EditSubmitter } from './submitEdit';
 import './EditForm.css';
@@ -58,10 +59,19 @@ export function EditForm({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<string | undefined>(undefined);
+  /*
+   * 더하자는 링크.
+   *
+   * 지금 달린 것을 여기 채워두지 않습니다. 이 칸은 "고치기"가 아니라
+   * "더하기"입니다 -- 채워두면 지우고 다른 것을 넣는 순간 앞의 것이
+   * 사라지는 것처럼 보이는데, 승인은 목록에 더하기만 합니다.
+   */
+  const [link, setLink] = useState('');
 
   const changes = buildChanges(place.attributes, values);
   const categoryChanged = categorySlug !== place.categorySlug;
-  const dirty = Object.keys(changes).length > 0 || categoryChanged;
+  // 링크만 더하는 것도 보낼 거리입니다.
+  const dirty = Object.keys(changes).length > 0 || categoryChanged || link.trim() !== '';
 
   /*
    * 보내는 길이 둘입니다.
@@ -91,6 +101,7 @@ export function EditForm({
       categorySlug: place.categorySlug,
       changes,
       ...(categoryChanged ? { newCategorySlug: categorySlug } : {}),
+      ...(link.trim() ? { link: link.trim() } : {}),
       ...(confirming ? { confirmed: true } : {}),
     });
 
@@ -150,6 +161,36 @@ export function EditForm({
           }
           defaultExpanded
         />
+
+        {/*
+          링크는 속성 묶음 밖에 둡니다.
+
+          그 묶음의 안내가 "직접 본 것만요"입니다. 릴스는 직접 본 것이
+          아니라 인터넷에서 찾은 것이라 그 말과 어긋나고, 안에 끼우면
+          안내가 이 칸에는 거짓말이 됩니다.
+        */}
+        <section className="edit-form__section">
+          <h3 className="edit-form__label" id="edit-link-label">
+            링크 더하기 <span className="edit-form__optional">(선택)</span>
+          </h3>
+          <p className="edit-form__guide" id="edit-link-hint">
+            인스타 릴스나 홈페이지 주소요. 지금 달린 것은 그대로 두고 더합니다.
+          </p>
+          <input
+            className="edit-form__input"
+            type="url"
+            inputMode="url"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            value={link}
+            maxLength={MAX_LINK}
+            placeholder="https://"
+            aria-labelledby="edit-link-label"
+            aria-describedby="edit-link-hint"
+            onChange={(event) => setLink(event.target.value)}
+          />
+        </section>
 
         {error && (
           <p className="edit-form__error" role="alert">

@@ -10,12 +10,14 @@ const stored = (overrides: Partial<StoredEdit> = {}): StoredEdit => ({
   newCategorySlug: null,
   closed: false,
   confirmed: false,
+  link: null,
   ...overrides,
 });
 
 const now = (overrides: Partial<PlaceNow> = {}): PlaceNow => ({
   categorySlug: 'cafe',
   attributes: { highChair: false, kidsMenu: true },
+  links: [],
   ...overrides,
 });
 
@@ -336,5 +338,55 @@ describe('handleEditDecide', () => {
     }
     expect(d.updatePlace).not.toHaveBeenCalled();
     expect(d.updateEdit).not.toHaveBeenCalled();
+  });
+
+  it('승인하면 링크를 장소에 더한다', async () => {
+    const updatePlace = vi.fn(async () => ({ ok: true as const, changed: 1 }));
+    await handleEditDecide(
+      { id: 'e1', placeId: 'p1', from: 'pending', decision: 'approve' },
+      deps({
+        loadEdit: async () => stored({ link: 'https://www.instagram.com/reel/Abc/' }),
+        loadPlace: async () => now(),
+        updatePlace,
+      }),
+    );
+
+    const patch = (updatePlace.mock.calls[0] as unknown as [string, Record<string, unknown>])[1];
+    expect(patch.links).toEqual([
+      { url: 'https://www.instagram.com/reel/Abc/', kind: 'video' },
+    ]);
+  });
+
+  it('이미 달린 링크는 더하지 않는다', async () => {
+    const updatePlace = vi.fn(async () => ({ ok: true as const, changed: 1 }));
+    await handleEditDecide(
+      { id: 'e1', placeId: 'p1', from: 'pending', decision: 'approve' },
+      deps({
+        loadEdit: async () => stored({ link: 'https://x.com/a' }),
+        loadPlace: async () => now({ links: [{ url: 'https://x.com/a', kind: 'page' }] }),
+        updatePlace,
+      }),
+    );
+
+    // 두 사람이 같은 릴스를 제보하는 일은 충분히 흔합니다.
+    const patch = (updatePlace.mock.calls[0] as unknown as [string, Record<string, unknown>])[1];
+    expect(patch.links).toBeUndefined();
+  });
+
+  it('지금 달린 것을 지우지 않고 뒤에 붙인다', async () => {
+    const updatePlace = vi.fn(async () => ({ ok: true as const, changed: 1 }));
+    await handleEditDecide(
+      { id: 'e1', placeId: 'p1', from: 'pending', decision: 'approve' },
+      deps({
+        loadEdit: async () => stored({ link: 'https://x.com/new' }),
+        loadPlace: async () => now({ links: [{ url: 'https://x.com/old', kind: 'page' }] }),
+        updatePlace,
+      }),
+    );
+
+    // 통째로 갈아끼우면 제안이 줄 서 있는 동안 붙은 링크가 조용히 사라집니다.
+    const patch = (updatePlace.mock.calls[0] as unknown as [string, Record<string, unknown>])[1];
+    expect(patch.links).toHaveLength(2);
+    expect((patch.links as { url: string }[])[0].url).toBe('https://x.com/old');
   });
 });

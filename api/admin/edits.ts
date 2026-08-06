@@ -1,4 +1,5 @@
 import { checkAdmin, readAdminConfig } from '../_adminAuth.js';
+import { linkKind, type PlaceLink } from '../../src/shared/placeLink.js';
 import { handleEditDecide } from '../_editDecide.js';
 import { handleEditQueue, readQueueKind } from '../_editQueue.js';
 import {
@@ -78,7 +79,7 @@ export default async function handler(request: ApiRequest, response: ApiResponse
       loadPlace: async (id) => {
         const found = await selectPlaces(
           supabaseConfig,
-          `select=category_slug,attributes&id=eq.${encodeURIComponent(id)}&limit=1`,
+          `select=category_slug,attributes,links&id=eq.${encodeURIComponent(id)}&limit=1`,
         );
         if (!found.ok) {
           console.error('[정정 승인] 장소 조회 실패', found.detail);
@@ -139,7 +140,7 @@ function readStored(rows: unknown) {
 /** 지금 장소. 분류를 못 읽으면 반영할 기준이 없습니다. */
 function readPlace(rows: unknown) {
   if (!Array.isArray(rows) || rows.length === 0) return null;
-  const { category_slug, attributes } = rows[0] as Record<string, unknown>;
+  const { category_slug, attributes, links } = rows[0] as Record<string, unknown>;
   if (typeof category_slug !== 'string' || category_slug.length === 0) return null;
 
   return {
@@ -148,6 +149,8 @@ function readPlace(rows: unknown) {
       typeof attributes === 'object' && attributes !== null && !Array.isArray(attributes)
         ? (attributes as Record<string, never>)
         : {},
+    // 더할 때 중복을 피하려면 지금 달린 것을 알아야 합니다.
+    links: toPlaceLinks(links),
   };
 }
 
@@ -171,4 +174,17 @@ function parse(raw: string): unknown {
 
 function send(response: ApiResponse, status: number, message: string): void {
   response.status(status).json({ message });
+}
+
+/** 지금 달려 있는 링크. 모양이 어긋난 원소는 버립니다. */
+function toPlaceLinks(raw: unknown): PlaceLink[] {
+  if (!Array.isArray(raw)) return [];
+
+  return raw.flatMap((item) => {
+    if (typeof item !== 'object' || item === null) return [];
+    const { url, kind } = item as Record<string, unknown>;
+    if (typeof url !== 'string' || url.length === 0) return [];
+
+    return [{ url, kind: kind === 'video' || kind === 'page' ? kind : linkKind(url) }];
+  });
 }
