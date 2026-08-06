@@ -13,6 +13,7 @@
     "template:places": "tsx scripts/writeTemplate.ts",
     "import:places": "tsx scripts/importPlaces.ts",
     "groups": "tsx scripts/groupCoverage.ts",
+    "glyphs": "tsx scripts/glyphContrast.ts",
     "shot": "tsx scripts/screenshot.ts",
     "shot:preview": "tsx scripts/shotPreview.ts"
   },
