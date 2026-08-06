@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CategoryFilterBar } from './filters/CategoryFilterBar';
 import { createGoogleMapsLoader, type GoogleMapsLoader } from './maps/googleMapsLoader';
 import { MapFocus } from './maps/MapFocus';
@@ -17,7 +17,8 @@ import { createPlaceFinder, type PlaceFinder } from './submit/findPlaceByName';
 import { PinPicker } from './submit/PinPicker';
 import { SubmitButton } from './submit/SubmitButton';
 import { SubmitFlow } from './submit/SubmitFlow';
-import { postSubmission, type PlaceSubmitter } from './submit/submitPlace';
+import { postDirectSubmission, postSubmission, type PlaceSubmitter } from './submit/submitPlace';
+import { readAuthConfig, resumeSession } from './admin/adminSession';
 import { useTaxonomy } from './taxonomy/useTaxonomy';
 
 // 모듈 스코프에서 한 번만 만듭니다. 렌더마다 새로 만들면 지도를 다시 불러옵니다.
@@ -29,6 +30,20 @@ const defaultFinder = createPlaceFinder(import.meta.env.VITE_GOOGLE_MAPS_API_KEY
  * 다시 불러오기가 시작됩니다. 승인 화면에서 실제로 겪은 무한 루프입니다.
  */
 const defaultPlaces = createPlacesFetcher(import.meta.env);
+/*
+ * 저장해둔 관리자 토큰이 있으면 되살립니다. 없으면 아무것도 하지 않습니다.
+ *
+ * 부모들 브라우저에는 저장된 것이 없어서 요청 한 번도 안 나갑니다 --
+ * localStorage를 한 번 읽고 끝입니다. 이 함수가 모듈 스코프인 이유는 렌더마다
+ * 새로 만들면 아래 효과가 매번 다시 돌기 때문입니다.
+ */
+const defaultResumeAdmin = async (): Promise<string | null> => {
+  const config = readAuthConfig(import.meta.env);
+  if (!config) return null;
+
+  const session = await resumeSession(config);
+  return session?.accessToken ?? null;
+};
 const defaultReviews = createReviewsFetcher(import.meta.env);
 
 export interface AppProps {
@@ -46,6 +61,13 @@ export interface AppProps {
   submitReview?: ReviewSubmitter;
   /** 시설 정보 정정 제안을 서버로 보냅니다. */
   submitEdit?: EditSubmitter;
+  /**
+   * 관리자 토큰을 되살립니다. 관리자가 아니면 null입니다.
+   *
+   * 이걸로 화면이 무엇을 감추거나 열지 않습니다. 토큰을 서버에 함께 보낼지만
+   * 정합니다 -- 승인을 건너뛸지는 서버가 그 토큰을 확인하고 정합니다.
+   */
+  resumeAdmin?: () => Promise<string | null>;
 }
 
 export default function App({
@@ -56,8 +78,42 @@ export default function App({
   loadReviews = defaultReviews,
   submitReview = postReview,
   submitEdit = postEdit,
+  resumeAdmin = defaultResumeAdmin,
 }: AppProps) {
-  const { places } = usePlaces(fetchPlaces);
+  const { places, retry: reloadPlaces } = usePlaces(fetchPlaces);
+  /*
+   * 관리자면 접근 토큰, 아니면 null.
+   *
+   * 지도 화면에는 관리자용 버튼이 하나도 없습니다. 이 값은 오직 제출을 어느
+   * 경로로 보낼지에만 씁니다.
+   */
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void resumeAdmin().then((token) => {
+      // 화면이 닫힌 뒤에 답이 오면 버립니다.
+      if (alive) setAdminToken(token);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [resumeAdmin]);
+
+  /**
+   * 제출을 보냅니다. 관리자면 승인 줄을 건너뛰는 경로로 갑니다.
+   *
+   * 바로 올라간 경우에만 목록을 다시 받습니다. 승인 대기로 들어갔다면
+   * 지도에 나올 것이 없어서, 다시 받아봐야 같은 목록입니다.
+   */
+  const sendPlace: PlaceSubmitter = async (draft) => {
+    const result = adminToken
+      ? await postDirectSubmission(draft, adminToken)
+      : await submitPlace(draft);
+
+    if (result.ok && result.approved) reloadPlaces();
+    return result;
+  };
   const { categories, attributes, groups } = useTaxonomy();
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -133,7 +189,7 @@ export default function App({
             </MapView>
           )}
           // 결과를 그대로 흘려보냅니다. 여기서 삼키면 실패가 성공처럼 보입니다.
-          onSubmit={submitPlace}
+          onSubmit={sendPlace}
           onCancel={() => setSubmitting(false)}
         />
       )}

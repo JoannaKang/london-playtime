@@ -388,3 +388,132 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: /시작/ })).not.toBeInTheDocument();
   });
 });
+
+/**
+ * 관리자가 등록하면 승인 줄을 건너뜁니다.
+ *
+ * 지도 화면에는 관리자용 버튼이 하나도 없습니다. 갈리는 것은 제출을 어느
+ * 경로로 보내느냐 하나뿐이고, 승인을 건너뛸지는 서버가 토큰을 확인해서
+ * 정합니다. 여기서 보는 것은 "어느 문을 두드렸나"까지입니다.
+ */
+describe('App 관리자 직접 등록', () => {
+  /** 첫 단계를 통과한 상태로 시작합니다. 폼을 손으로 채우는 것은 다른 테스트가 봅니다. */
+  const seedDraft = () =>
+    sessionStorage.setItem(
+      'london-playtime:draft',
+      JSON.stringify({
+        location: { lat: 51.5296, lng: -0.0553 },
+        address: 'E2 9PA',
+        name: 'Young V&A',
+        categorySlug: 'museum',
+        summary: '아이가 직접 만지고 놀 수 있는 전시가 많아요.',
+        link: '',
+        attributes: {},
+      }),
+    );
+
+  const submitThrough = async () => {
+    await userEvent.click(await screen.findByRole('button', { name: '장소 등록' }));
+    await userEvent.click(await screen.findByRole('button', { name: '다음' }));
+    await userEvent.click(await screen.findByRole('button', { name: '다음' }));
+    await userEvent.click(await screen.findByRole('button', { name: '보내기' }));
+  };
+
+  afterEach(() => {
+    sessionStorage.clear();
+  });
+
+  it('관리자면 승인을 건너뛰는 경로로 보낸다', async () => {
+    seedDraft();
+    const fetchMock = vi.fn(async (path: string) => {
+      void path;
+      return { ok: true, status: 201, json: async () => ({}) };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const anonymous = vi.fn(async () => ({ ok: true as const }));
+
+    render(
+      <App
+        loadScript={() => Promise.resolve()}
+        fetchPlaces={fixture}
+        submitPlace={anonymous}
+        resumeAdmin={async () => '토큰값'}
+      />,
+    );
+    await submitThrough();
+
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.map(([path]) => path)).toContain('/api/admin/places'),
+    );
+    // 평소 경로로도 함께 보내면 같은 장소가 둘이 됩니다.
+    expect(anonymous).not.toHaveBeenCalled();
+  });
+
+  it('관리자가 아니면 평소 경로로 보낸다', async () => {
+    seedDraft();
+    const fetchMock = vi.fn(async (path: string) => {
+      void path;
+      return { ok: true, status: 201, json: async () => ({}) };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const anonymous = vi.fn(async () => ({ ok: true as const }));
+
+    render(
+      <App
+        loadScript={() => Promise.resolve()}
+        fetchPlaces={fixture}
+        submitPlace={anonymous}
+        resumeAdmin={async () => null}
+      />,
+    );
+    await submitThrough();
+
+    await waitFor(() => expect(anonymous).toHaveBeenCalledTimes(1));
+    expect(fetchMock.mock.calls.map(([path]) => path)).not.toContain('/api/admin/places');
+  });
+
+  it('바로 올라간 장소는 지도에 나오도록 목록을 다시 받는다', async () => {
+    seedDraft();
+    const fetchPlaces = vi.fn(fixture);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 201, json: async () => ({}) })),
+    );
+
+    render(
+      <App
+        loadScript={() => Promise.resolve()}
+        fetchPlaces={fetchPlaces}
+        resumeAdmin={async () => '토큰값'}
+      />,
+    );
+    await waitFor(() => expect(fetchPlaces).toHaveBeenCalledTimes(1));
+
+    await submitThrough();
+
+    // 승인 줄을 건너뛰었으니 이미 지도에 있는 장소입니다. 다시 안 받으면
+    // 방금 넣은 곳이 안 보여서 등록이 안 된 것처럼 보입니다.
+    await waitFor(() => expect(fetchPlaces).toHaveBeenCalledTimes(2));
+  });
+
+  it('승인 대기로 들어간 장소는 목록을 다시 받지 않는다', async () => {
+    seedDraft();
+    const fetchPlaces = vi.fn(fixture);
+
+    render(
+      <App
+        loadScript={() => Promise.resolve()}
+        fetchPlaces={fetchPlaces}
+        submitPlace={async () => ({ ok: true })}
+        resumeAdmin={async () => null}
+      />,
+    );
+    await waitFor(() => expect(fetchPlaces).toHaveBeenCalledTimes(1));
+
+    await submitThrough();
+
+    // 지도에 나올 것이 없습니다. 다시 받아봐야 같은 목록이고, 요청만 한 번 더 나갑니다.
+    expect(await screen.findByText('고마워요. 잘 받았어요.')).toBeInTheDocument();
+    expect(fetchPlaces).toHaveBeenCalledTimes(1);
+  });
+});
