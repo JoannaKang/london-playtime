@@ -102,6 +102,22 @@ describe('toEdit', () => {
     expect(edit?.newCategorySlug).toBe('restaurant');
   });
 
+  it('확인만 한 제출도 줄에 선다', () => {
+    const edit = toEdit(row({ changes: {}, confirmed: true }));
+
+    /*
+     * 바꾸는 것이 없다고 빈 제안으로 보면 안 됩니다. 여기서 버려지면
+     * "가봤는데 다 맞아요"가 관리자 줄에 아예 안 서고, 기능이 마지막
+     * 단계에서 조용히 죽습니다.
+     */
+    expect(edit).not.toBeNull();
+    expect(edit?.confirmed).toBe(true);
+  });
+
+  it('보통 제안에는 확인 표시가 붙지 않는다', () => {
+    expect(toEdit(row())?.confirmed).toBe(false);
+  });
+
   it('폐업 신고도 줄에 선다', () => {
     const edit = toEdit(
       row({ changes: {}, closed: true, note: '지난주에 임대 안내문이 붙어 있었어요.' }),

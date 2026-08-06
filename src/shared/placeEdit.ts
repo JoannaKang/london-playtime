@@ -74,6 +74,14 @@ export interface PlaceEditDraft {
   newCategorySlug?: string;
   /** 문을 닫았다는 신고. 이때는 note가 필수입니다. */
   closed?: boolean;
+  /**
+   * 가봤는데 목록이 다 맞다는 확인.
+   *
+   * 아무것도 안 바꾸는 제출이라 changes가 비어 있습니다. 그래도 버릴 수
+   * 없는 정보입니다 -- 마지막 확인 시각을 새로 고칠 수 있는 유일한
+   * 근거이기 때문입니다.
+   */
+  confirmed?: boolean;
   /** 왜 그렇게 아는지. 속성만 고칠 때는 없어도 됩니다. */
   note?: string;
 }

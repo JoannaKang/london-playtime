@@ -63,8 +63,17 @@ export function EditForm({
   const categoryChanged = categorySlug !== place.categorySlug;
   const dirty = Object.keys(changes).length > 0 || categoryChanged;
 
-  const send = async () => {
-    if (sending || !dirty) return;
+  /*
+   * 보내는 길이 둘입니다.
+   *
+   * 뭔가 고쳤으면 그 차이를 보내고, 아무것도 안 고쳤으면 "다 맞아요"를
+   * 보냅니다. 뒤엣것이 없으면 가서 확인하고 온 사람이 빈손으로 돌아가야
+   * 하는데, 그 확인은 마지막 확인 시각을 새로 고칠 수 있는 유일한
+   * 근거입니다.
+   */
+  const send = async (confirming = false) => {
+    if (sending) return;
+    if (!confirming && !dirty) return;
 
     setSending(true);
     setError(null);
@@ -82,6 +91,7 @@ export function EditForm({
       categorySlug: place.categorySlug,
       changes,
       ...(categoryChanged ? { newCategorySlug: categorySlug } : {}),
+      ...(confirming ? { confirmed: true } : {}),
     });
 
     if (result.ok) return onDone();
@@ -152,21 +162,24 @@ export function EditForm({
 
       <div className="edit-form__footer">
         <p className="edit-form__note">
-          관리자가 확인한 뒤 반영돼요. 그때까지 지도는 그대로예요.
+          {dirty
+            ? '관리자가 확인한 뒤 반영돼요. 그때까지 지도는 그대로예요.'
+            : '고칠 게 없다면 그대로 맞다고 알려주세요. 언제 확인했는지가 남아요.'}
         </p>
+        {/*
+          안 고쳤으면 버튼을 끄지 않고 뜻을 바꿉니다.
+
+          꺼진 버튼은 "여기서 할 일이 없다"고 말합니다. 그런데 가서 보고 온
+          사람에게는 할 일이 있습니다 -- 다 맞다고 말해주는 것. 그게 확인
+          시각을 새로 고칠 수 있는 유일한 근거입니다.
+        */}
         <button
           type="button"
           className="edit-form__send"
-          onClick={send}
-          /*
-           * 아무것도 안 바꿨으면 꺼둡니다.
-           *
-           * 서버도 빈 제안을 거절하지만, 눌러보고 나서 거절당하는 것보다
-           * 누를 수 없는 편이 낫습니다.
-           */
-          disabled={sending || !dirty}
+          onClick={() => send(!dirty)}
+          disabled={sending}
         >
-          {sending ? '보내는 중' : '보내기'}
+          {sending ? '보내는 중' : dirty ? '보내기' : '다 맞아요'}
         </button>
       </div>
     </div>

@@ -36,6 +36,8 @@ export interface StoredEdit {
   changes: AttributeChanges;
   newCategorySlug: string | null;
   closed: boolean;
+  /** "가봤는데 다 맞아요". 바꾸는 것 없이 확인 시각만 새로 고칩니다. */
+  confirmed: boolean;
 }
 
 /** 지금 장소. 판정 직전에 다시 읽은 값입니다. */
@@ -144,7 +146,18 @@ export async function handleEditDecide(
    */
   const { attributes, applied, stale } = applyAttributeChanges(place.attributes, selected);
 
-  const patch: Record<string, unknown> = {};
+  /*
+   * 승인은 언제나 확인 시각을 새로 고칩니다.
+   *
+   * 뭘 고쳤든 안 고쳤든, 누군가 가서 보고 왔다는 사실은 같습니다. 고친
+   * 제출도 나머지 칸을 그대로 뒀다는 점에서 확인이고, "다 맞아요"는 그
+   * 확인만 있는 경우입니다.
+   *
+   * 이 줄이 patch를 늘 비어 있지 않게 만듭니다. 확인만 있는 제출은 바꿀
+   * 속성이 없어서, 이게 없으면 updatePlace를 아예 안 부르고 "반영할 게
+   * 없었어요"로 끝납니다 -- 확인이 통째로 버려집니다.
+   */
+  const patch: Record<string, unknown> = { facts_checked_at: now };
   if (applied.length > 0) patch.attributes = attributes;
 
   /*
@@ -159,7 +172,7 @@ export async function handleEditDecide(
     edit.newCategorySlug !== place.categorySlug;
   if (movingCategory) patch.category_slug = edit.newCategorySlug;
 
-  if (Object.keys(patch).length > 0) {
+  {
     const saved = await deps.updatePlace(placeId, patch);
     if (!saved.ok) {
       deps.log?.(saved.detail);
@@ -198,15 +211,22 @@ export async function handleEditDecide(
 
   if (closed.status !== 200) return closed;
 
-  return { status: 200, body: { message: describe(applied.length, stale.length, movingCategory) } };
+  return {
+    status: 200,
+    body: { message: describe(applied.length, stale.length, movingCategory) },
+  };
 }
 
 /** 무엇을 반영했는지 말해줍니다. 눌렀는데 아무 말이 없으면 됐는지 알 수 없습니다. */
 function describe(applied: number, stale: number, category: boolean): string {
   const lines = applied + (category ? 1 : 0);
-  if (lines === 0 && stale > 0) return '그새 값이 바뀌어서 반영할 게 없었어요.';
-  if (lines === 0) return '반영할 게 없었어요.';
-  if (stale > 0) return `${lines}줄을 반영했어요. ${stale}줄은 그새 바뀌어서 건너뛰었어요.`;
+  // 바꾼 것이 없어도 확인 시각은 새로 고쳐집니다. "아무 일도 안 했다"고
+  // 말하면 관리자가 승인이 실패한 줄 압니다.
+  if (lines === 0 && stale > 0) return '그새 값이 바뀌어서 확인한 날짜만 새로 고쳤어요.';
+  if (lines === 0) return '확인한 날짜를 새로 고쳤어요.';
+  if (stale > 0) {
+    return `${lines}줄을 반영했어요. ${stale}줄은 그새 바뀌어서 건너뛰었어요.`;
+  }
   return `${lines}줄을 반영했어요.`;
 }
 

@@ -138,6 +138,21 @@ export function EditReviewCard({
           {edit.place.name ?? edit.placeId}
         </h2>
 
+        {edit.confirmed && (
+          /*
+           * "가봤는데 다 맞아요".
+           *
+           * 표가 비어 있는 카드라, 이 줄이 없으면 관리자는 왜 이게 줄에
+           * 섰는지 알 수 없습니다. 판정할 것은 하나입니다 -- 이 사람 말을
+           * 믿고 확인한 날짜를 오늘로 옮길 것인가.
+           */
+          <p className="edit-card__confirmed">
+            가봤는데 지금 내용이 다 맞다고 해요.
+            <br />
+            승인하면 확인한 날짜만 오늘로 새로 고쳐져요.
+          </p>
+        )}
+
         {edit.closed && (
           /*
            * 폐업 신고는 맨 위입니다. 속성 몇 칸 고치는 것과 무게가 다릅니다 --
@@ -229,8 +244,10 @@ export function EditReviewCard({
         */}
         <p className="edit-card__summary">
           {applyKeys.length === 0 && !applyCategory
-            ? '지금 승인하면 아무것도 바뀌지 않아요.'
-            : `승인하면 ${applyKeys.length + (applyCategory ? 1 : 0)}줄이 반영돼요.`}
+            ? // 바꾸는 것이 없어도 승인은 확인한 날짜를 새로 고칩니다.
+              // "아무것도 안 바뀐다"고 하면 눌러도 소용없는 줄 압니다.
+              '승인하면 확인한 날짜가 오늘로 새로 고쳐져요.'
+            : `승인하면 ${applyKeys.length + (applyCategory ? 1 : 0)}줄이 반영되고, 확인한 날짜도 새로 고쳐져요.`}
         </p>
       </div>
 

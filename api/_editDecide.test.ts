@@ -9,6 +9,7 @@ const stored = (overrides: Partial<StoredEdit> = {}): StoredEdit => ({
   changes: { highChair: { from: false, to: true } },
   newCategorySlug: null,
   closed: false,
+  confirmed: false,
   ...overrides,
 });
 
@@ -48,7 +49,7 @@ describe('handleEditDecide', () => {
     expect(outcome.status).toBe(200);
     // 안 건드린 키(kidsMenu)가 그대로 남아야 합니다. 제안에 없는 값을
     // 통째로 덮어쓰면 아무도 손대지 않은 정보가 사라집니다.
-    expect(d.updatePlace).toHaveBeenCalledWith('scenery', {
+    expect(d.updatePlace.mock.calls[0][1]).toMatchObject({
       attributes: { highChair: true, kidsMenu: true },
     });
   });
@@ -71,7 +72,7 @@ describe('handleEditDecide', () => {
 
     const outcome = await handleEditDecide(approve(), d);
 
-    expect(d.updatePlace).not.toHaveBeenCalled();
+    expect(d.updatePlace.mock.calls[0][1]).not.toHaveProperty('attributes');
     expect(outcome.body.message).toContain('그새');
     // 그래도 제안은 닫습니다. 안 닫으면 영영 줄에 남습니다.
     expect(d.updateEdit).toHaveBeenCalled();
@@ -92,7 +93,7 @@ describe('handleEditDecide', () => {
     await handleEditDecide(approve({ applyKeys: ['highChair'] }), d);
 
     // 한 줄은 맞고 한 줄은 틀린 제안이 가장 흔합니다.
-    expect(d.updatePlace).toHaveBeenCalledWith('scenery', {
+    expect(d.updatePlace.mock.calls[0][1]).toMatchObject({
       attributes: { highChair: true, kidsMenu: true },
     });
   });
@@ -103,7 +104,7 @@ describe('handleEditDecide', () => {
     const outcome = await handleEditDecide(approve({ applyKeys: [] }), d);
 
     // 안 보낸 것과 다릅니다. 안 보내면 전부입니다.
-    expect(d.updatePlace).not.toHaveBeenCalled();
+    expect(d.updatePlace.mock.calls[0][1]).not.toHaveProperty('attributes');
     expect(outcome.status).toBe(200);
   });
 
@@ -113,7 +114,7 @@ describe('handleEditDecide', () => {
     await handleEditDecide(approve({ applyKeys: ['highChair', '남의속성'] }), d);
 
     // 보낸 키를 그대로 쓰면 이 제안에 없는 속성을 건드릴 수 있습니다.
-    expect(d.updatePlace).toHaveBeenCalledWith('scenery', {
+    expect(d.updatePlace.mock.calls[0][1]).toMatchObject({
       attributes: { highChair: true, kidsMenu: true },
     });
   });
@@ -141,6 +142,46 @@ describe('handleEditDecide', () => {
 
     // 바꿀 게 없는데 patch에 넣으면 아무 일도 안 하면서 updated_at만 움직입니다.
     expect(d.updatePlace.mock.calls[0][1]).not.toHaveProperty('category_slug');
+  });
+
+  it('승인하면 확인한 날짜를 새로 고친다', async () => {
+    const d = deps();
+
+    await handleEditDecide(approve(), d);
+
+    // 뭘 고쳤든 안 고쳤든, 누군가 가서 보고 왔다는 사실은 같습니다.
+    expect(d.updatePlace.mock.calls[0][1]).toMatchObject({
+      facts_checked_at: '2026-08-06T12:00:00.000Z',
+    });
+  });
+
+  it('아무것도 안 바꾸는 확인도 날짜를 새로 고친다', async () => {
+    const d = deps({
+      loadEdit: vi.fn(async () => stored({ changes: {}, confirmed: true })),
+    });
+
+    const outcome = await handleEditDecide(approve(), d);
+
+    /*
+     * 확인만 있는 제출은 바꿀 속성이 없습니다. 그래도 updatePlace를 불러야
+     * 합니다 -- 안 부르면 "반영할 게 없었어요"로 끝나고 확인이 통째로
+     * 버려집니다. 이 기능의 전부가 그 한 칸입니다.
+     */
+    expect(d.updatePlace).toHaveBeenCalledWith('scenery', {
+      facts_checked_at: '2026-08-06T12:00:00.000Z',
+    });
+    expect(outcome.status).toBe(200);
+    expect(outcome.body.message).toContain('확인한 날짜');
+  });
+
+  it('그새 다 바뀌었어도 확인한 날짜는 새로 고친다', async () => {
+    const d = deps({ loadPlace: vi.fn(async () => now({ attributes: { highChair: true } })) });
+
+    const outcome = await handleEditDecide(approve(), d);
+
+    // 반영할 줄이 없다고 해서 그 사람이 안 가본 것은 아닙니다.
+    expect(d.updatePlace).toHaveBeenCalled();
+    expect(outcome.body.message).toContain('확인한 날짜');
   });
 
   it('폐업을 승인하면 지도에서 내린다', async () => {

@@ -67,7 +67,7 @@ export default async function handler(request: ApiRequest, response: ApiResponse
       loadEdit: async (id) => {
         const found = await selectEdits(
           supabaseConfig,
-          `select=changes,category_slug,closed&id=eq.${encodeURIComponent(id)}&limit=1`,
+          `select=changes,category_slug,closed,confirmed&id=eq.${encodeURIComponent(id)}&limit=1`,
         );
         if (!found.ok) {
           console.error('[정정 승인] 판정 대상 조회 실패', found.detail);

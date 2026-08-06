@@ -33,6 +33,24 @@
 }
 
 /*
+ * "가봤는데 다 맞아요".
+ *
+ * 폐업과 같은 자리에 오지만 붉은 띠가 아닙니다. 나쁜 소식이 아니라 오히려
+ * 반가운 소식이라, 경고처럼 그리면 판정하는 손이 괜히 굳습니다.
+ */
+.edit-card__confirmed {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3);
+  border-left: 3px solid var(--border-strong);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--surface-sunken);
+  color: var(--text-on-sunken);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+/*
  * 보낸 사람 메모.
  *
  * 판정 대상이 아니라 판정에 쓰는 근거라, 가라앉은 바닥에 얹어 "이건 배경"

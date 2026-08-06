@@ -38,6 +38,8 @@ export interface QueuedEdit {
   /** 분류를 바꾸자는 제안. 그대로면 없습니다. */
   newCategorySlug?: string;
   closed: boolean;
+  /** 바꾸는 것 없이 "다 맞아요"라고만 한 제출인지. */
+  confirmed: boolean;
   /** 왜 그렇게 아는지. 속성만 고친 제안에는 없습니다. */
   note?: string;
   status: PlaceStatus;
@@ -55,6 +57,8 @@ export interface StoredEdit {
   changes: AttributeChanges;
   newCategorySlug: string | null;
   closed: boolean;
+  /** "가봤는데 다 맞아요". 바꾸는 것 없이 확인 시각만 새로 고칩니다. */
+  confirmed: boolean;
 }
 
 /**
@@ -72,6 +76,7 @@ export function toStoredEdit(raw: unknown): StoredEdit | null {
     changes: readChanges(row.changes),
     newCategorySlug: text(row.category_slug),
     closed: row.closed === true,
+    confirmed: row.confirmed === true,
   };
 }
 
@@ -104,7 +109,7 @@ export function toEdit(raw: unknown): QueuedEdit | null {
   const stored = toStoredEdit(row);
   if (!stored) return null;
 
-  const { changes, newCategorySlug, closed } = stored;
+  const { changes, newCategorySlug, closed, confirmed } = stored;
   const note = text(row.note);
 
   /*
@@ -113,7 +118,7 @@ export function toEdit(raw: unknown): QueuedEdit | null {
    * 서버가 받을 때 막지만, 그 검사가 생기기 전에 들어온 행이나 손으로 넣은
    * 행이 있을 수 있습니다. 관리자가 빈 카드를 넘기는 일은 없어야 합니다.
    */
-  if (Object.keys(changes).length === 0 && !newCategorySlug && !closed) return null;
+  if (Object.keys(changes).length === 0 && !newCategorySlug && !closed && !confirmed) return null;
 
   return {
     id,
@@ -122,6 +127,7 @@ export function toEdit(raw: unknown): QueuedEdit | null {
     changes,
     ...(newCategorySlug ? { newCategorySlug } : {}),
     closed,
+    confirmed,
     ...(note ? { note } : {}),
     status,
     createdAt: text(row.created_at) ?? '',

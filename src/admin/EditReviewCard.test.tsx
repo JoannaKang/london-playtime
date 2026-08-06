@@ -14,6 +14,7 @@ const queued = (overrides: Partial<QueuedEdit> = {}): QueuedEdit => ({
   },
   changes: { highChair: { from: false, to: true } },
   closed: false,
+  confirmed: false,
   status: 'pending',
   createdAt: '2026-08-06T09:00:00.000Z',
   ...overrides,
@@ -149,6 +150,18 @@ describe('EditReviewCard', () => {
     expect(screen.getByText(/이미 이 분류예요/)).toBeInTheDocument();
   });
 
+  it('확인만 한 제출은 무엇을 판정하는지 말해준다', () => {
+    setup({ edit: queued({ changes: {}, confirmed: true }) });
+
+    /*
+     * 표가 비어 있는 카드라, 이 줄이 없으면 관리자는 왜 이게 줄에 섰는지
+     * 알 수 없습니다. 판정할 것은 하나입니다 -- 이 사람 말을 믿고 확인한
+     * 날짜를 오늘로 옮길 것인가.
+     */
+    expect(screen.getByText(/다 맞다고 해요/)).toBeInTheDocument();
+    expect(screen.getByText(/확인한 날짜가 오늘로/)).toBeInTheDocument();
+  });
+
   it('폐업 신고는 맨 위에서 말한다', () => {
     setup({
       edit: queued({
@@ -166,7 +179,7 @@ describe('EditReviewCard', () => {
   it('몇 줄이 반영되는지 숫자로 말한다', () => {
     setup({ edit: queued({ newCategorySlug: 'restaurant' }) });
 
-    expect(screen.getByText(/2줄이 반영돼요/)).toBeInTheDocument();
+    expect(screen.getByText(/2줄이 반영되고/)).toBeInTheDocument();
   });
 
   it('반영될 게 없으면 그렇게 말한다', async () => {
@@ -174,8 +187,11 @@ describe('EditReviewCard', () => {
 
     await userEvent.click(screen.getByRole('button', { name: '이 줄 빼기' }));
 
-    // 눌러도 아무 일이 안 일어나는 승인을 모른 채 누르게 두지 않습니다.
-    expect(screen.getByText(/아무것도 바뀌지 않아요/)).toBeInTheDocument();
+    /*
+     * "아무것도 안 바뀐다"고 하면 눌러도 소용없는 줄 압니다. 바꾸는 것이
+     * 없어도 승인은 확인한 날짜를 새로 고칩니다.
+     */
+    expect(screen.getByText(/확인한 날짜가 오늘로/)).toBeInTheDocument();
   });
 
   it('정의가 없는 속성은 줄을 만들지 않는다', async () => {
@@ -184,7 +200,7 @@ describe('EditReviewCard', () => {
     });
 
     // 키만 그려봐야 판정할 수 없고, 반영도 안 됩니다.
-    expect(screen.getByText(/아무것도 바뀌지 않아요/)).toBeInTheDocument();
+    expect(screen.getByText(/확인한 날짜가 오늘로/)).toBeInTheDocument();
 
     await approve();
     expect(onApprove).toHaveBeenCalledWith([], false);

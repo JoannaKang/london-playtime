@@ -26,6 +26,7 @@ describe('handleSubmitEdit', () => {
       changes: { strollerIndoor: { from: 'folded', to: 'welcome' } },
       category_slug: null,
       closed: false,
+      confirmed: false,
       note: null,
     });
   });
@@ -202,6 +203,49 @@ describe('handleSubmitEdit', () => {
 
     expect(outcome.status).toBe(400);
     expect(d.insert).not.toHaveBeenCalled();
+  });
+
+  it('아무것도 안 바꾼 확인을 받는다', async () => {
+    const d = deps();
+
+    const outcome = await handleSubmitEdit(draft({ changes: {}, confirmed: true }), d);
+
+    /*
+     * "가봤는데 다 맞아요"는 버려지면 안 되는 정보입니다. 마지막 확인
+     * 시각을 새로 고칠 수 있는 유일한 근거이기 때문입니다.
+     */
+    expect(outcome.status).toBe(201);
+    expect(d.insert.mock.calls[0][0]).toMatchObject({ confirmed: true, changes: {} });
+  });
+
+  it('확인에는 글을 요구하지 않는다', async () => {
+    const d = deps();
+
+    const outcome = await handleSubmitEdit(draft({ changes: {}, confirmed: true }), d);
+
+    // 다 맞다고 말하는 데 문장을 쓰라고 하면 아무도 안 합니다.
+    expect(outcome.status).toBe(201);
+    expect(d.insert.mock.calls[0][0].note).toBeNull();
+  });
+
+  it('폐업 신고에는 확인을 붙이지 않는다', async () => {
+    const d = deps();
+
+    await handleSubmitEdit(
+      draft({
+        changes: {},
+        closed: true,
+        confirmed: true,
+        note: '지난주에 갔더니 임대 안내문이 붙어 있었어요.',
+      }),
+      d,
+    );
+
+    /*
+     * "문 닫았어요"와 "다 맞아요"는 같이 설 수 없는 말입니다. 한 행에 담으면
+     * 관리자 카드가 무엇을 판정하는 중인지 두 갈래로 물어야 합니다.
+     */
+    expect(d.insert.mock.calls[0][0]).toMatchObject({ closed: true, confirmed: false });
   });
 
   it('폐업 신고는 근거를 요구한다', async () => {

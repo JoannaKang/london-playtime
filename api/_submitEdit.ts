@@ -27,6 +27,7 @@ export interface EditRow {
   changes: AttributeChanges;
   category_slug: string | null;
   closed: boolean;
+  confirmed: boolean;
   note: string | null;
 }
 
@@ -86,6 +87,16 @@ export async function handleSubmitEdit(
   const note = draft.note ?? '';
 
   /*
+   * "가봤는데 다 맞아요".
+   *
+   * 뭔가 바꾼 제출에는 붙이지 않습니다. 고치면서 나머지를 그대로 뒀다는
+   * 것 자체가 이미 확인이고, 승인하면 어차피 확인 시각이 새로 고쳐집니다.
+   * 두 뜻을 한 행에 담으면 관리자 카드가 "무엇을 판정하는 중인가"를
+   * 두 갈래로 물어야 합니다.
+   */
+  const confirmed = draft.confirmed === true && !closed;
+
+  /*
    * 폐업 신고에만 근거를 요구합니다.
    *
    * 승인하면 지도에서 내려가는, 되돌리기 비싼 판정이라서요. 반대로 속성
@@ -99,8 +110,13 @@ export async function handleSubmitEdit(
   if (note && problem === 'long') return bad(`너무 길어요. ${MAX_PROSE}자까지 돼요.`);
   if (note && problem === 'link') return bad('링크는 넣을 수 없어요.');
 
-  // 아무것도 안 바뀐 제안은 받지 않습니다. 관리자가 빈 카드를 넘기게 됩니다.
-  if (Object.keys(changes).length === 0 && newSlug === null && !closed) {
+  /*
+   * 아무 말도 없는 제출은 받지 않습니다.
+   *
+   * 확인은 "아무것도 안 바꿈"이지만 아무 말도 안 한 것은 아닙니다. 그래서
+   * 여기 함께 셉니다 -- 빼면 확인 제출이 통째로 거절됩니다.
+   */
+  if (Object.keys(changes).length === 0 && newSlug === null && !closed && !confirmed) {
     return bad('바뀐 내용이 없어요.');
   }
 
@@ -109,6 +125,7 @@ export async function handleSubmitEdit(
     changes,
     category_slug: newSlug,
     closed,
+    confirmed,
     note: note || null,
   });
 
@@ -143,6 +160,7 @@ function readDraft(raw: unknown): PlaceEditDraft | null {
       ? { newCategorySlug: input.newCategorySlug }
       : {}),
     closed: input.closed === true,
+    confirmed: input.confirmed === true,
     note: text(input.note),
   };
 }

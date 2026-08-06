@@ -59,11 +59,38 @@ describe('EditForm', () => {
     expect(within(group).getByRole('radio', { name: '없음' })).toBeChecked();
   });
 
-  it('아무것도 안 고치면 보낼 수 없다', () => {
-    setup();
+  it('아무것도 안 고쳤으면 다 맞다고 말할 수 있다', async () => {
+    const { onSubmit } = setup();
 
-    // 서버도 빈 제안을 거절하지만, 눌러보고 나서 거절당하는 것보다 낫습니다.
-    expect(screen.getByRole('button', { name: '보내기' })).toBeDisabled();
+    /*
+     * 꺼진 버튼은 "여기서 할 일이 없다"고 말합니다. 그런데 가서 보고 온
+     * 사람에게는 할 일이 있습니다 -- 다 맞다고 말해주는 것. 그게 마지막
+     * 확인 시각을 새로 고칠 수 있는 유일한 근거입니다.
+     */
+    const button = screen.getByRole('button', { name: '다 맞아요' });
+    expect(button).toBeEnabled();
+
+    await userEvent.click(button);
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      placeId: 'scenery',
+      categorySlug: 'cafe',
+      changes: {},
+      confirmed: true,
+    });
+  });
+
+  it('뭔가 고치면 버튼이 보내기로 바뀐다', async () => {
+    const { onSubmit } = setup();
+
+    await choose('하이체어', '있음');
+
+    expect(screen.queryByRole('button', { name: '다 맞아요' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '보내기' }));
+
+    // 고친 제출에는 확인을 붙이지 않습니다. 고치면서 나머지를 그대로 뒀다는
+    // 것 자체가 이미 확인이고, 승인하면 어차피 시각이 새로 고쳐집니다.
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('confirmed');
   });
 
   it('한 칸을 고치면 그 칸만 보낸다', async () => {
@@ -104,16 +131,17 @@ describe('EditForm', () => {
     expect(onSubmit.mock.calls[0][0].changes).toEqual({ highChair: { from: false, to: null } });
   });
 
-  it('되돌리면 다시 보낼 수 없다', async () => {
+  it('되돌리면 다시 확인 쪽으로 돌아간다', async () => {
     setup();
 
     await choose('하이체어', '있음');
-    expect(screen.getByRole('button', { name: '보내기' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '보내기' })).toBeInTheDocument();
 
     await choose('하이체어', '없음');
 
     // 골랐다가 되돌린 흔적을 제안으로 보내면 관리자가 빈 카드를 넘깁니다.
-    expect(screen.getByRole('button', { name: '보내기' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: '보내기' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '다 맞아요' })).toBeInTheDocument();
   });
 
   it('분류를 바꾸면 본 분류와 함께 보낸다', async () => {
@@ -207,14 +235,23 @@ describe('EditForm', () => {
     expect(onDone).not.toHaveBeenCalled();
   });
 
-  it('지금은 지도가 안 바뀐다고 미리 말한다', () => {
+  it('고치는 중에는 지도가 안 바뀐다고 미리 말한다', async () => {
     setup();
+
+    await choose('하이체어', '있음');
 
     /*
      * 이 말이 없으면 보낸 뒤 지도를 열어보고 그대로인 걸 보고 실패한 줄
      * 압니다. 그러면 같은 제안을 몇 번씩 보냅니다.
      */
     expect(screen.getByText(/관리자가 확인한 뒤 반영돼요/)).toBeInTheDocument();
+  });
+
+  it('안 고쳤을 때는 확인이 무슨 뜻인지 말한다', () => {
+    setup();
+
+    // 「다 맞아요」만 덩그러니 있으면 눌러도 되는 건지 알 수 없습니다.
+    expect(screen.getByText(/언제 확인했는지가 남아요/)).toBeInTheDocument();
   });
 
   it('그만두면 부르는 쪽에 알린다', async () => {

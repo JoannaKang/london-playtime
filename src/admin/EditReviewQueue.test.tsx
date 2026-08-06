@@ -10,6 +10,7 @@ const edit = (overrides: Partial<QueuedEdit> = {}): QueuedEdit => ({
   place: { name: 'Scenery', categorySlug: 'cafe', attributes: { highChair: false } },
   changes: { highChair: { from: false, to: true } },
   closed: false,
+  confirmed: false,
   status: 'pending',
   createdAt: '2026-08-06T09:00:00.000Z',
   ...overrides,

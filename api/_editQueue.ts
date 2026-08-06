@@ -59,6 +59,7 @@ function queryFor(kind: QueueKind): string {
     'changes',
     'category_slug',
     'closed',
+    'confirmed',
     'note',
     'status',
     'created_at',
