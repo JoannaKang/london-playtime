@@ -642,6 +642,60 @@ describe('PlaceSheet 링크', () => {
     expect(container.querySelector('.place-links')).toBeInTheDocument();
   });
 
+  it('그림 없는 링크만 있으면 큰 틀을 그리지 않는다', () => {
+    const { container } = render(
+      <PlaceSheet
+        place={{
+          ...museum,
+          links: [
+            { url: 'https://x.com/a', kind: 'page' },
+            { url: 'https://x.com/b', kind: 'video' },
+          ],
+        }}
+        category={museumCategory}
+        attributes={INITIAL_ATTRIBUTES}
+        groups={INITIAL_ATTRIBUTE_GROUPS}
+        onClose={vi.fn()}
+      />,
+    );
+
+    /*
+     * 4:5 틀은 옆 카드와 크기를 맞추려고 있는 것입니다. 아무도 그림이
+     * 없으면 맞출 상대가 없는데, 그래도 그리면 아무 말도 하지 않는 자리가
+     * 시트에서 가장 큰 면적을 차지합니다.
+     */
+    expect(container.querySelectorAll('.place-link__frame')).toHaveLength(0);
+    expect(container.querySelectorAll('.place-link--bare')).toHaveLength(2);
+  });
+
+  it('하나라도 그림이 있으면 전부 틀을 지킨다', () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://project.supabase.co');
+    vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_값');
+
+    const { container } = render(
+      <PlaceSheet
+        place={{
+          ...museum,
+          links: [
+            { url: 'https://x.com/a', kind: 'video', thumbPath: '2026-08/a.jpg' },
+            { url: 'https://x.com/b', kind: 'page' },
+          ],
+        }}
+        category={museumCategory}
+        attributes={INITIAL_ATTRIBUTES}
+        groups={INITIAL_ATTRIBUTE_GROUPS}
+        onClose={vi.fn()}
+      />,
+    );
+
+    // 크기가 다르면 짧은 카드에 빈 자리가 크게 생기고 줄 전체가 어긋나
+    // 보입니다. 그림 없는 쪽도 함께 틀을 잡습니다.
+    expect(container.querySelectorAll('.place-link__frame')).toHaveLength(2);
+    expect(container.querySelectorAll('.place-link--bare')).toHaveLength(0);
+
+    vi.unstubAllEnvs();
+  });
+
   it('추천 이유 바로 다음에 온다', () => {
     setup({ ...museum, links: [{ url: 'https://x.com/a', kind: 'page' }] });
 

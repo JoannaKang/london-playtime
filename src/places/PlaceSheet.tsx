@@ -312,13 +312,30 @@ export function PlaceSheet({
                   (place.links ?? []).length > 1 ? 'place-links place-links--many' : 'place-links'
                 }
               >
-                {(place.links ?? []).map((link) => (
-                  <PlaceLinkCard
-                    key={link.url}
-                    link={link}
-                    thumbUrl={publicPhotoUrl(link.thumbPath, import.meta.env)}
-                  />
-                ))}
+                {(() => {
+                  const links = (place.links ?? []).map((link) => ({
+                    link,
+                    thumbUrl: publicPhotoUrl(link.thumbPath, import.meta.env),
+                  }));
+                  /*
+                   * 그림이 하나라도 있으면 전부 틀을 잡습니다. 크기가 다르면
+                   * 짧은 카드에 빈 자리가 크게 생겨 줄이 어긋나 보입니다.
+                   *
+                   * 아무도 없으면 맞출 상대가 없으므로 전부 한 줄짜리로
+                   * 눕힙니다. 실제 주소가 아니라 그려질 주소로 따집니다 --
+                   * 경로가 있어도 설정이 빠지면 그림은 안 나옵니다.
+                   */
+                  const framed = links.some((entry) => entry.thumbUrl);
+
+                  return links.map(({ link, thumbUrl }) => (
+                    <PlaceLinkCard
+                      key={link.url}
+                      link={link}
+                      thumbUrl={thumbUrl}
+                      framed={framed}
+                    />
+                  ));
+                })()}
               </div>
             )}
 
