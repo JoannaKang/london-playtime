@@ -20,6 +20,7 @@
 | `04_reviews.sql` | `place_reviews` 테이블. 승인된 후기만 공개 읽기 |
 | `05_storage.sql` | 사진 버킷 둘. 승인 전은 비공개, 승인하면 공개 쪽으로 옮깁니다 |
 | `06_place_edits.sql` | `place_edits` 테이블. 정정 제안이 줄 서는 곳 |
+| `07_facts_checked.sql` | `places.facts_checked_at`. 시설 정보를 마지막으로 확인한 때 |
 | `verify.sql` | 위가 제대로 적용됐는지 읽어서 보여줍니다. 아무것도 바꾸지 않습니다 |
 
 `06_place_edits.sql`에는 공개 정책이 **읽기도 쓰기도** 없습니다. 후기는 승인되면
