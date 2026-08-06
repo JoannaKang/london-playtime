@@ -458,6 +458,21 @@ describe('PlaceSheet', () => {
     expect(loadReviews).toHaveBeenCalledWith(museum.id);
   });
 
+  it('아래에서 올라온다', async () => {
+    setup();
+    const sheet = document.querySelector('.place-sheet') as HTMLElement;
+
+    /*
+     * 첫 프레임에는 화면 아래에 있습니다. 이 자리가 없으면 전이가 출발할
+     * 곳이 없어서 시트가 통째로 나타나고, 그러면 아래에서 온 것이 아니라
+     * 지도를 한 번에 덮은 것으로 보입니다.
+     */
+    expect(sheet).toHaveClass('place-sheet--entering');
+
+    // 다음 프레임에 놓아주면 그때부터 미끄러져 올라옵니다.
+    await waitFor(() => expect(sheet).not.toHaveClass('place-sheet--entering'));
+  });
+
   it('후기 탭을 누르기 전에 미리 가져온다', async () => {
     const loadReviews = vi.fn(async () => []);
     render(

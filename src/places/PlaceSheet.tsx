@@ -98,6 +98,29 @@ export function PlaceSheet({
    */
   const fetchReviews = usePrefetchedReviews(place.id, loadReviews);
 
+  /*
+   * 첫 프레임에는 화면 아래에 두었다가 다음 프레임에 놓아줍니다.
+   *
+   * 붙일 때는 이전 값이 없어서 전이가 안 돌고, 뗄 때 비로소 미끄러져
+   * 올라옵니다. CSS의 @starting-style로도 되지만 그건 모르는 브라우저에서
+   * 아무 움직임 없이 통째로 나타나고, 그러면 시트가 아래에서 온 것이
+   * 아니라 지도를 한 번에 덮은 것으로 보입니다.
+   *
+   * 프레임을 두 번 기다립니다. 한 번만 기다리면 브라우저가 아직 첫 모습을
+   * 그리기 전이라, 아래에 있었다는 사실 자체가 없던 일이 됩니다.
+   */
+  const [entering, setEntering] = useState(true);
+  useEffect(() => {
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setEntering(false));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, []);
+
   const [tab, setTab] = useState<TabName>('info');
   // 다른 핀을 누르면 정보부터 다시 봅니다. 후기 탭인 채로 장소만 바뀌면
   // 방금 누른 곳이 어떤 곳인지 모르는 채로 남의 후기부터 읽게 됩니다.
@@ -189,7 +212,13 @@ export function PlaceSheet({
 
   return (
     <aside
-      className={closing ? 'place-sheet place-sheet--closing' : 'place-sheet'}
+      className={[
+        'place-sheet',
+        entering && 'place-sheet--entering',
+        closing && 'place-sheet--closing',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       /*
        * 나가는 중에는 낭독에서 감춥니다.
        *
