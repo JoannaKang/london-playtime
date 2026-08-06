@@ -89,6 +89,21 @@ const visit: QueuedReview = {
   createdAt: '2026-08-04T09:00:00.000Z',
 };
 
+/** 문 닫았다고 내린 장소. 되살릴 수 있어야 하는 바로 그 줄입니다. */
+const retired: PlaceRecord = {
+  ...pending,
+  status: 'rejected',
+  reviewNote: 'retired',
+  reviewedAt: '2026-08-05T09:00:00.000Z',
+};
+
+const judged: QueuedReview = {
+  ...visit,
+  status: 'rejected',
+  reviewNote: 'spam',
+  reviewedAt: '2026-08-05T09:00:00.000Z',
+};
+
 describe('AdminPage', () => {
   it('세션이 없으면 로그인 화면을 보여준다', async () => {
     setup();
@@ -397,5 +412,142 @@ describe('AdminPage', () => {
       expect.objectContaining({ id: 'r1', decision: 'approve' }),
     );
     expect(decide).not.toHaveBeenCalled();
+  });
+});
+
+/*
+ * 처리한 것.
+ *
+ * 서버에는 처음부터 있던 줄인데 화면에서 아무도 부르지 않았습니다. 그래서
+ * 문 닫았다고 잘못 내린 장소를 되살릴 길이 데이터베이스밖에 없었습니다.
+ */
+describe('AdminPage 처리한 것', () => {
+  const api = (overrides: Record<string, unknown> = {}) => ({
+    fetchQueue: vi.fn(async (kind: 'pending' | 'reviewed') => ({
+      ok: true as const,
+      value: kind === 'reviewed' ? [retired] : [pending],
+    })),
+    decide: vi.fn(async () => ({ ok: true as const, value: undefined })),
+    fetchReviews: vi.fn(async (kind: 'pending' | 'reviewed') => ({
+      ok: true as const,
+      value: kind === 'reviewed' ? [judged] : [visit],
+    })),
+    decideReview: vi.fn(async () => ({ ok: true as const, value: undefined })),
+    fetchEdits: vi.fn(async () => ({ ok: true as const, value: [] })),
+    decideEdit: vi.fn(async () => ({ ok: true as const, value: undefined })),
+    ...overrides,
+  });
+
+  /** 로그인해서 장소 대기 줄까지 온 상태. 여기서부터가 매번 같습니다. */
+  const enter = async (overrides: Record<string, unknown> = {}) => {
+    const fake = api(overrides);
+    setup({ resume: async () => session, makeApi: () => fake as never });
+    await screen.findByRole('heading', { name: 'Scenery' });
+    return fake;
+  };
+
+  it('처리한 것을 누르면 처리한 줄을 물어온다', async () => {
+    const fake = await enter();
+
+    await userEvent.click(screen.getByRole('button', { name: '처리한 것' }));
+
+    expect(fake.fetchQueue).toHaveBeenCalledWith('reviewed');
+    expect(await screen.findByText(/내렸어요 · 문 닫음/)).toBeInTheDocument();
+  });
+
+  it('처리한 것을 훑는 동안에는 판정 카드가 없다', async () => {
+    await enter();
+
+    await userEvent.click(screen.getByRole('button', { name: '처리한 것' }));
+    await screen.findByRole('list', { name: '처리한 것' });
+
+    // 판정은 카드를 제대로 보고 하는 일입니다. 훑어보는 목록에서 승인
+    // 버튼이 같이 보이면 한 번의 실수로 지도에 올라갑니다.
+    expect(screen.queryByRole('button', { name: '승인' })).not.toBeInTheDocument();
+  });
+
+  it('대기 줄로 돌아오면 다시 대기를 물어온다', async () => {
+    const fake = await enter();
+    await userEvent.click(screen.getByRole('button', { name: '처리한 것' }));
+    await screen.findByRole('list', { name: '처리한 것' });
+
+    await userEvent.click(screen.getByRole('button', { name: '대기 줄로' }));
+
+    expect(fake.fetchQueue).toHaveBeenLastCalledWith('pending');
+    expect(await screen.findByRole('heading', { name: 'Scenery' })).toBeInTheDocument();
+  });
+
+  it('탭을 옮겨도 처리한 것을 보는 중이면 그 줄을 물어온다', async () => {
+    const fake = await enter();
+    await userEvent.click(screen.getByRole('button', { name: '처리한 것' }));
+    await screen.findByRole('list', { name: '처리한 것' });
+
+    await userEvent.click(screen.getByRole('tab', { name: '후기' }));
+
+    // 탭은 무엇을 보는지, 이 전환은 어느 줄을 보는지입니다. 탭을 옮겼다고
+    // 대기 줄로 돌아가면 훑던 자리를 잃습니다.
+    expect(fake.fetchReviews).toHaveBeenCalledWith('reviewed');
+    expect(await screen.findByText(/내렸어요 · 광고·스팸/)).toBeInTheDocument();
+  });
+
+  it('되돌리기는 판정하기 전으로 보낸다', async () => {
+    const fake = await enter();
+    await userEvent.click(screen.getByRole('button', { name: '처리한 것' }));
+    await screen.findByRole('list', { name: '처리한 것' });
+
+    await userEvent.click(screen.getByRole('button', { name: '대기 줄로 되돌리기' }));
+
+    /*
+     * from은 지금 그 줄의 상태입니다. 서버는 지금도 이것과 같을 때만
+     * 바꿉니다 -- 다른 데서 이미 되돌렸으면 여기 누른 것은 통하지 않아야
+     * 합니다.
+     */
+    expect(fake.decide).toHaveBeenCalledWith({
+      id: 'a',
+      from: 'rejected',
+      decision: 'undo',
+    });
+  });
+
+  it('되돌리면 목록을 다시 받아온다', async () => {
+    const fake = await enter();
+    await userEvent.click(screen.getByRole('button', { name: '처리한 것' }));
+    await screen.findByRole('list', { name: '처리한 것' });
+    fake.fetchQueue.mockClear();
+
+    await userEvent.click(screen.getByRole('button', { name: '대기 줄로 되돌리기' }));
+
+    // 되돌린 건이 목록에 남아 있으면 한 번 더 누를 수 있고, 그 두 번째는
+    // 409로 떨어집니다.
+    expect(fake.fetchQueue).toHaveBeenCalledWith('reviewed');
+  });
+
+  it('되돌리기가 실패하면 그렇게 말한다', async () => {
+    await enter({
+      decide: vi.fn(async () => ({ ok: false as const, message: '이 건은 이미 처리했어요.' })),
+    });
+    await userEvent.click(screen.getByRole('button', { name: '처리한 것' }));
+    await screen.findByRole('list', { name: '처리한 것' });
+
+    await userEvent.click(screen.getByRole('button', { name: '대기 줄로 되돌리기' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('이 건은 이미 처리했어요.');
+  });
+
+  it('후기 되돌리기는 후기 쪽으로 보낸다', async () => {
+    const fake = await enter();
+    await userEvent.click(screen.getByRole('button', { name: '처리한 것' }));
+    await userEvent.click(screen.getByRole('tab', { name: '후기' }));
+    await screen.findByText(/내렸어요 · 광고·스팸/);
+
+    await userEvent.click(screen.getByRole('button', { name: '대기 줄로 되돌리기' }));
+
+    // 장소 쪽으로 가면 서버가 그 id를 장소 표에서 찾다가 못 찾습니다.
+    expect(fake.decideReview).toHaveBeenCalledWith({
+      id: 'r1',
+      from: 'rejected',
+      decision: 'undo',
+    });
+    expect(fake.decide).not.toHaveBeenCalled();
   });
 });

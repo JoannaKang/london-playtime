@@ -137,7 +137,27 @@
   cursor: pointer;
 }
 
+/*
+ * 처리한 것으로 가는 길.
+ *
+ * 로그아웃과 같은 무게로 둡니다. 둘 다 가끔 누르는 것이고, 여기서 눈에
+ * 띄어야 하는 것은 아래 판정 버튼입니다.
+ */
+.admin-page__reviewed {
+  flex: none;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
 .admin-page__retry:focus-visible,
+.admin-page__reviewed:focus-visible,
 .admin-page__leave:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);

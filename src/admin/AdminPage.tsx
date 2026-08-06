@@ -9,6 +9,8 @@ import { AdminLogin } from './AdminLogin';
 import { ReviewQueue } from './ReviewQueue';
 import { EditReviewQueue, type EditDecision } from './EditReviewQueue';
 import { VisitReviewQueue } from './VisitReviewQueue';
+import { ReviewedList } from './ReviewedList';
+import { editRows, placeRows, reviewRows } from './reviewedRows';
 import {
   createAdminApi,
   type AdminApi,
@@ -101,6 +103,15 @@ const TABS = [
 type Tab = (typeof TABS)[number]['key'];
 
 /**
+ * 대기 줄을 보는 중인지, 처리한 것을 훑는 중인지.
+ *
+ * 탭과 곱해집니다 -- 세 종류 각각에 두 줄이 있습니다. 이걸 탭 여섯 개로
+ * 펼치지 않는 것은 처리한 것을 보러 오는 일이 드물기 때문입니다. 늘 쓰는
+ * 세 개와 가끔 쓰는 세 개를 같은 크기로 늘어놓으면 자주 쓰는 것이 좁아집니다.
+ */
+type Kind = 'pending' | 'reviewed';
+
+/**
  * 받아온 줄. 어느 탭의 것인지 함께 답니다.
  *
  * 탭 이름을 payload에 넣어두면 장소 자료로 후기 줄을 그리는 일이 아예
@@ -135,6 +146,10 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
   const [session, setSession] = useState<AdminSession | null>(null);
   const [phase, setPhase] = useState<Phase>({ name: 'checking' });
   const [tab, setTab] = useState<Tab>('places');
+  const [kind, setKind] = useState<Kind>('pending');
+  /** 되돌리는 중인 줄. 목록 전체의 버튼을 잠그는 열쇠이기도 합니다. */
+  const [undoing, setUndoing] = useState<string>();
+  const [undoError, setUndoError] = useState<string>();
   const tabKeys = useRadioKeys((index) => setTab(TABS[index].key), 'tab');
   // 주소에서 한 번만 읽습니다. 읽는 순간 주소에서 지워지기 때문입니다.
   const [notice] = useState(() => deps.authError());
@@ -189,12 +204,15 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
   }, []);
 
   const load = useCallback(
-    async (current: AdminSession, which: Tab) => {
+    async (current: AdminSession, which: Tab, of: Kind) => {
       setPhase({ name: 'loading' });
+      // 다른 줄을 보러 가면 아까의 되돌리기 실패는 더 이상 이 화면의 말이
+      // 아닙니다. 남겨두면 엉뚱한 목록 위에 붙어 있습니다.
+      setUndoError(undefined);
       const api = depsRef.current.makeApi(current, setSession);
 
       if (which === 'edits') {
-        const result = await api.fetchEdits('pending');
+        const result = await api.fetchEdits(of);
         if (result.ok) {
           return setPhase({ name: 'ready', data: { tab: 'edits', edits: result.value } });
         }
@@ -202,14 +220,14 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
       }
 
       if (which === 'reviews') {
-        const result = await api.fetchReviews('pending');
+        const result = await api.fetchReviews(of);
         if (result.ok) {
           return setPhase({ name: 'ready', data: { tab: 'reviews', reviews: result.value } });
         }
         return fell(result);
       }
 
-      const result = await api.fetchQueue('pending');
+      const result = await api.fetchQueue(of);
       if (result.ok) {
         return setPhase({
           name: 'ready',
@@ -224,10 +242,10 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
   );
 
   useEffect(() => {
-    if (session) void load(session, tab);
-  }, [session, tab, load]);
+    if (session) void load(session, tab, kind);
+  }, [session, tab, kind, load]);
 
-  const refresh = () => session && void load(session, tab);
+  const refresh = () => session && void load(session, tab, kind);
 
   const decide = async (input: DecideInput) => {
     if (!session) return { ok: false, message: '다시 로그인해 주세요.' };
@@ -299,6 +317,50 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
     return { ok: false, message: result.message };
   };
 
+  /*
+   * 처리한 것을 대기 줄로 되돌립니다.
+   *
+   * 반대 판정이 아니라 판정하기 전으로 되돌리는 것입니다. 여기서 곧바로
+   * 승인하게 두면 훑어보다가 한 번의 실수로 지도에 올라갑니다.
+   *
+   * 문 닫았다고 내린 장소를 다시 올리는 길이기도 합니다. 그것 말고는
+   * 데이터베이스를 직접 고치는 수밖에 없었습니다.
+   */
+  const undo = async (
+    id: string,
+    from: PlaceRecord['status'],
+    send: (input: { id: string; from: PlaceRecord['status']; decision: 'undo' }) => Promise<{
+      ok: boolean;
+      message?: string;
+    }>,
+  ) => {
+    // 두 건이 엇갈리면 어느 것이 처리됐는지 화면과 실제가 어긋납니다.
+    if (undoing) return;
+    setUndoing(id);
+    setUndoError(undefined);
+
+    const result = await send({ id, from, decision: 'undo' });
+    setUndoing(undefined);
+
+    // 성공했으면 줄을 다시 받아옵니다. 되돌린 건이 목록에 남아 있으면
+    // 한 번 더 누를 수 있고, 그 두 번째는 409로 떨어집니다.
+    if (result.ok) return refresh();
+    setUndoError(result.message ?? '되돌리지 못했어요.');
+  };
+
+  /** 훑어볼 줄. 무엇을 처리했든 목록 모양은 하나입니다. */
+  const reviewedRows = (data: Loaded) => {
+    if (data.tab === 'places') {
+      return placeRows(data.places, (place) => void undo(place.id, place.status, decide));
+    }
+    if (data.tab === 'reviews') {
+      return reviewRows(data.reviews, (review) =>
+        void undo(review.id, review.status, decideReview),
+      );
+    }
+    return editRows(data.edits);
+  };
+
   const leave = () => {
     signOut();
     setSession(null);
@@ -365,6 +427,23 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
         </div>
 
         {/*
+          처리한 것으로 가는 길.
+
+          탭 안에 넣지 않습니다. 탭은 무엇을 판정하는지를 고르는 자리이고,
+          이것은 그 안에서 어느 줄을 볼지입니다. 돌아오는 길은 목록 자신이
+          갖고 있어서 여기서는 갈 때만 보입니다.
+        */}
+        {kind === 'pending' && (
+          <button
+            type="button"
+            className="admin-page__reviewed"
+            onClick={() => setKind('reviewed')}
+          >
+            처리한 것
+          </button>
+        )}
+
+        {/*
           로그아웃은 하루에 한 번 볼까 말까 한 것이라 엄지가 안 닿아도 됩니다.
           판정 버튼 근처에 두면 그게 더 나쁩니다.
         */}
@@ -384,11 +463,20 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
         </div>
       )}
 
+      {ready && kind === 'reviewed' && (
+        <ReviewedList
+          rows={reviewedRows(ready)}
+          undoing={undoing}
+          error={undoError}
+          onBack={() => setKind('pending')}
+        />
+      )}
+
       {ready?.tab === 'places' && ready.debug !== undefined && debugEnabled() && (
         <pre className="admin-page__debug">{JSON.stringify(ready.debug, null, 1)}</pre>
       )}
 
-      {ready?.tab === 'places' && (
+      {kind === 'pending' && ready?.tab === 'places' && (
         <ReviewQueue
           places={ready.places}
           categories={categories}
@@ -398,11 +486,11 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
         />
       )}
 
-      {ready?.tab === 'reviews' && (
+      {kind === 'pending' && ready?.tab === 'reviews' && (
         <VisitReviewQueue reviews={ready.reviews} onDecide={decideReview} onRefresh={refresh} />
       )}
 
-      {ready?.tab === 'edits' && (
+      {kind === 'pending' && ready?.tab === 'edits' && (
         <EditReviewQueue
           edits={ready.edits}
           categories={categories}
