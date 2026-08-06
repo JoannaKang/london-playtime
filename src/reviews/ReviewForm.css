@@ -72,7 +72,8 @@
   background: var(--surface);
   color: var(--text-primary);
   font: inherit;
-  font-size: 1rem;
+  /* 왜 16px이어야 하는지는 --text-input 정의에 적혀 있습니다. */
+  font-size: var(--text-input);
   line-height: 1.7;
   /* 세로로만 늘립니다. 가로로 늘리면 화면 밖으로 나갑니다. */
   resize: vertical;

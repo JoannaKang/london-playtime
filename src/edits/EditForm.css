@@ -121,6 +121,11 @@
  *
  * 세로로 못 늘립니다. 늘리면 발판이 화면 밖으로 밀려서, 다 쓰고 나서
  * 보내기를 찾으러 스크롤해야 합니다.
+ *
+ * 글자 크기는 반드시 --text-input(16px)입니다. iOS 사파리는 16px보다 작은
+ * 입력 칸을 누르면 화면을 확대하고, 칸에서 빠져나와도 그대로 남습니다.
+ * 여기에 --text-body(15px)를 썼다가 폼이 통째로 화면 밖으로 넘쳐 나가고
+ * 보내기 버튼이 사라졌습니다.
  */
 .edit-form__field {
   display: block;
@@ -131,7 +136,7 @@
   background: var(--surface);
   color: var(--text-primary);
   font: inherit;
-  font-size: var(--text-body);
+  font-size: var(--text-input);
   line-height: 1.6;
   resize: none;
 }
