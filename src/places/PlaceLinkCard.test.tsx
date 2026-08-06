@@ -46,6 +46,38 @@ describe('PlaceLinkCard', () => {
     expect(screen.queryByRole('presentation')).not.toBeInTheDocument();
   });
 
+  it('맞출 상대가 없으면 틀을 그리지 않는다', () => {
+    const { container } = render(<PlaceLinkCard link={page} thumbUrl={null} framed={false} />);
+
+    /*
+     * 4:5 틀은 옆 카드와 크기를 맞추려고 있는 것입니다. 아무도 그림이
+     * 없으면 맞출 상대가 없는데, 그래도 그리면 아무 말도 하지 않는 자리가
+     * 시트에서 가장 큰 면적을 차지합니다. 실제로 도서관 카드 하나가
+     * 화면의 절반을 빈 회색으로 덮었습니다.
+     */
+    expect(container.querySelector('.place-link__frame')).not.toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveClass('place-link--bare');
+  });
+
+  it('틀이 없어도 영상인지 페이지인지는 알려준다', () => {
+    const { container } = render(<PlaceLinkCard link={reel} thumbUrl={null} framed={false} />);
+
+    // 없애면 눌렀을 때 무엇이 뜨는지 알 수 없습니다.
+    expect(container.querySelector('.place-link__mark')).toHaveTextContent('▶');
+    expect(screen.getByText('영상으로 보기')).toBeInTheDocument();
+  });
+
+  it('그림이 있으면 틀을 접으라고 해도 그린다', () => {
+    const { container } = render(
+      <PlaceLinkCard link={reel} thumbUrl="https://x/t.jpg" framed={false} />,
+    );
+
+    // 그림을 그릴 자리가 없으면 그림이 사라집니다. framed는 그림이 없을
+    // 때만 따지는 값입니다.
+    expect(container.querySelector('.place-link__frame')).toBeInTheDocument();
+    expect(screen.getByRole('presentation')).toBeInTheDocument();
+  });
+
   it('미리보기가 없다는 표시를 놓는다', () => {
     const { container } = render(<PlaceLinkCard link={reel} thumbUrl={null} />);
 

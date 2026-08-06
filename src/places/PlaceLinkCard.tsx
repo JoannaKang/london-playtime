@@ -25,14 +25,27 @@ export interface PlaceLinkCardProps {
    * 알면 테스트마다 그 설정을 흉내내야 하고, 정작 보고 싶은 모양이 묻힙니다.
    */
   thumbUrl?: string | null;
+  /**
+   * 그림 자리를 4:5로 잡아둘지.
+   *
+   * 같은 줄에 그림 있는 카드가 하나라도 있을 때만 참입니다. 그때는 크기를
+   * 맞춰야 줄이 어긋나 보이지 않습니다.
+   *
+   * 아무도 그림이 없으면 맞출 상대가 없습니다. 그런데도 틀을 그리면 시트의
+   * 절반이 빈 회색 네모가 됩니다 -- 아무 말도 하지 않는 자리에 화면에서
+   * 가장 큰 면적을 내주는 셈입니다.
+   */
+  framed?: boolean;
 }
 
-export function PlaceLinkCard({ link, thumbUrl }: PlaceLinkCardProps) {
+export function PlaceLinkCard({ link, thumbUrl, framed = true }: PlaceLinkCardProps) {
   const video = link.kind === 'video';
+  // 그림이 있으면 틀은 당연히 필요합니다. framed는 그림이 없을 때만 따집니다.
+  const showFrame = thumbUrl ? true : framed;
 
   return (
     <a
-      className="place-link"
+      className={showFrame ? 'place-link' : 'place-link place-link--bare'}
       href={link.url}
       /*
        * 새 탭에서 엽니다. 같은 탭에서 나가면 돌아왔을 때 지도가 처음부터
@@ -54,6 +67,20 @@ export function PlaceLinkCard({ link, thumbUrl }: PlaceLinkCardProps) {
         읽힙니다. 가운데 표시를 하나 놓아 "미리보기가 없는 링크"라는 것이
         의도된 모양임을 알립니다.
       */}
+      {!showFrame && (
+        /*
+          틀 없이 한 줄로 갑니다.
+
+          영상인지 페이지인지는 여전히 알려줘야 해서, 틀 가운데 있던 표시를
+          글자 옆으로 옮깁니다. 없애면 눌렀을 때 무엇이 뜨는지 알 수
+          없습니다.
+        */
+        <span className="place-link__mark" aria-hidden="true">
+          {video ? '▶' : '↗'}
+        </span>
+      )}
+
+      {showFrame && (
       <div className="place-link__frame">
         {thumbUrl ? (
           <>
@@ -74,6 +101,7 @@ export function PlaceLinkCard({ link, thumbUrl }: PlaceLinkCardProps) {
           </span>
         )}
       </div>
+      )}
 
       <span className="place-link__body">
         <span className="place-link__kind">{video ? '영상으로 보기' : '자세히 보기'}</span>
