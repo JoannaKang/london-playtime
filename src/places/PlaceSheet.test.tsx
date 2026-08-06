@@ -602,6 +602,46 @@ describe('PlaceSheet 링크', () => {
     expect(screen.queryByText(/영상으로 보기|자세히 보기/)).not.toBeInTheDocument();
   });
 
+  it('링크가 여럿이면 옆으로 밀어 보게 한다', () => {
+    const { container } = render(
+      <PlaceSheet
+        place={{
+          ...museum,
+          links: [
+            { url: 'https://x.com/a', kind: 'page' },
+            { url: 'https://x.com/b', kind: 'video' },
+          ],
+        }}
+        category={museumCategory}
+        attributes={INITIAL_ATTRIBUTES}
+        groups={INITIAL_ATTRIBUTE_GROUPS}
+        onClose={vi.fn()}
+      />,
+    );
+
+    // 세로로 쌓으면 링크 두 개에 700px입니다. 시트가 링크로만 채워지고
+    // 아래 시설 목록과 후기는 아무도 못 봅니다.
+    expect(container.querySelector('.place-links--many')).toBeInTheDocument();
+    // 하단 행동 줄의 "영업시간·리뷰 보기"와 섞이지 않게 카드 문구로 셉니다.
+    expect(screen.getAllByRole('link', { name: /자세히 보기|영상으로 보기/ })).toHaveLength(2);
+  });
+
+  it('링크가 하나면 폭을 다 쓴다', () => {
+    const { container } = render(
+      <PlaceSheet
+        place={{ ...museum, links: [{ url: 'https://x.com/a', kind: 'page' }] }}
+        category={museumCategory}
+        attributes={INITIAL_ATTRIBUTES}
+        groups={INITIAL_ATTRIBUTE_GROUPS}
+        onClose={vi.fn()}
+      />,
+    );
+
+    // 하나뿐인데 좁혀 놓으면 옆에 뭔가 더 있는 것처럼 보입니다.
+    expect(container.querySelector('.place-links--many')).not.toBeInTheDocument();
+    expect(container.querySelector('.place-links')).toBeInTheDocument();
+  });
+
   it('추천 이유 바로 다음에 온다', () => {
     setup({ ...museum, links: [{ url: 'https://x.com/a', kind: 'page' }] });
 

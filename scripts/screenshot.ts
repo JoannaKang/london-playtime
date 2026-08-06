@@ -94,6 +94,16 @@ const PLACE_ROWS = [
     },
     tags: [],
     photos: [],
+    /*
+     * 링크 둘. 하나만 두면 여러 개일 때의 모양을 아무도 못 봅니다.
+     *
+     * 썸네일 경로는 실제로 없는 파일입니다. 그림이 안 뜨는 카드가 어떻게
+     * 보이는지도 함께 봐야 해서 일부러 그대로 둡니다.
+     */
+    links: [
+      { url: 'https://www.instagram.com/reel/Abc/', kind: 'video', thumbPath: '2026-08/a.jpg' },
+      { url: 'https://www.hackney.gov.uk/libraries', kind: 'page', title: '해크니 도서관 행사 일정' },
+    ],
     status: 'approved',
     created_at: '2026-07-14T09:00:00.000Z',
     updated_at: '2026-07-14T09:00:00.000Z',

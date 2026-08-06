@@ -102,3 +102,50 @@
   overflow: hidden;
   overflow-wrap: anywhere;
 }
+
+/*
+ * 링크가 여럿일 때.
+ *
+ * 세로로 쌓으면 링크 두 개에 700px입니다. 시트가 링크로만 채워지고, 아래
+ * 시설 목록과 후기는 아무도 못 봅니다. 실제로 두 개를 붙여보고 알았습니다.
+ *
+ * 후기 사진이 같은 문제를 이미 이 방식으로 풀었습니다. 규칙이 둘이면
+ * 한쪽만 고쳐지고 다른 쪽은 남습니다.
+ */
+.place-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/*
+ * 둘 이상이면 옆으로 밀어 봅니다.
+ *
+ * overflow-x를 이 요소에만 겁니다. 가장자리까지 흘리려고 음수 마진을 쓰면
+ * 시트 전체가 가로 스크롤 컨테이너가 되어 장소명이 화면 밖으로 밀려납니다.
+ * 승인 카드에서 한 번 겪은 사고입니다.
+ */
+.place-links--many {
+  flex-direction: row;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  /* 스크롤 막대가 카드 아래를 가리지 않게 조금 띄웁니다. */
+  padding-bottom: 2px;
+}
+
+.place-links--many::-webkit-scrollbar {
+  display: none;
+}
+
+/*
+ * 폭을 좁혀 다음 카드가 살짝 걸치게 합니다.
+ *
+ * 점을 따로 그리지 않아도 "더 있다"가 전해집니다. 꽉 채우면 두 번째
+ * 카드의 존재를 알 방법이 없어서, 대부분은 밀어볼 생각을 안 합니다.
+ */
+.place-links--many > .place-link {
+  flex: 0 0 76%;
+  scroll-snap-align: start;
+}

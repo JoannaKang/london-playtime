@@ -299,13 +299,28 @@ export function PlaceSheet({
               링크가 없는 장소가 대다수이므로 없으면 아무것도 그리지 않습니다.
               빈 자리를 두면 대다수 시트가 미완성으로 보입니다.
             */}
-            {(place.links ?? []).map((link) => (
-              <PlaceLinkCard
-                key={link.url}
-                link={link}
-                thumbUrl={publicPhotoUrl(link.thumbPath, import.meta.env)}
-              />
-            ))}
+            {(place.links ?? []).length > 0 && (
+              /*
+                둘 이상이면 옆으로 밀어 봅니다.
+
+                세로로 쌓으면 링크 두 개에 700px입니다. 시트가 링크로만
+                채워지고, 아래 시설 목록과 후기는 아무도 못 봅니다. 후기
+                사진이 같은 문제를 이미 이 방식으로 풀었습니다.
+              */
+              <div
+                className={
+                  (place.links ?? []).length > 1 ? 'place-links place-links--many' : 'place-links'
+                }
+              >
+                {(place.links ?? []).map((link) => (
+                  <PlaceLinkCard
+                    key={link.url}
+                    link={link}
+                    thumbUrl={publicPhotoUrl(link.thumbPath, import.meta.env)}
+                  />
+                ))}
+              </div>
+            )}
 
             <AttributeGroups displays={displays} groups={groups} />
 
