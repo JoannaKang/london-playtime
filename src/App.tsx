@@ -9,6 +9,7 @@ import { createPlacesFetcher } from './places/fetchApprovedPlaces';
 import { createReviewsFetcher, type ReviewsFetcher } from './reviews/fetchReviews';
 import { ReviewForm } from './reviews/ReviewForm';
 import { postReview, type ReviewSubmitter } from './reviews/submitReview';
+import { ClosureForm } from './edits/ClosureForm';
 import { EditForm } from './edits/EditForm';
 import { postEdit, type EditSubmitter } from './edits/submitEdit';
 import { usePlaces, type PlacesFetcher } from './places/usePlaces';
@@ -76,6 +77,9 @@ export default function App({
   // 정정도 같은 이유로 불리언 하나입니다. 어느 장소인지는 시트가 압니다.
   const [editing, setEditing] = useState(false);
   const [editDone, setEditDone] = useState(false);
+  // 폐업 신고도 같은 서버 경로를 쓰지만 화면은 따로입니다. 무게가 다릅니다.
+  const [reportingClosed, setReportingClosed] = useState(false);
+  const [closureDone, setClosureDone] = useState(false);
 
   const visiblePlaces = useMemo(
     () =>
@@ -162,6 +166,18 @@ export default function App({
         />
       )}
 
+      {selectedPlace && reportingClosed && (
+        <ClosureForm
+          place={selectedPlace}
+          onSubmit={submitEdit}
+          onCancel={() => setReportingClosed(false)}
+          onDone={() => {
+            setReportingClosed(false);
+            setClosureDone(true);
+          }}
+        />
+      )}
+
       {/*
         보낸 뒤 한 줄.
         
@@ -188,6 +204,18 @@ export default function App({
         </p>
       )}
 
+      {/*
+        폐업 신고는 문구가 다릅니다.
+
+        "반영할게요"가 아니라 "내릴게요"입니다. 보낸 사람이 무엇을 신고했는지
+        되짚어주지 않으면, 정정과 폐업 중 어느 쪽을 보냈는지 헷갈립니다.
+      */}
+      {closureDone && (
+        <p className="app__toast" role="status" onAnimationEnd={() => setClosureDone(false)}>
+          고마워요. 확인하고 내릴게요. 그때까지는 지도에 그대로예요.
+        </p>
+      )}
+
       {selectedPlace ? (
         <PlaceSheet
           place={selectedPlace}
@@ -199,6 +227,7 @@ export default function App({
           loadReviews={loadReviews}
           onWriteReview={() => setWritingReview(true)}
           onEdit={() => setEditing(true)}
+          onReportClosed={() => setReportingClosed(true)}
         />
       ) : (
         // 시트가 열려 있으면 필터도 등록 버튼도 지웁니다. 지도 위에 뜨는

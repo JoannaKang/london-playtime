@@ -214,6 +214,48 @@ describe('App', () => {
     expect(screen.queryByRole('radiogroup', { name: '기저귀 갈이대' })).not.toBeInTheDocument();
   });
 
+  it('핀에서 폐업 신고까지 이어진다', async () => {
+    const submitEdit = vi.fn(async (_draft: PlaceEditDraft) => ({ ok: true as const }));
+    render(
+      <App
+        loadScript={() => Promise.resolve()}
+        fetchPlaces={fixture}
+        loadReviews={async () => []}
+        submitEdit={submitEdit}
+      />,
+    );
+    await waitFor(() => expect(markerClicks).toHaveLength(IMPORTED_PLACES.length));
+
+    act(() => markerClicks[0]());
+    await userEvent.click(await screen.findByRole('button', { name: '문을 닫았나요?' }));
+
+    await userEvent.type(
+      screen.getByRole('textbox'),
+      '지난주에 갔더니 임대 안내문이 붙어 있었어요.',
+    );
+    await userEvent.click(screen.getByRole('button', { name: '보내기' }));
+
+    // 정정과 같은 경로로 가되 closed로 갑니다. 서버는 이걸 보고 장소를
+    // 내릴지 정합니다.
+    expect(submitEdit.mock.calls[0][0]).toMatchObject({
+      placeId: IMPORTED_PLACES[0].id,
+      closed: true,
+      changes: {},
+      note: '지난주에 갔더니 임대 안내문이 붙어 있었어요.',
+    });
+
+    /*
+     * 문구가 정정과 다릅니다. "반영할게요"가 아니라 "내릴게요"입니다.
+     * 보낸 사람이 무엇을 신고했는지 되짚어주지 않으면 어느 쪽을 보냈는지
+     * 헷갈립니다.
+     */
+    expect(await screen.findByRole('status')).toHaveTextContent(/확인하고 내릴게요/);
+
+    // 폼도 닫혀야 합니다. 열린 채로 알림만 뜨면 보낸 것인지 몰라 한 번 더
+    // 누르게 되고, 같은 신고가 두 건 쌓입니다.
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
   it('보내고 나면 승인 전에는 안 보인다고 알려준다', async () => {
     render(
       <App

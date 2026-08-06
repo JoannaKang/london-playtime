@@ -34,6 +34,13 @@ export interface PlaceSheetProps {
    */
   onEdit?: () => void;
   /**
+   * 문 닫은 곳을 알리러 가는 길. 아직 없으면 링크를 그리지 않습니다.
+   *
+   * 정정과 따로 둡니다. 한 칸을 고치는 일과 장소를 통째로 내리는 일은
+   * 무게가 다릅니다.
+   */
+  onReportClosed?: () => void;
+  /**
    * 이 장소의 후기를 가져옵니다. 없으면 후기 탭이 늘 빈 자리를 보여줍니다.
    *
    * 넘기지 않아도 화면은 성립합니다. 후기를 아직 안 이은 화면(스크린샷 도구,
@@ -63,6 +70,7 @@ export function PlaceSheet({
   onHeightChange,
   onWriteReview,
   onEdit,
+  onReportClosed,
   loadReviews,
 }: PlaceSheetProps) {
   const nameId = useId();
@@ -289,10 +297,28 @@ export function PlaceSheet({
               없는데도 눌러보게 되고, 그렇게 열린 폼은 빈손으로 닫힙니다.
               찾는 사람 눈에만 띄면 됩니다.
             */}
-            {onEdit && (
-              <button type="button" className="place-sheet__correct" onClick={onEdit}>
-                정보가 달라졌나요?
-              </button>
+            {(onEdit || onReportClosed) && (
+              <div className="place-sheet__corrections">
+                {onEdit && (
+                  <button type="button" className="place-sheet__correct" onClick={onEdit}>
+                    정보가 달라졌나요?
+                  </button>
+                )}
+                {/*
+                  폐업은 정정 아래입니다. 나란히 두지 않습니다 -- 위가 훨씬
+                  자주 쓰는 길이고, 아래는 되돌리기 비싼 쪽입니다. 급히
+                  누르다 아래를 먼저 만나면 안 됩니다.
+                */}
+                {onReportClosed && (
+                  <button
+                    type="button"
+                    className="place-sheet__correct"
+                    onClick={onReportClosed}
+                  >
+                    문을 닫았나요?
+                  </button>
+                )}
+              </div>
             )}
           </>
         )}

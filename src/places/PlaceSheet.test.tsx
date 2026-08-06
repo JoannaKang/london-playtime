@@ -307,6 +307,39 @@ describe('PlaceSheet', () => {
     expect(screen.queryByRole('button', { name: '정보가 달라졌나요?' })).not.toBeInTheDocument();
   });
 
+  it('문 닫은 곳을 알릴 길이 있으면 정정 아래에 둔다', async () => {
+    const onReportClosed = vi.fn();
+    render(
+      <PlaceSheet
+        place={museum}
+        category={museumCategory}
+        attributes={INITIAL_ATTRIBUTES}
+        onClose={vi.fn()}
+        onEdit={vi.fn()}
+        onReportClosed={onReportClosed}
+      />,
+    );
+
+    /*
+     * 정정이 먼저입니다. 훨씬 자주 쓰는 길이고, 폐업은 되돌리기 비싼
+     * 쪽이라 급히 누르다 먼저 만나면 안 됩니다.
+     */
+    const links = screen.getAllByRole('button', { name: /달라졌나요|닫았나요/ });
+    expect(links.map((link) => link.textContent)).toEqual([
+      '정보가 달라졌나요?',
+      '문을 닫았나요?',
+    ]);
+
+    await userEvent.click(screen.getByRole('button', { name: '문을 닫았나요?' }));
+    expect(onReportClosed).toHaveBeenCalled();
+  });
+
+  it('알릴 길이 없으면 그 자리를 만들지 않는다', () => {
+    setup();
+
+    expect(screen.queryByRole('button', { name: '문을 닫았나요?' })).not.toBeInTheDocument();
+  });
+
   it('방향키로 탭을 옮길 수 있다', async () => {
     setup();
 
