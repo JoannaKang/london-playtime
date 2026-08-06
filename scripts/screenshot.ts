@@ -323,6 +323,13 @@ async function captureSubmitFlow(context: BrowserContext, page: Page) {
   await page.waitForSelector('.review-step');
   await shoot(page, '07-submit-review');
 
+  await page.route('**/api/places', (route) =>
+    route.fulfill({ status: 201, contentType: 'application/json', body: '{"ok":true}' }),
+  );
+  await page.getByRole('button', { name: '보내기' }).click();
+  await page.waitForSelector('.submit-flow__done');
+  await shoot(page, '08-submit-done');
+
   await context.clearCookies();
 }
 
