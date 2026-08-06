@@ -1,0 +1,70 @@
+import { readFileSync } from 'node:fs';
+
+/**
+ * 브라우저 껍데기 색과 페이지 바탕색이 같아야 합니다.
+ *
+ * 아이폰 사파리는 상태 표시줄 뒤와 아래 주소창 둘레를 자기가 칠합니다.
+ * 그 색을 theme-color에서 가져오고, 없으면 페이지 배경에서 짐작합니다.
+ * 둘이 어긋나면 지도 위아래에 다른 색 띠가 깔리고, 화면이 잘린 것처럼
+ * 보입니다. 실제로 그랬습니다 — body가 --surface-sunken(#f5f2f7)이라
+ * 지도 바탕(#f8f8f8)과 명도 3포인트에 색상까지 어긋난 띠가 생겼습니다.
+ *
+ * 한쪽만 고치기 쉬운 자리라서 테스트로 묶어둡니다. 색을 바꾸는 사람은
+ * index.css만 보거나 index.html만 보지, 둘을 같이 보지 않습니다.
+ *
+ * ---- 왜 파일을 읽어서 보는가 ----
+ *
+ * jsdom은 import한 CSS를 적용하지 않아서 계산된 배경색이 늘 기본값으로
+ * 나오고, index.html은 아예 테스트에 실리지 않습니다. 규칙이 적힌 자리를
+ * 그대로 읽는 편이 정직합니다. inputZoom.test.ts와 같은 방식입니다.
+ */
+
+/** :root에 선언된 색 토큰의 값. 못 찾으면 null입니다. */
+function token(name: string): string | null {
+  const css = readFileSync('src/index.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  return new RegExp(`--${name}:\\s*(#[0-9a-f]{3,8})\\s*;`, 'i').exec(css)?.[1].toLowerCase() ?? null;
+}
+
+describe('브라우저 껍데기 색', () => {
+  const html = readFileSync('index.html', 'utf8');
+
+  it('theme-color를 선언한다', () => {
+    // 없으면 사파리가 페이지 배경에서 짐작하는데, 무엇을 짐작할지는
+    // 우리가 정하지 못합니다.
+    expect(html).toMatch(/<meta\s+name="theme-color"/);
+  });
+
+  it('theme-color가 --surface-map과 같은 값이다', () => {
+    const declared = /<meta\s+name="theme-color"\s+content="(#[0-9a-f]{3,8})"/i
+      .exec(html)?.[1]
+      .toLowerCase();
+
+    /*
+     * 실패하면 한쪽만 바뀐 것입니다. 둘 다 같은 값으로 맞추세요 —
+     * 기준은 구글 지도의 땅 색입니다.
+     */
+    expect(declared).toBe(token('surface-map'));
+  });
+
+  it('body 바탕도 같은 토큰을 쓴다', () => {
+    const css = readFileSync('src/index.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    /*
+     * body는 규칙 두 개에 걸쳐 있습니다 — html과 묶여 높이를 받는 것 하나,
+     * 혼자 색과 서체를 받는 것 하나. 첫 규칙만 보면 배경이 없다고 나오므로
+     * 선택자에 body가 들어간 규칙을 전부 모아서 봅니다.
+     */
+    const body = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((rule) => rule[1].split(',').some((one) => one.trim() === 'body'))
+      .map((rule) => rule[2])
+      .join('\n');
+
+    // theme-color만 맞춰두면 사파리가 짐작하는 쪽으로 돌아가는 브라우저에서
+    // 다시 어긋납니다.
+    expect(body).toMatch(/background:\s*var\(--surface-map\)/);
+  });
+
+  it('토큰을 실제로 찾아냈다', () => {
+    // 정규식이 빗나가면 위에서 null끼리 비교하고 조용히 통과합니다.
+    expect(token('surface-map')).toMatch(/^#[0-9a-f]{6}$/);
+  });
+});
