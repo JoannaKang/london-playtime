@@ -449,6 +449,26 @@ describe('App 관리자 직접 등록', () => {
     expect(anonymous).not.toHaveBeenCalled();
   });
 
+  it('관리자에게는 바로 올라간다고 미리 알린다', async () => {
+    seedDraft();
+    render(
+      <App
+        loadScript={() => Promise.resolve()}
+        fetchPlaces={fixture}
+        submitPlace={async () => ({ ok: true })}
+        resumeAdmin={async () => '토큰값'}
+      />,
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: '장소 등록' }));
+    await userEvent.click(await screen.findByRole('button', { name: '다음' }));
+    await userEvent.click(await screen.findByRole('button', { name: '다음' }));
+
+    // 문구가 SubmitFlow까지 실제로 이어지는지는 여기서만 봅니다. 양쪽을
+    // 따로 시험하면 App이 안 넘겨줘도 둘 다 통과합니다.
+    expect(await screen.findByText('보내면 바로 지도에 올라가요.')).toBeInTheDocument();
+  });
+
   it('관리자가 아니면 평소 경로로 보낸다', async () => {
     seedDraft();
     const fetchMock = vi.fn(async (path: string) => {

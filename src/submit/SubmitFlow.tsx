@@ -89,6 +89,14 @@ export interface SubmitFlowProps {
   /** 결과를 돌려줘야 합니다. 실패했는데 성공처럼 닫으면 적은 것이 사라집니다. */
   onSubmit: (draft: ValidatedDraft) => Promise<SubmitResult>;
   onCancel: () => void;
+  /**
+   * 보내면 승인 없이 바로 지도에 오르는지.
+   *
+   * 관리자가 로그인한 브라우저에서만 참입니다. 이 값으로 무엇을 열거나
+   * 감추지 않습니다 -- 오직 마지막 문구만 바꿉니다. 승인을 건너뛸지는
+   * 서버가 토큰을 확인해서 정하고, 화면은 그 사실을 미리 알려줄 뿐입니다.
+   */
+  publishesNow?: boolean;
   /** 테스트와 미리보기에서 갈아끼웁니다. */
   storage?: Storage;
 }
@@ -101,6 +109,7 @@ export function SubmitFlow({
   renderMap,
   onSubmit,
   onCancel,
+  publishesNow = false,
   storage = sessionStorage,
 }: SubmitFlowProps) {
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -404,7 +413,19 @@ export function SubmitFlow({
         말인데 버튼 아래 있었습니다.
       */}
       <div className="submit-flow__footer">
-        {isLast && <p className="submit-flow__note">관리자 확인 후 지도에 올라가요.</p>}
+        {/*
+          누르기 전에 읽어야 하는 말입니다.
+
+          관리자로 로그인한 브라우저에서는 여기 적힌 "관리자 확인 후"가
+          거짓말이 됩니다. 보내는 순간 공개되는데 그 사실이 완료 화면에
+          가서야 드러나면, 폰을 잠깐 빌려 쓴 사람이나 시험 삼아 넣어본
+          장소가 그대로 지도에 남습니다.
+        */}
+        {isLast && (
+          <p className="submit-flow__note">
+            {publishesNow ? '보내면 바로 지도에 올라가요.' : '관리자 확인 후 지도에 올라가요.'}
+          </p>
+        )}
 
         <div className="submit-flow__actions">
           <button

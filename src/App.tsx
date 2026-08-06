@@ -190,6 +190,8 @@ export default function App({
           )}
           // 결과를 그대로 흘려보냅니다. 여기서 삼키면 실패가 성공처럼 보입니다.
           onSubmit={sendPlace}
+          // 관리자면 보내는 순간 공개됩니다. 그 사실을 누르기 전에 알립니다.
+          publishesNow={adminToken !== null}
           onCancel={() => setSubmitting(false)}
         />
       )}

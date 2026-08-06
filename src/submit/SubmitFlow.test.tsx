@@ -311,6 +311,32 @@ describe('SubmitFlow', () => {
     expect(readDraft(storage).name).toBe('');
   });
 
+  it('바로 올라가는 경우에는 그렇다고 미리 알린다', async () => {
+    render(
+      <SubmitFlow
+        categories={INITIAL_CATEGORIES}
+        definitions={INITIAL_ATTRIBUTES}
+        onSubmit={async () => ({ ok: true as const, approved: true })}
+        onCancel={vi.fn()}
+        storage={seed({ ...NAMED, ...PLACED })}
+        renderMap={() => <div>지도 자리</div>}
+        publishesNow
+      />,
+    );
+    await goToLastStep();
+
+    /*
+     * 누르기 전에 읽어야 하는 말입니다. 보내는 순간 공개되는데 그 사실이
+     * 완료 화면에 가서야 드러나면, 폰을 잠깐 빌려 쓴 사람이나 시험 삼아
+     * 넣어본 장소가 그대로 지도에 남습니다.
+     */
+    const note = screen.getByText('보내면 바로 지도에 올라가요.');
+    expect(screen.queryByText('관리자 확인 후 지도에 올라가요.')).not.toBeInTheDocument();
+
+    const send = screen.getByRole('button', { name: '보내기' });
+    expect(note.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('보내기 직전에 즉시 올라가지 않는다고 알린다', async () => {
     setup(seed({ ...NAMED, ...PLACED }));
 
