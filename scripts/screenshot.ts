@@ -282,6 +282,19 @@ async function capture() {
   await shoot(page, '09-sheet-reviews-empty');
 
   /*
+   * 후기를 기다리는 동안의 모습.
+   *
+   * 여기서 보는 것은 글자가 아니라 **높이**입니다. 예전에는 불러오는 동안
+   * 아무것도 안 그려서 시트가 머리만 남기고 접혔다가 다시 펴졌습니다.
+   * 250px이 사라졌다 돌아오는 그 순간이 "탭이 깜빡인다"의 정체였고,
+   * 시트가 접힐 때마다 지도까지 따라 움직였습니다.
+   *
+   * 잰 값을 그림으로 굳혀둡니다. 이 그림의 시트가 09번보다 눈에 띄게
+   * 짧아지면 자리를 지키는 규칙이 깨진 것입니다.
+   */
+  await captureReviewsLoading(page);
+
+  /*
    * 후기 쓰기 폼.
    *
    * 빈 후기 자리에서 이어집니다. 카페 화면에 그대로 있으므로 예시 문장도
@@ -299,6 +312,34 @@ async function capture() {
   await captureSubmitFlow(context, page);
 
   await browser.close();
+}
+
+/**
+ * 후기를 기다리는 동안의 시트.
+ *
+ * 후기 요청을 붙잡아 두고 찍습니다. 확인하는 것은 글자가 아니라 시트
+ * 높이입니다 -- 09번보다 눈에 띄게 짧으면 자리를 지키는 규칙이 깨진 것입니다.
+ *
+ * 탭을 정보로 갔다가 다시 후기로 오면 패널이 key로 새로 마운트되어
+ * 요청이 다시 나갑니다. 그 요청이 이번에는 돌아오지 않습니다.
+ */
+async function captureReviewsLoading(page: Page) {
+  // 아무것도 하지 않는 처리기입니다. 요청이 응답 없이 매달립니다.
+  const hold = () => {};
+  await page.route('**/rest/v1/place_reviews*', hold);
+
+  await page.getByRole('tab', { name: '정보' }).click();
+  await page.getByRole('tab', { name: /방문 후기/ }).click();
+  await shoot(page, '09b-sheet-reviews-loading');
+
+  /*
+   * 원래대로 돌려놓습니다. 다음 촬영이 "첫 후기 쓰기"를 눌러야 하는데,
+   * 그 버튼은 후기가 도착해야 나타납니다.
+   */
+  await page.unroute('**/rest/v1/place_reviews*', hold);
+  await page.getByRole('tab', { name: '정보' }).click();
+  await page.getByRole('tab', { name: /방문 후기/ }).click();
+  await page.waitForSelector('.reviews__empty-cta');
 }
 
 /**

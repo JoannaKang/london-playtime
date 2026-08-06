@@ -96,6 +96,22 @@ describe('ReviewsPanel', () => {
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
+  it('불러오는 동안에도 자리는 지킨다', () => {
+    const { container } = setup({ load: () => new Promise(() => {}) });
+
+    /*
+     * 아무것도 안 그리면 자리까지 없어집니다. 시트 높이는 내용이 정하므로
+     * 시트가 머리만 남기고 접혔다가 후기가 도착하면 다시 펴지고, 그 사이
+     * 지도까지 두 번 따라 움직입니다. 화면 녹화에서 250px이 사라졌다
+     * 돌아오는 것을 확인했습니다 -- 그게 "탭이 깜빡인다"의 정체였습니다.
+     *
+     * 글자는 여전히 없습니다. 높이만 있습니다.
+     */
+    const placeholder = container.querySelector('.reviews--loading');
+    expect(placeholder).not.toBeNull();
+    expect(placeholder?.textContent).toBe('');
+  });
+
   it('못 불러오면 이유를 말하고 다시 시도할 길을 준다', async () => {
     let attempts = 0;
     const load = vi.fn(async () => {
