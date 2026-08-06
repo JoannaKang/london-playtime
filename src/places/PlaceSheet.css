@@ -17,6 +17,65 @@
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--surface);
   box-shadow: var(--shadow-sheet);
+  transition:
+    transform var(--dur-panel) var(--ease-out),
+    opacity var(--dur-panel) var(--ease-out);
+}
+
+/*
+ * 아래에서 올라옵니다.
+ *
+ * 애니메이션이 아니라 전이(transition)로 만드는 이유는 **되돌릴 수 있어야**
+ * 하기 때문입니다. 나가던 중에 다른 핀을 누르면 --closing이 떨어지는데,
+ * 애니메이션이면 그 순간 끝 프레임에서 제자리로 툭 튑니다. 전이는 가던
+ * 길을 그대로 되짚어 올라옵니다.
+ *
+ * @starting-style을 모르는 브라우저에서는 그냥 나타납니다. 나가는 것은
+ * 그대로 동작하므로 잃는 것이 한쪽뿐입니다.
+ */
+@starting-style {
+  .place-sheet {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+/*
+ * 나가는 중. 화면에는 아직 있지만 사용자는 이미 닫았습니다.
+ *
+ * 들어올 때와 곡선이 다릅니다 -- 나가는 것에 ease-out을 쓰면 화면 끝에서
+ * 미적거리다 사라져서 느리게 느껴집니다.
+ *
+ * pointer-events를 끄는 것은 나가는 시트가 아직 손가락을 받기 때문입니다.
+ * 닫고 나서 그 자리를 눌렀는데 방금 닫은 시트의 버튼이 눌리면 안 됩니다.
+ */
+.place-sheet--closing {
+  opacity: 0;
+  transform: translateY(100%);
+  transition-timing-function: var(--ease-in);
+  pointer-events: none;
+}
+
+/*
+ * 움직임을 줄여달라고 한 사람에게는 미끄러지지 않게 합니다.
+ *
+ * 다만 사라지는 것 자체를 없애지는 않습니다. 전정기관 문제는 움직임에서
+ * 오지 투명도에서 오지 않아서, 자리를 지킨 채 흐려지는 것은 남깁니다.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .place-sheet {
+    transition: opacity var(--dur-panel) var(--ease-out);
+  }
+
+  .place-sheet--closing {
+    transform: none;
+  }
+
+  @starting-style {
+    .place-sheet {
+      transform: none;
+    }
+  }
 }
 
 .place-sheet__grabber {

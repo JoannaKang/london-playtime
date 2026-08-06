@@ -20,6 +20,14 @@ export interface PlaceSheetProps {
   attributes: AttributeDefinition[];
   groups?: AttributeGroup[];
   onClose: () => void;
+  /**
+   * 나가는 중인지. 화면에는 아직 있지만 사용자는 이미 닫았습니다.
+   *
+   * 시트가 스스로 정하지 않습니다 -- 닫히는 길이 닫기 버튼만이 아니라
+   * 필터에서 카테고리가 빠지는 쪽도 있어서, 그건 시트가 아니라 이 시트를
+   * 그릴지 정하는 쪽이 압니다. useSheetExit이 그 판단을 합니다.
+   */
+  closing?: boolean;
   /** 지도가 이 시트에 가린 만큼을 계산할 수 있도록 실제 높이를 알려줍니다. */
   onHeightChange?: (height: number) => void;
   /**
@@ -70,6 +78,7 @@ export function PlaceSheet({
   attributes,
   groups = [],
   onClose,
+  closing = false,
   onHeightChange,
   onWriteReview,
   onEdit,
@@ -170,7 +179,14 @@ export function PlaceSheet({
 
   return (
     <aside
-      className="place-sheet"
+      className={closing ? 'place-sheet place-sheet--closing' : 'place-sheet'}
+      /*
+       * 나가는 중에는 낭독에서 감춥니다.
+       *
+       * 화면에는 아직 남아 있지만 사용자가 이미 닫은 것입니다. 그대로 두면
+       * 닫기를 누른 뒤에도 낭독이 방금 닫은 시트 안을 계속 읽습니다.
+       */
+      aria-hidden={closing || undefined}
       // 제목을 가리킵니다. aria-label로 이름을 한 번 더 적으면 h2와 겹쳐
       // 같은 이름이 두 번 읽힙니다.
       aria-labelledby={nameId}

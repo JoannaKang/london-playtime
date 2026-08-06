@@ -13,6 +13,7 @@ import { ClosureForm } from './edits/ClosureForm';
 import { EditForm } from './edits/EditForm';
 import { postEdit, type EditSubmitter } from './edits/submitEdit';
 import { usePlaces, type PlacesFetcher } from './places/usePlaces';
+import { useSheetExit } from './places/useSheetExit';
 import { createPlaceFinder, type PlaceFinder } from './submit/findPlaceByName';
 import { PinPicker } from './submit/PinPicker';
 import { SubmitButton } from './submit/SubmitButton';
@@ -146,6 +147,14 @@ export default function App({
   );
 
   const selectedPlace = visiblePlaces.find((place) => place.id === selectedPlaceId) ?? null;
+  /*
+   * 시트는 고른 장소가 사라진 뒤에도 잠깐 남아서 미끄러져 나갑니다.
+   *
+   * 그래서 시트를 그릴지는 selectedPlace가 아니라 이쪽이 정합니다. 폼들은
+   * 그대로 selectedPlace를 봅니다 -- 나가는 중인 시트 위로 후기 폼이 열려
+   * 있을 이유가 없습니다.
+   */
+  const { shown: sheetPlace, closing: sheetClosing } = useSheetExit(selectedPlace);
 
   return (
     <main className="app">
@@ -274,10 +283,11 @@ export default function App({
         </p>
       )}
 
-      {selectedPlace ? (
+      {sheetPlace ? (
         <PlaceSheet
-          place={selectedPlace}
-          category={categories.find((c) => c.slug === selectedPlace.categorySlug)}
+          place={sheetPlace}
+          closing={sheetClosing}
+          category={categories.find((c) => c.slug === sheetPlace.categorySlug)}
           attributes={attributes}
           groups={groups}
           onClose={() => setSelectedPlaceId(null)}

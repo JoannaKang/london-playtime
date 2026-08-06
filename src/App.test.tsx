@@ -121,6 +121,28 @@ describe('App', () => {
     ).toBeInTheDocument();
   });
 
+  it('닫아도 시트는 미끄러져 나갈 동안 화면에 남는다', async () => {
+    renderWithMap();
+    await waitFor(() => expect(markerClicks).toHaveLength(IMPORTED_PLACES.length));
+
+    act(() => markerClicks[0]());
+    await screen.findByRole('complementary', { name: IMPORTED_PLACES[0].name });
+
+    await userEvent.click(screen.getByRole('button', { name: '닫기' }));
+
+    // 아직 DOM에 있습니다. 없으면 미끄러져 나갈 것이 없습니다.
+    expect(document.querySelector('.place-sheet--closing')).not.toBeNull();
+    /*
+     * 다만 낭독에서는 이미 빠졌습니다. 사용자가 닫은 것을 계속 읽으면
+     * 닫기를 누른 뒤에도 방금 닫은 시트 안을 훑게 됩니다.
+     */
+    expect(screen.queryByRole('complementary', { name: IMPORTED_PLACES[0].name })).toBeNull();
+
+    // 다 나가면 그 자리에 등록 버튼이 돌아옵니다.
+    expect(await screen.findByRole('button', { name: '장소 등록' })).toBeInTheDocument();
+    expect(document.querySelector('.place-sheet')).toBeNull();
+  });
+
   it('핀에서 후기 쓰기까지 이어진다', async () => {
     const submitReview = vi.fn(async () => ({ ok: true as const }));
     render(
