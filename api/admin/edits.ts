@@ -1,4 +1,5 @@
 import { checkAdmin, readAdminConfig } from '../_adminAuth.js';
+import { attachThumbs } from '../_attachThumbs.js';
 import { linkKind, type PlaceLink } from '../../src/shared/placeLink.js';
 import { handleEditDecide } from '../_editDecide.js';
 import { handleEditQueue, readQueueKind } from '../_editQueue.js';
@@ -8,6 +9,7 @@ import {
   selectPlaces,
   updateEdit,
   updatePlace,
+  uploadPublicImage,
 } from '../_supabase.js';
 import { toStoredEdit } from '../../src/shared/placeEditRow.js';
 
@@ -76,6 +78,13 @@ export default async function handler(request: ApiRequest, response: ApiResponse
         }
         return readStored(found.rows);
       },
+      attachThumbs: (links) =>
+        attachThumbs(links, {
+          fetch: globalThis.fetch,
+          upload: (path, bytes, contentType) =>
+            uploadPublicImage(supabaseConfig, path, bytes, contentType),
+          log: (detail) => console.error('[정정 승인] 썸네일', detail),
+        }),
       loadPlace: async (id) => {
         const found = await selectPlaces(
           supabaseConfig,

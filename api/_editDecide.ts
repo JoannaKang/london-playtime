@@ -65,6 +65,13 @@ export interface EditDecideDeps {
   updatePlace: (id: string, patch: Record<string, unknown>) => Promise<UpdateResult>;
   /** 지금 상태가 from일 때만 바꾸고, 바뀐 행 수를 알려줍니다. */
   updateEdit: (id: string, from: PlaceStatus, patch: Record<string, unknown>) => Promise<UpdateResult>;
+  /**
+   * 링크에 썸네일을 붙입니다. 없으면 글자 카드로 남습니다.
+   *
+   * 선택인 이유는 이것이 남의 서버를 두드리는 일이기 때문입니다. 테스트가
+   * 매번 그걸 흉내내야 하면 정작 보고 싶은 판정 흐름이 묻힙니다.
+   */
+  attachThumbs?: (links: PlaceLink[]) => Promise<PlaceLink[]>;
   now?: () => string;
   log?: (detail: string) => void;
 }
@@ -176,7 +183,12 @@ export async function handleEditDecide(
   const alreadyThere = addedLink
     ? place.links.some((existing) => existing.url === addedLink.url)
     : true;
-  if (addedLink && !alreadyThere) patch.links = [...place.links, addedLink];
+  if (addedLink && !alreadyThere) {
+    // 붙이려는 것에만 썸네일을 받습니다. 이미 달려 있던 것은 승인할 때
+    // 이미 받았습니다.
+    const withThumb = deps.attachThumbs ? await deps.attachThumbs([addedLink]) : [addedLink];
+    patch.links = [...place.links, ...withThumb];
+  }
 
   /*
    * 분류 변경.

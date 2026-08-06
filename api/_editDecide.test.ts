@@ -389,4 +389,46 @@ describe('handleEditDecide', () => {
     expect(patch.links).toHaveLength(2);
     expect((patch.links as { url: string }[])[0].url).toBe('https://x.com/old');
   });
+
+  it('붙이는 링크에만 썸네일을 받는다', async () => {
+    const updatePlace = vi.fn(async () => ({ ok: true as const, changed: 1 }));
+    const attachThumbs = vi.fn(async (links: { url: string; kind: 'video' | 'page' }[]) =>
+      links.map((link) => ({ ...link, thumbPath: '2026-08/x.jpg' })),
+    );
+
+    await handleEditDecide(
+      { id: 'e1', placeId: 'p1', from: 'pending', decision: 'approve' },
+      deps({
+        loadEdit: async () => stored({ link: 'https://x.com/new' }),
+        loadPlace: async () => now({ links: [{ url: 'https://x.com/old', kind: 'page' }] }),
+        updatePlace,
+        attachThumbs,
+      }),
+    );
+
+    // 이미 달려 있던 것은 승인할 때 이미 받았습니다. 또 두드릴 이유가 없습니다.
+    expect(attachThumbs).toHaveBeenCalledWith([{ url: 'https://x.com/new', kind: 'page' }]);
+
+    const patch = (updatePlace.mock.calls[0] as unknown as [string, Record<string, unknown>])[1];
+    expect(patch.links).toEqual([
+      { url: 'https://x.com/old', kind: 'page' },
+      { url: 'https://x.com/new', kind: 'page', thumbPath: '2026-08/x.jpg' },
+    ]);
+  });
+
+  it('썸네일을 붙이는 함수가 없어도 승인된다', async () => {
+    const updatePlace = vi.fn(async () => ({ ok: true as const, changed: 1 }));
+    const result = await handleEditDecide(
+      { id: 'e1', placeId: 'p1', from: 'pending', decision: 'approve' },
+      deps({
+        loadEdit: async () => stored({ link: 'https://x.com/new' }),
+        loadPlace: async () => now(),
+        updatePlace,
+      }),
+    );
+
+    expect(result.status).toBe(200);
+    const patch = (updatePlace.mock.calls[0] as unknown as [string, Record<string, unknown>])[1];
+    expect(patch.links).toEqual([{ url: 'https://x.com/new', kind: 'page' }]);
+  });
 });

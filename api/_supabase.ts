@@ -517,3 +517,44 @@ async function readError(response: Response): Promise<string> {
 function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
+
+/**
+ * 그림 하나를 공개 버킷에 바로 넣습니다.
+ *
+ * 후기 사진과 다른 길입니다. 후기는 브라우저가 서명 주소를 받아 직접
+ * 올리지만, 링크 썸네일은 서버가 남의 페이지에서 받아온 것이라 이미 서버
+ * 손안에 있습니다. 굳이 서명 주소를 만들어 우리가 우리에게 올릴 이유가
+ * 없습니다.
+ *
+ * 승인 시점에만 부릅니다. 대기 버킷을 거치지 않는 것도 그래서입니다 --
+ * 관리자가 이미 그 링크를 보고 올리기로 정한 뒤입니다.
+ */
+export async function uploadPublicImage(
+  config: SupabaseConfig,
+  path: string,
+  bytes: ArrayBuffer,
+  contentType: string,
+): Promise<{ ok: true } | { ok: false; detail: string }> {
+  try {
+    const response = await fetch(
+      `${config.url}/storage/v1/object/place-photos/${path}`,
+      {
+        method: 'POST',
+        headers: {
+          apikey: config.secretKey,
+          authorization: `Bearer ${config.secretKey}`,
+          'content-type': contentType,
+          // 같은 경로가 이미 있으면 덮어씁니다. 승인을 두 번 눌러도
+          // 버킷에 쓰레기가 쌓이지 않습니다.
+          'x-upsert': 'true',
+        },
+        body: bytes,
+      },
+    );
+
+    if (!response.ok) return { ok: false, detail: await readError(response) };
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, detail: error instanceof Error ? error.message : String(error) };
+  }
+}
