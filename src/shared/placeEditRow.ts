@@ -44,6 +44,37 @@ export interface QueuedEdit {
   createdAt: string;
 }
 
+/**
+ * 판정할 때 필요한 제안의 알맹이.
+ *
+ * 장소 맥락이 없습니다. 판정 경로는 장소를 따로, 그것도 판정 직전에 다시
+ * 읽기 때문입니다 -- 큐가 담아준 스냅숏으로 반영하면 그 사이의 변경을
+ * 덮어씁니다.
+ */
+export interface StoredEdit {
+  changes: AttributeChanges;
+  newCategorySlug: string | null;
+  closed: boolean;
+}
+
+/**
+ * 제안의 알맹이만 읽습니다.
+ *
+ * toEdit과 이 함수가 changes 좁히는 규칙을 같이 씁니다. 두 벌로 두면 화면이
+ * 그린 줄과 서버가 반영하는 줄이 어긋납니다 -- 그게 어긋나면 관리자가 본
+ * 것과 다른 값이 지도에 올라갑니다.
+ */
+export function toStoredEdit(raw: unknown): StoredEdit | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const row = raw as Record<string, unknown>;
+
+  return {
+    changes: readChanges(row.changes),
+    newCategorySlug: text(row.category_slug),
+    closed: row.closed === true,
+  };
+}
+
 const STATUSES: PlaceStatus[] = ['pending', 'approved', 'rejected'];
 
 /**
@@ -70,9 +101,10 @@ export function toEdit(raw: unknown): QueuedEdit | null {
   // 카드를 그리느니 줄에서 빼는 편이 낫습니다.
   if (!place) return null;
 
-  const changes = readChanges(row.changes);
-  const newCategorySlug = text(row.category_slug);
-  const closed = row.closed === true;
+  const stored = toStoredEdit(row);
+  if (!stored) return null;
+
+  const { changes, newCategorySlug, closed } = stored;
   const note = text(row.note);
 
   /*

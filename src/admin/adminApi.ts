@@ -31,6 +31,23 @@ export interface DecideInput {
 /** 후기 거절 사유. 장소와 목록이 다릅니다 — person이 있고 duplicate는 없습니다. */
 export type ReviewRejectNote = 'spam' | 'person' | 'thin';
 
+/** 정정 거절 사유. 사진이 없어 person이 없고, 그새 바뀐 경우가 따로 있습니다. */
+export type EditRejectNote = 'spam' | 'wrong' | 'stale';
+
+export interface EditDecideInput {
+  id: string;
+  /** 어느 장소를 고치는지. 서버가 그 행을 다시 읽어 반영합니다. */
+  placeId: string;
+  /** 내가 보고 있던 제안의 상태. 서버는 지금도 이것과 같을 때만 바꿉니다. */
+  from: PlaceRecord['status'];
+  /** 되돌리기가 없습니다. 승인이 places를 고치고 나면 되돌릴 수 없습니다. */
+  decision: 'approve' | 'reject';
+  reason?: EditRejectNote;
+  /** 반영할 속성 키. 안 보내면 전부입니다. 빈 배열은 "한 줄도"입니다. */
+  applyKeys?: string[];
+  applyCategory?: boolean;
+}
+
 export interface ReviewDecideInput {
   id: string;
   /** 내가 보고 있던 상태. 서버는 지금도 이것과 같을 때만 바꿉니다. */
@@ -56,6 +73,7 @@ export interface AdminApi {
   fetchReviews: (kind: 'pending' | 'reviewed') => Promise<ApiResult<QueuedReview[]>>;
   decideReview: (input: ReviewDecideInput) => Promise<ApiResult<void>>;
   fetchEdits: (kind: 'pending' | 'reviewed') => Promise<ApiResult<QueuedEdit[]>>;
+  decideEdit: (input: EditDecideInput) => Promise<ApiResult<void>>;
 }
 
 export interface AdminApiDeps {
@@ -134,6 +152,25 @@ export function createAdminApi({ config, session, onSession }: AdminApiDeps): Ad
         const body = (await response.json()) as { edits?: unknown };
         const edits = body?.edits;
         return { ok: true, value: Array.isArray(edits) ? (edits as QueuedEdit[]) : [] };
+      } catch {
+        return { ok: false, message: '연결이 끊겼어요. 다시 시도해주세요.' };
+      }
+    },
+
+    async decideEdit(input) {
+      try {
+        const response = await send('/api/admin/edits', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(input),
+        });
+        if (!response) return expired();
+        if (response.status === 401 || response.status === 403) return expired();
+        // 409는 "이미 처리했어요" 또는 "그 장소가 지금 지도에 없어요"입니다.
+        // 서버가 준 문구를 그대로 씁니다.
+        if (!response.ok) return { ok: false, message: await readMessage(response) };
+
+        return { ok: true, value: undefined };
       } catch {
         return { ok: false, message: '연결이 끊겼어요. 다시 시도해주세요.' };
       }

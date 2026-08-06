@@ -118,6 +118,7 @@ export async function handleEditDecide(
       deps.log?.(downed.detail);
       return { status: 502, body: { message: '지도에서 내리지 못했어요. 다시 눌러주세요.' } };
     }
+    if (downed.changed === 0) return gone();
 
     return finish(deps, id, from, { status: 'approved', reviewed_at: now, review_note: null });
   }
@@ -170,6 +171,15 @@ export async function handleEditDecide(
        */
       return { status: 502, body: { message: '반영하지 못했어요. 다시 눌러주세요.' } };
     }
+
+    /*
+     * 아무 행도 안 바뀌었습니다.
+     *
+     * 반영은 지도에 올라가 있는 장소에만 합니다. 그 사이 장소가 내려갔으면
+     * 여기로 옵니다. 실패로 다루지 않으면 제안이 승인으로 닫히는데 지도에는
+     * 아무 일도 안 일어난 채 남습니다 -- 가장 조용한 실패입니다.
+     */
+    if (saved.changed === 0) return gone();
   }
 
   /*
@@ -246,6 +256,11 @@ async function finish(
   }
 
   return { status: 200, body: { message: '처리했어요.' } };
+}
+
+/** 반영할 장소가 지도에 없습니다. 제안은 대기로 남겨 다시 볼 수 있게 합니다. */
+function gone(): EditDecideResponse {
+  return { status: 409, body: { message: '그 장소가 지금 지도에 없어요. 장소 줄을 먼저 봐주세요.' } };
 }
 
 function bad(message: string): EditDecideResponse {

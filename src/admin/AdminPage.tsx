@@ -13,6 +13,7 @@ import {
   createAdminApi,
   type AdminApi,
   type DecideInput,
+  type EditDecideInput,
   type ReviewDecideInput,
 } from './adminApi';
 import {
@@ -257,16 +258,46 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
   };
 
   /*
-   * 정정 판정은 아직 서버로 가지 않습니다.
+   * 정정 판정.
    *
-   * 반영은 places를 실제로 고치는 일이라 다음 단계입니다. 지금 조용히
-   * 성공을 돌려주면 관리자가 반영된 줄 알고 넘어가고, 지도는 그대로입니다 --
-   * 그게 가장 나쁜 실패라서 대신 그렇게 말합니다.
+   * 승인이 지도의 장소를 실제로 고칩니다. 성공하면 줄을 다시 받아옵니다 --
+   * 반영된 값이 다음 카드의 "지금 값"으로 들어가야, 같은 속성을 고치려는
+   * 다음 제안이 그새 바뀐 줄로 제대로 걸립니다.
    */
-  const decideEdit = async (_input: EditDecision) => ({
-    ok: false,
-    message: '아직 반영 기능을 잇는 중이에요. 지금은 판정할 수 없어요.',
-  });
+  const decideEdit = async (input: EditDecision) => {
+    if (!session) return { ok: false, message: '다시 로그인해 주세요.' };
+
+    const asked: EditDecideInput =
+      input.decision === 'approve'
+        ? {
+            id: input.id,
+            placeId: input.placeId,
+            from: 'pending',
+            decision: 'approve',
+            applyKeys: input.applyKeys,
+            applyCategory: input.applyCategory,
+          }
+        : {
+            id: input.id,
+            placeId: input.placeId,
+            from: 'pending',
+            decision: 'reject',
+            reason: input.reason,
+          };
+
+    const result = await depsRef.current.makeApi(session, setSession).decideEdit(asked);
+    if (result.ok) {
+      refresh();
+      return { ok: true };
+    }
+
+    if (result.expired) {
+      signOut();
+      setSession(null);
+      setPhase({ name: 'login' });
+    }
+    return { ok: false, message: result.message };
+  };
 
   const leave = () => {
     signOut();

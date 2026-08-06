@@ -239,6 +239,41 @@ export async function selectEdits(config: SupabaseConfig, query: string): Promis
 }
 
 /**
+ * 정정 제안 한 건의 상태를 바꿉니다.
+ *
+ * updatePlace와 같은 관용구입니다 -- 지금 상태가 from일 때만 바꾸고, 바뀐
+ * 행을 돌려받아 셉니다. 0이면 실패가 아니라 "네가 본 상태가 아니다"입니다.
+ */
+export async function updateEdit(
+  config: SupabaseConfig,
+  id: string,
+  from: string,
+  patch: Record<string, unknown>,
+): Promise<UpdateResult> {
+  const query = `id=eq.${encodeURIComponent(id)}&status=eq.${encodeURIComponent(from)}`;
+
+  try {
+    const response = await fetch(`${config.url}/rest/v1/place_edits?${query}`, {
+      method: 'PATCH',
+      headers: {
+        'content-type': 'application/json',
+        apikey: config.secretKey,
+        authorization: `Bearer ${config.secretKey}`,
+        prefer: 'return=representation',
+      },
+      body: JSON.stringify(patch),
+    });
+
+    if (!response.ok) return { ok: false, detail: await readError(response) };
+
+    const rows: unknown = await response.json();
+    return { ok: true, changed: Array.isArray(rows) ? rows.length : 0 };
+  } catch (error) {
+    return { ok: false, detail: `요청 실패: ${describe(error)}` };
+  }
+}
+
+/**
  * 후기를 조회합니다.
  *
  * 비밀 키를 쓰므로 접근 규칙을 건너뜁니다. 즉 미승인 후기도 보입니다.

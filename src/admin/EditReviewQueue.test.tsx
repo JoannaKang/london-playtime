@@ -46,8 +46,10 @@ describe('EditReviewQueue', () => {
     await userEvent.click(screen.getByRole('button', { name: '승인' }));
 
     // 어느 줄을 뺐는지, 어느 줄이 낡았는지 아는 것은 카드뿐입니다.
+    // placeId가 함께 가야 서버가 반영 직전에 그 장소를 다시 읽습니다.
     expect(onDecide).toHaveBeenCalledWith({
       id: 'e1',
+      placeId: 'scenery',
       decision: 'approve',
       applyKeys: ['highChair'],
       applyCategory: true,
@@ -71,7 +73,12 @@ describe('EditReviewQueue', () => {
     await userEvent.click(screen.getByRole('button', { name: '거절' }));
     await userEvent.click(screen.getByRole('button', { name: '사실과 달라요' }));
 
-    expect(onDecide).toHaveBeenCalledWith({ id: 'e1', decision: 'reject', reason: 'wrong' });
+    expect(onDecide).toHaveBeenCalledWith({
+      id: 'e1',
+      placeId: 'scenery',
+      decision: 'reject',
+      reason: 'wrong',
+    });
   });
 
   it('나중에는 서버를 부르지 않고 줄 뒤로 보낸다', async () => {

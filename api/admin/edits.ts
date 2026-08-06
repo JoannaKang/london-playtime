@@ -1,26 +1,35 @@
 import { checkAdmin, readAdminConfig } from '../_adminAuth.js';
+import { handleEditDecide } from '../_editDecide.js';
 import { handleEditQueue, readQueueKind } from '../_editQueue.js';
-import { readSupabaseConfig, selectEdits } from '../_supabase.js';
+import {
+  readSupabaseConfig,
+  selectEdits,
+  selectPlaces,
+  updateEdit,
+  updatePlace,
+} from '../_supabase.js';
+import { toStoredEdit } from '../../src/shared/placeEditRow.js';
 
 /**
- * GET /api/admin/edits — 정정 제안 줄을 봅니다.
+ * /api/admin/edits — 정정 제안 줄을 보고(GET) 판정합니다(POST).
  *
  * 껍데기입니다. 인증을 지나고 판단을 부르는 일만 합니다.
  *
- * 판정(POST)은 아직 없습니다. 화면부터 만들고 다음에 잇습니다 -- 반영은
- * places를 실제로 고치는 일이라, 무엇이 반영되는지 눈으로 확인할 수 있는
- * 카드가 먼저 있어야 합니다.
+ * 이 파일의 POST가 이 서비스에서 유일하게 승인된 장소를 고치는 길입니다.
+ * 그래서 관리자 확인이 가장 먼저입니다 -- 접근 규칙은 여기를 막지 못합니다.
+ * 비밀 키가 규칙을 건너뛰기 때문에, 여기서 막지 않으면 아무 데서도
+ * 막히지 않습니다.
  *
  * place_edits에는 공개 정책이 하나도 없어서 이 경로가 그 표를 볼 수 있는
- * 유일한 문입니다. 접근 규칙은 여기를 막지 못합니다 -- 비밀 키가 규칙을
- * 건너뛰기 때문입니다. 여기서 막지 않으면 아무 데서도 막히지 않습니다.
+ * 유일한 문이기도 합니다.
  */
 
-interface ApiRequest {
+interface ApiRequest extends AsyncIterable<Buffer | string> {
   method?: string;
   headers?: Record<string, string | string[] | undefined>;
   query?: Record<string, string | string[] | undefined>;
   url?: string;
+  body?: unknown;
 }
 
 interface ApiResponse {
@@ -30,7 +39,8 @@ interface ApiResponse {
 
 export default async function handler(request: ApiRequest, response: ApiResponse) {
   try {
-    if (request.method !== 'GET') {
+    const method = request.method;
+    if (method !== 'GET' && method !== 'POST') {
       return send(response, 405, '이 주소로는 할 수 없어요.');
     }
 
@@ -44,9 +54,48 @@ export default async function handler(request: ApiRequest, response: ApiResponse
     const admin = await checkAdmin(adminConfig, header(request, 'authorization'));
     if (!admin.ok) return send(response, admin.status, admin.message);
 
-    const outcome = await handleEditQueue(readQueueKind(param(request, 'status')), {
-      select: (query) => selectEdits(supabaseConfig, query),
-      log: (detail) => console.error('[정정 승인] 조회 실패', detail),
+    if (method === 'GET') {
+      const outcome = await handleEditQueue(readQueueKind(param(request, 'status')), {
+        select: (query) => selectEdits(supabaseConfig, query),
+        log: (detail) => console.error('[정정 승인] 조회 실패', detail),
+      });
+
+      return void response.status(outcome.status).json(outcome.body);
+    }
+
+    const outcome = await handleEditDecide(await readBody(request), {
+      loadEdit: async (id) => {
+        const found = await selectEdits(
+          supabaseConfig,
+          `select=changes,category_slug,closed&id=eq.${encodeURIComponent(id)}&limit=1`,
+        );
+        if (!found.ok) {
+          console.error('[정정 승인] 판정 대상 조회 실패', found.detail);
+          return null;
+        }
+        return readStored(found.rows);
+      },
+      loadPlace: async (id) => {
+        const found = await selectPlaces(
+          supabaseConfig,
+          `select=category_slug,attributes&id=eq.${encodeURIComponent(id)}&limit=1`,
+        );
+        if (!found.ok) {
+          console.error('[정정 승인] 장소 조회 실패', found.detail);
+          return null;
+        }
+        return readPlace(found.rows);
+      },
+      /*
+       * 지도에 올라가 있는 장소만 고칩니다.
+       *
+       * 그 사이 내려간 장소를 되살리듯 고치면, 관리자가 장소 줄에서 내린
+       * 판단이 정정 줄에서 조용히 뒤집힙니다. 조건에 안 맞으면 0행이
+       * 바뀌고 판단 쪽이 그걸 알아봅니다.
+       */
+      updatePlace: (id, patch) => updatePlace(supabaseConfig, id, 'approved', patch),
+      updateEdit: (id, from, patch) => updateEdit(supabaseConfig, id, from, patch),
+      log: (detail) => console.error('[정정 승인] 판정 실패', detail),
     });
 
     response.status(outcome.status).json(outcome.body);
@@ -79,6 +128,45 @@ function param(request: ApiRequest, name: string): string | undefined {
 
 function first(raw: string | string[] | undefined): string | undefined {
   return Array.isArray(raw) ? raw[0] : raw;
+}
+
+/** 판정할 제안의 알맹이. 장소는 따로, 판정 직전에 다시 읽습니다. */
+function readStored(rows: unknown) {
+  if (!Array.isArray(rows) || rows.length === 0) return null;
+  return toStoredEdit(rows[0]);
+}
+
+/** 지금 장소. 분류를 못 읽으면 반영할 기준이 없습니다. */
+function readPlace(rows: unknown) {
+  if (!Array.isArray(rows) || rows.length === 0) return null;
+  const { category_slug, attributes } = rows[0] as Record<string, unknown>;
+  if (typeof category_slug !== 'string' || category_slug.length === 0) return null;
+
+  return {
+    categorySlug: category_slug,
+    attributes:
+      typeof attributes === 'object' && attributes !== null && !Array.isArray(attributes)
+        ? (attributes as Record<string, never>)
+        : {},
+  };
+}
+
+async function readBody(request: ApiRequest): Promise<unknown> {
+  if (request.body !== undefined && request.body !== null) {
+    return typeof request.body === 'string' ? parse(request.body) : request.body;
+  }
+
+  const chunks: string[] = [];
+  for await (const chunk of request) chunks.push(chunk.toString());
+  return parse(chunks.join(''));
+}
+
+function parse(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
 }
 
 function send(response: ApiResponse, status: number, message: string): void {

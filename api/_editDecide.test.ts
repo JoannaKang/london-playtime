@@ -186,6 +186,35 @@ describe('handleEditDecide', () => {
     expect(d.updateEdit).not.toHaveBeenCalled();
   });
 
+  it('그 사이 장소가 지도에서 내려갔으면 제안을 닫지 않는다', async () => {
+    const d = deps({
+      updatePlace: vi.fn(async () => ({ ok: true as const, changed: 0 })),
+    });
+
+    const outcome = await handleEditDecide(approve(), d);
+
+    /*
+     * 반영은 지도에 올라가 있는 장소에만 합니다. 실패로 다루지 않으면
+     * 제안이 승인으로 닫히는데 지도에는 아무 일도 안 일어난 채 남습니다 --
+     * 가장 조용한 실패입니다.
+     */
+    expect(outcome.status).toBe(409);
+    expect(outcome.body.message).toContain('지도에 없어요');
+    expect(d.updateEdit).not.toHaveBeenCalled();
+  });
+
+  it('폐업도 장소가 이미 없으면 제안을 닫지 않는다', async () => {
+    const d = deps({
+      loadEdit: vi.fn(async () => stored({ closed: true, changes: {} })),
+      updatePlace: vi.fn(async () => ({ ok: true as const, changed: 0 })),
+    });
+
+    const outcome = await handleEditDecide(approve(), d);
+
+    expect(outcome.status).toBe(409);
+    expect(d.updateEdit).not.toHaveBeenCalled();
+  });
+
   it('내가 본 상태가 아니면 바꾸지 않는다', async () => {
     const d = deps({ updateEdit: vi.fn(async () => ({ ok: true as const, changed: 0 })) });
 

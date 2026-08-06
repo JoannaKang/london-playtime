@@ -64,6 +64,7 @@ const quietReviews = {
   fetchReviews: async () => ({ ok: true as const, value: [] }),
   decideReview: async () => ({ ok: true as const, value: undefined }),
   fetchEdits: async () => ({ ok: true as const, value: [] }),
+  decideEdit: async () => ({ ok: true as const, value: undefined }),
 };
 
 const correction: QueuedEdit = {
@@ -226,6 +227,7 @@ describe('AdminPage', () => {
         fetchReviews,
         decideReview: async () => ({ ok: true, value: undefined }),
         fetchEdits: async () => ({ ok: true, value: [] }),
+        decideEdit: async () => ({ ok: true, value: undefined }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -249,6 +251,7 @@ describe('AdminPage', () => {
         fetchReviews: async () => ({ ok: true, value: [visit] }),
         decideReview: async () => ({ ok: true, value: undefined }),
         fetchEdits: async () => ({ ok: true, value: [] }),
+        decideEdit: async () => ({ ok: true, value: undefined }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -273,6 +276,7 @@ describe('AdminPage', () => {
         fetchReviews: async () => ({ ok: true, value: [] }),
         decideReview: async () => ({ ok: true, value: undefined }),
         fetchEdits,
+        decideEdit: async () => ({ ok: true, value: undefined }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -284,7 +288,8 @@ describe('AdminPage', () => {
     expect(await screen.findByText('하이체어')).toBeInTheDocument();
   });
 
-  it('반영을 아직 못 한다는 사실을 조용히 넘기지 않는다', async () => {
+  it('정정 승인은 무엇을 반영할지까지 실어 보낸다', async () => {
+    const decideEdit = vi.fn(async () => ({ ok: true as const, value: undefined }));
     setup({
       resume: async () => session,
       makeApi: () => ({
@@ -293,6 +298,7 @@ describe('AdminPage', () => {
         fetchReviews: async () => ({ ok: true, value: [] }),
         decideReview: async () => ({ ok: true, value: undefined }),
         fetchEdits: async () => ({ ok: true, value: [correction] }),
+        decideEdit,
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -302,10 +308,67 @@ describe('AdminPage', () => {
     await userEvent.click(screen.getByRole('button', { name: '승인' }));
 
     /*
-     * 조용히 성공을 돌려주면 관리자가 반영된 줄 알고 넘어가고, 지도는
-     * 그대로입니다. 그게 가장 나쁜 실패라서 대신 그렇게 말합니다.
+     * placeId가 함께 가야 서버가 반영 직전에 그 장소를 다시 읽습니다.
+     * from은 pending입니다 -- 대기 줄에 있던 것만 판정하니까요.
      */
-    expect(await screen.findByRole('alert')).toHaveTextContent(/아직 반영 기능을 잇는 중/);
+    expect(decideEdit).toHaveBeenCalledWith({
+      id: 'e1',
+      placeId: 'a',
+      from: 'pending',
+      decision: 'approve',
+      applyKeys: ['highChair'],
+      applyCategory: false,
+    });
+  });
+
+  it('정정을 반영하면 줄을 다시 받아온다', async () => {
+    const fetchEdits = vi.fn(async () => ({ ok: true as const, value: [correction] }));
+    setup({
+      resume: async () => session,
+      makeApi: () => ({
+        fetchQueue: async () => ({ ok: true, value: [pending] }),
+        decide: async () => ({ ok: true, value: undefined }),
+        fetchReviews: async () => ({ ok: true, value: [] }),
+        decideReview: async () => ({ ok: true, value: undefined }),
+        fetchEdits,
+        decideEdit: async () => ({ ok: true, value: undefined }),
+      }),
+    });
+    await screen.findByRole('heading', { name: 'Scenery' });
+    await userEvent.click(screen.getByRole('tab', { name: '정정' }));
+    await screen.findByText('하이체어');
+    const before = fetchEdits.mock.calls.length;
+
+    await userEvent.click(screen.getByRole('button', { name: '승인' }));
+
+    /*
+     * 반영된 값이 다음 카드의 "지금 값"으로 들어가야, 같은 속성을 고치려는
+     * 다음 제안이 그새 바뀐 줄로 제대로 걸립니다. 안 받아오면 방금 반영한
+     * 것을 모른 채 판정하게 됩니다.
+     */
+    expect(fetchEdits.mock.calls.length).toBeGreaterThan(before);
+  });
+
+  it('정정 판정이 실패하면 그렇게 말한다', async () => {
+    setup({
+      resume: async () => session,
+      makeApi: () => ({
+        fetchQueue: async () => ({ ok: true, value: [pending] }),
+        decide: async () => ({ ok: true, value: undefined }),
+        fetchReviews: async () => ({ ok: true, value: [] }),
+        decideReview: async () => ({ ok: true, value: undefined }),
+        fetchEdits: async () => ({ ok: true, value: [correction] }),
+        decideEdit: async () => ({ ok: false, message: '그 장소가 지금 지도에 없어요.' }),
+      }),
+    });
+    await screen.findByRole('heading', { name: 'Scenery' });
+    await userEvent.click(screen.getByRole('tab', { name: '정정' }));
+    await screen.findByText('하이체어');
+
+    await userEvent.click(screen.getByRole('button', { name: '승인' }));
+
+    // 조용히 넘어가면 관리자는 반영된 줄 알고, 지도는 그대로입니다.
+    expect(await screen.findByRole('alert')).toHaveTextContent('그 장소가 지금 지도에 없어요.');
   });
 
   it('후기 판정도 후기 쪽으로 보낸다', async () => {
@@ -319,6 +382,7 @@ describe('AdminPage', () => {
         fetchReviews: async () => ({ ok: true, value: [visit] }),
         decideReview,
         fetchEdits: async () => ({ ok: true, value: [] }),
+        decideEdit: async () => ({ ok: true, value: undefined }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });

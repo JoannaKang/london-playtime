@@ -24,10 +24,22 @@ export interface EditReviewQueueProps {
   onDecide: (input: EditDecision) => Promise<{ ok: boolean; message?: string }>;
 }
 
-/** 카드가 정한 것. 서버로 보내는 모양은 부르는 쪽이 만듭니다. */
+/**
+ * 카드가 정한 것. 서버로 보내는 모양은 부르는 쪽이 만듭니다.
+ *
+ * placeId를 함께 실어 보냅니다. 서버가 반영 직전에 그 장소를 다시 읽어야
+ * 하는데, 제안 id만으로 찾게 하면 조회가 한 번 더 늘고 그 사이 값이 또
+ * 바뀔 틈이 생깁니다.
+ */
 export type EditDecision =
-  | { id: string; decision: 'approve'; applyKeys: string[]; applyCategory: boolean }
-  | { id: string; decision: 'reject'; reason: EditRejectNote };
+  | {
+      id: string;
+      placeId: string;
+      decision: 'approve';
+      applyKeys: string[];
+      applyCategory: boolean;
+    }
+  | { id: string; placeId: string; decision: 'reject'; reason: EditRejectNote };
 
 type Phase = { name: 'idle' } | { name: 'sending' } | { name: 'failed'; message: string };
 
@@ -98,9 +110,17 @@ export function EditReviewQueue({
          * 어느 줄을 뺐는지, 어느 줄이 낡았는지 아는 것은 카드뿐입니다.
          */
         onApprove={(applyKeys, applyCategory) =>
-          send({ id: current.id, decision: 'approve', applyKeys, applyCategory })
+          send({
+            id: current.id,
+            placeId: current.placeId,
+            decision: 'approve',
+            applyKeys,
+            applyCategory,
+          })
         }
-        onReject={(reason) => send({ id: current.id, decision: 'reject', reason })}
+        onReject={(reason) =>
+          send({ id: current.id, placeId: current.placeId, decision: 'reject', reason })
+        }
         onSkip={() => setSkipped((ids) => [...ids, current.id])}
       />
 
