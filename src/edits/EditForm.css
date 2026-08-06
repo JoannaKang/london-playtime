@@ -7,6 +7,10 @@
  *
  * 시트 안에 넣지 않는 이유는 세로입니다. 속성이 열 개가 넘는데 시트의
  * 남은 높이에 밀어 넣으면 좁은 창으로 긴 목록을 훑게 됩니다.
+ *
+ * 폐업 신고(ClosureForm)도 이 파일을 씁니다. 서버가 보기에 같은 제안이고,
+ * 쓰는 사람에게도 "이 장소 정보에 문제가 있어요"라는 같은 자리입니다.
+ * 껍데기가 다르면 한쪽을 쓴 사람이 다른 쪽에서 다시 익혀야 합니다.
  */
 
 .edit-form {
@@ -92,6 +96,58 @@
   padding: var(--space-3) var(--space-4) calc(env(safe-area-inset-bottom, 0px) + var(--space-4));
   border-top: 1px solid var(--border-hairline);
   background: var(--surface);
+}
+
+/*
+ * 되돌리기 어려운 판정이라는 경고.
+ *
+ * 본문 맨 위입니다. 적고 나서 보내기 버튼 위에서 처음 알게 되면 이미 마음을
+ * 정한 뒤입니다. 붉은 띠를 왼쪽에 세워 안내문과 다른 종류라고 자리로 말합니다.
+ */
+.edit-form__warn {
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3);
+  border-left: 3px solid var(--danger);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--surface-sunken);
+  color: var(--text-on-sunken);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+/*
+ * 글 쓰는 칸.
+ *
+ * 세로로 못 늘립니다. 늘리면 발판이 화면 밖으로 밀려서, 다 쓰고 나서
+ * 보내기를 찾으러 스크롤해야 합니다.
+ */
+.edit-form__field {
+  display: block;
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-body);
+  line-height: 1.6;
+  resize: none;
+}
+
+.edit-form__field:focus-visible {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: var(--focus-ring);
+}
+
+.edit-form__count {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 /*
