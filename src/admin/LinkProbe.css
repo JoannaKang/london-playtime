@@ -137,3 +137,10 @@
   max-height: 40dvh;
   overflow-y: auto;
 }
+
+/* 그림이 oEmbed에서 왔는지 페이지에서 왔는지. 길이 갈리므로 표시가 필요합니다. */
+.link-probe__from {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

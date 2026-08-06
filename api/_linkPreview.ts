@@ -22,6 +22,12 @@
 
 const OEMBED = 'https://graph.facebook.com/v25.0/instagram_oembed';
 
+/** 페이지에서 훑어볼 앞부분. meta 태그는 head에 있으므로 이만큼이면 넘칩니다. */
+const PAGE_SCAN = 200_000;
+
+/** 화면에 보여줄 앞머리. 무엇이 왔는지 눈으로 가늠할 만큼만. */
+const HEAD_KEEP = 600;
+
 /** 게시물·릴스가 사는 곳. 서브도메인은 받지 않습니다. */
 const HOSTS = new Set(['instagram.com', 'www.instagram.com']);
 
@@ -29,6 +35,28 @@ export interface ProbeDeps {
   fetch: typeof globalThis.fetch;
   /** 실패 사유를 남깁니다. 관리자 화면에는 raw로 따로 갑니다. */
   log?: (detail: string) => void;
+}
+
+/**
+ * 게시물 페이지에서 직접 읽은 것.
+ *
+ * oEmbed가 썸네일을 안 주기로 한 뒤 메타가 가리킨 길입니다 — "게시물의
+ * HTML 메타데이터를 직접 읽어 알아서 만들라". 메신저의 링크 카드가
+ * 원래부터 하던 일이기도 합니다.
+ *
+ * 여기서 알고 싶은 건 하나입니다. 인스타가 우리 서버에게 og:image를
+ * 주는가, 아니면 로그인 벽을 주는가.
+ */
+export interface PagePeek {
+  status: number;
+  ogImage?: string;
+  ogTitle?: string;
+  /** og:image 주소가 죽는 시각. 찍히면 복사해두는 수밖에 없습니다. */
+  expiresAt?: string;
+  /** 로그인 벽으로 보이는지. 그렇다면 자동 썸네일 길은 막힌 것입니다. */
+  looksLikeLogin?: boolean;
+  /** 받은 글의 앞머리. 무엇이 왔는지 눈으로 보는 용도입니다. */
+  head?: string;
 }
 
 export interface ProbeResult {
@@ -50,6 +78,8 @@ export interface ProbeResult {
     };
     /** 메타가 실제로 준 것. 정찰의 본체라 다듬지 않고 그대로 담습니다. */
     raw?: unknown;
+    /** 게시물 페이지를 직접 열어본 결과. */
+    page?: PagePeek;
   };
 }
 
@@ -81,7 +111,76 @@ export async function probeInstagram(
     return { status: 200, body: { message: `인스타그램이 거절했어요 (${response.status})`, raw } };
   }
 
-  return { status: 200, body: { found: read(raw), raw } };
+  return { status: 200, body: { found: read(raw), raw, page: await peek(url, deps) } };
+}
+
+/**
+ * 게시물 페이지를 직접 열어 og:* 를 읽습니다.
+ *
+ * 실패해도 정찰 전체를 무너뜨리지 않습니다. oEmbed 결과만으로도 절반은
+ * 답이 나오고, 여기서 못 읽었다는 사실 자체가 나머지 절반의 답입니다.
+ *
+ * 인스타 게시물 페이지는 스크립트가 수 MB입니다. 우리가 보는 것은 head의
+ * meta 태그뿐이라 앞부분만 남기고 버립니다.
+ */
+async function peek(url: string, deps: ProbeDeps): Promise<PagePeek> {
+  let response: Response;
+  try {
+    response = await deps.fetch(url);
+  } catch (error) {
+    deps.log?.(`페이지 ${String(error)}`);
+    return { status: 0 };
+  }
+
+  let html: string;
+  try {
+    html = (await response.text()).slice(0, PAGE_SCAN);
+  } catch {
+    return { status: response.status };
+  }
+
+  const ogImage = meta(html, 'og:image');
+
+  return {
+    status: response.status,
+    ...(ogImage ? { ogImage } : {}),
+    ...(meta(html, 'og:title') ? { ogTitle: meta(html, 'og:title') } : {}),
+    ...(ogImage && expiryOf(ogImage) ? { expiresAt: expiryOf(ogImage) } : {}),
+    // 로그인 벽은 대개 og:image 없이 로그인 화면만 옵니다. 단정하지 않고
+    // 신호로만 답니다 -- head를 함께 보내니 사람이 확인할 수 있습니다.
+    ...(!ogImage && /loginForm|accounts\/login/i.test(html) ? { looksLikeLogin: true } : {}),
+    head: html.slice(0, HEAD_KEEP),
+  };
+}
+
+/**
+ * head에서 og 값 하나를 뽑습니다.
+ *
+ * property가 먼저 오는 형태와 content가 먼저 오는 형태를 둘 다 봅니다.
+ * 어느 쪽인지 가정하면 그 가정 하나로 아무것도 못 읽습니다.
+ */
+function meta(html: string, key: string): string | undefined {
+  const escaped = key.replace(':', '\\:');
+  const patterns = [
+    new RegExp(`<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=["']([^"']*)["']`, 'i'),
+    new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]+(?:property|name)=["']${escaped}["']`, 'i'),
+  ];
+
+  for (const pattern of patterns) {
+    const found = pattern.exec(html);
+    if (found?.[1]) return decode(found[1]);
+  }
+  return undefined;
+}
+
+/** meta의 content는 실체 참조로 인코딩돼 옵니다. 주소의 &amp;가 특히 그렇습니다. */
+function decode(value: string): string {
+  return value
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
 }
 
 /** 인스타 게시물 주소일 때만 돌려줍니다. 아니면 undefined. */

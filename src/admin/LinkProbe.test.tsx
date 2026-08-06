@@ -98,3 +98,71 @@ describe('LinkProbe', () => {
     expect(probe).toHaveBeenCalledTimes(1);
   });
 });
+
+/*
+ * 게시물 페이지 쪽.
+ *
+ * oEmbed가 thumbnail_url을 없앤 뒤로 그림이 올 수 있는 곳은 여기뿐입니다.
+ */
+describe('LinkProbe 게시물 페이지', () => {
+  it('페이지에서 온 그림도 그려본다', async () => {
+    render(
+      <LinkProbe probe={answering({ page: { status: 200, ogImage: 'https://x/og.jpg' } })} />,
+    );
+    await ask();
+
+    expect(await screen.findByAltText('가져온 썸네일')).toHaveAttribute('src', 'https://x/og.jpg');
+    // 어느 길로 온 그림인지가 다음 설계를 가릅니다.
+    expect(screen.getByText('게시물 페이지에서 온 그림')).toBeInTheDocument();
+  });
+
+  it('oEmbed 것이 있으면 그쪽을 먼저 쓴다', async () => {
+    render(
+      <LinkProbe
+        probe={answering({
+          found: { thumbnailUrl: 'https://x/oembed.jpg' },
+          page: { status: 200, ogImage: 'https://x/og.jpg' },
+        })}
+      />,
+    );
+    await ask();
+
+    expect(await screen.findByAltText('가져온 썸네일')).toHaveAttribute(
+      'src',
+      'https://x/oembed.jpg',
+    );
+    expect(screen.getByText('oEmbed에서 온 그림')).toBeInTheDocument();
+  });
+
+  it('og:image가 없으면 없다고 붉게 말한다', async () => {
+    render(<LinkProbe probe={answering({ page: { status: 200 } })} />);
+    await ask();
+
+    // 이게 없으면 자동 썸네일 길이 통째로 막힌 것입니다.
+    expect(await screen.findByText('og:image')).toBeInTheDocument();
+    expect(screen.getByText('없어요')).toBeInTheDocument();
+  });
+
+  it('페이지를 못 열었으면 그렇게 말한다', async () => {
+    render(<LinkProbe probe={answering({ page: { status: 0 } })} />);
+    await ask();
+
+    // 0을 그대로 보여주면 상태 코드로 읽힙니다.
+    expect(await screen.findByText('못 열었어요')).toBeInTheDocument();
+  });
+
+  it('로그인 벽이면 알린다', async () => {
+    render(<LinkProbe probe={answering({ page: { status: 200, looksLikeLogin: true } })} />);
+    await ask();
+
+    expect(await screen.findByText('로그인 벽')).toBeInTheDocument();
+  });
+
+  it('받은 글의 앞머리를 보여준다', async () => {
+    render(<LinkProbe probe={answering({ page: { status: 200, head: '<html>어쩌고</html>' } })} />);
+    await ask();
+
+    // 무엇이 왔는지는 결국 사람이 봐야 압니다.
+    expect(await screen.findByText(/어쩌고/)).toBeInTheDocument();
+  });
+});

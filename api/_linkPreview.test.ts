@@ -5,16 +5,29 @@ const REEL = 'https://www.instagram.com/reel/Cabc123/';
 /** 만료가 2026-09-01T00:00:00Z인 썸네일 주소. 6A961580이 그 시각(1788220800)의 16진수입니다. */
 const THUMB = 'https://scontent.cdninstagram.com/v/t51.png?oe=6A961580&oh=abc';
 
-const answering = (body: unknown, status = 200) =>
-  vi.fn(async () => ({
-    ok: status >= 200 && status < 300,
-    status,
-    text: async () => (typeof body === 'string' ? body : JSON.stringify(body)),
-  })) as unknown as typeof globalThis.fetch;
+/**
+ * oEmbed와 게시물 페이지, 두 곳을 부릅니다.
+ *
+ * 하나로 답하면 어느 쪽이 무엇을 줬는지 갈리지 않습니다.
+ */
+const answering = (body: unknown, status = 200, page = '') =>
+  vi.fn(async (url: string) => {
+    const target = url.includes('instagram_oembed') ? body : page;
+    const code = url.includes('instagram_oembed') ? status : 200;
+    return {
+      ok: code >= 200 && code < 300,
+      status: code,
+      text: async () => (typeof target === 'string' ? target : JSON.stringify(target)),
+    };
+  }) as unknown as typeof globalThis.fetch;
 
-/** 실제로 부른 주소. 토큰이 새어 들어가는지 보는 데도 씁니다. */
-const calledWith = (fetch: typeof globalThis.fetch) =>
-  (vi.mocked(fetch).mock.calls[0] as unknown as [string])[0];
+/** oEmbed를 부른 주소. 페이지 호출과 섞이지 않게 골라냅니다. */
+const oembedCalls = (fetch: typeof globalThis.fetch) =>
+  (vi.mocked(fetch).mock.calls as unknown as [string][])
+    .map(([url]) => url)
+    .filter((url) => url.includes('instagram_oembed'));
+
+
 
 describe('probeInstagram', () => {
   it('오는 것을 그대로 담아 돌려준다', async () => {
@@ -63,8 +76,8 @@ describe('probeInstagram', () => {
     await probeInstagram(REEL, { fetch });
 
     // 토큰 없이 되는지가 이 정찰의 질문 절반입니다. 몰래 붙이면 답이 안 나옵니다.
-    expect(calledWith(fetch)).not.toContain('access_token');
-    expect(calledWith(fetch)).toContain(encodeURIComponent(REEL));
+    expect(oembedCalls(fetch)[0]).not.toContain('access_token');
+    expect(oembedCalls(fetch)[0]).toContain(encodeURIComponent(REEL));
   });
 
   it('거절당해도 사유를 그대로 올린다', async () => {
@@ -116,6 +129,74 @@ describe('probeInstagram', () => {
 
     expect(result.status).toBe(400);
     expect(result.body.message).toContain('인스타그램');
+  });
+
+  it('게시물 페이지에서 og:image를 읽는다', async () => {
+    const page = `<html><head>
+      <meta property="og:image" content="${THUMB.replace('&', '&amp;')}">
+      <meta property="og:title" content="cuddlecocoon on Instagram">
+    </head></html>`;
+    const result = await probeInstagram(REEL, { fetch: answering({}, 200, page) });
+
+    // oEmbed가 썸네일을 안 주기로 한 뒤 메타가 가리킨 길입니다.
+    expect(result.body.page?.ogImage).toBe(THUMB);
+    expect(result.body.page?.ogTitle).toBe('cuddlecocoon on Instagram');
+  });
+
+  it('주소 안의 &amp;를 풀어서 읽는다', async () => {
+    const page = `<meta property="og:image" content="https://x/y.jpg?a=1&amp;b=2">`;
+    const result = await probeInstagram(REEL, { fetch: answering({}, 200, page) });
+
+    // 안 풀면 주소가 통째로 틀려서 그림이 안 뜹니다.
+    expect(result.body.page?.ogImage).toBe('https://x/y.jpg?a=1&b=2');
+  });
+
+  it('content가 먼저 오는 형태도 읽는다', async () => {
+    const page = `<meta content="https://x/y.jpg" property="og:image">`;
+    const result = await probeInstagram(REEL, { fetch: answering({}, 200, page) });
+
+    // 어느 순서로 오는지 가정하면 그 가정 하나로 아무것도 못 읽습니다.
+    expect(result.body.page?.ogImage).toBe('https://x/y.jpg');
+  });
+
+  it('og:image의 만료 시각도 읽는다', async () => {
+    const page = `<meta property="og:image" content="${THUMB}">`;
+    const result = await probeInstagram(REEL, { fetch: answering({}, 200, page) });
+
+    // 찍히면 이쪽 길로 가도 복사는 해야 한다는 뜻입니다.
+    expect(result.body.page?.expiresAt).toBe('2026-09-01T00:00:00.000Z');
+  });
+
+  it('로그인 벽으로 보이면 그렇다고 표시한다', async () => {
+    const page = '<html><body><form id="loginForm"></form></body></html>';
+    const result = await probeInstagram(REEL, { fetch: answering({}, 200, page) });
+
+    expect(result.body.page?.looksLikeLogin).toBe(true);
+    expect(result.body.page?.ogImage).toBeUndefined();
+  });
+
+  it('og:image가 있으면 로그인 벽으로 보지 않는다', async () => {
+    const page = `<meta property="og:image" content="https://x/y.jpg"><a href="/accounts/login/">로그인</a>`;
+    const result = await probeInstagram(REEL, { fetch: answering({}, 200, page) });
+
+    // 인스타 페이지에는 로그인 링크가 늘 있습니다. 그림이 왔으면 벽이 아닙니다.
+    expect(result.body.page?.looksLikeLogin).toBeUndefined();
+  });
+
+  it('페이지를 못 열어도 oEmbed 결과는 남긴다', async () => {
+    const fetch = vi.fn(async (url: string) => {
+      if (url.includes('instagram_oembed')) {
+        return { ok: true, status: 200, text: async () => JSON.stringify({ width: 658 }) };
+      }
+      throw new Error('막힘');
+    }) as unknown as typeof globalThis.fetch;
+
+    const result = await probeInstagram(REEL, { fetch });
+
+    // 절반이라도 답이 나오면 정찰은 성공입니다.
+    expect(result.status).toBe(200);
+    expect(result.body.raw).toEqual({ width: 658 });
+    expect(result.body.page?.status).toBe(0);
   });
 
   it('연결이 끊기면 500이 아니라 502로 알린다', async () => {

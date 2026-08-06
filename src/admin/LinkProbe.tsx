@@ -28,6 +28,15 @@ export interface ProbeReport {
   raw?: unknown;
   /** 거절당했을 때 그 사유. */
   message?: string;
+  /** 게시물 페이지를 직접 열어본 결과. og:image가 오는지가 남은 질문입니다. */
+  page?: {
+    status: number;
+    ogImage?: string;
+    ogTitle?: string;
+    expiresAt?: string;
+    looksLikeLogin?: boolean;
+    head?: string;
+  };
 }
 
 export interface LinkProbeProps {
@@ -66,6 +75,13 @@ export function LinkProbe({ probe }: LinkProbeProps) {
 
   const report = phase.name === 'done' ? phase.report : undefined;
   const found = report?.found;
+  const page = report?.page;
+  /*
+   * oEmbed가 썸네일을 안 주기로 한 뒤로 그림은 대개 페이지 쪽에서 옵니다.
+   * 어느 쪽에서 왔든 눈으로 확인해야 하는 건 같아서 한 자리에 그립니다.
+   */
+  const thumb = found?.thumbnailUrl ?? page?.ogImage;
+  const thumbFrom = found?.thumbnailUrl ? 'oEmbed' : '게시물 페이지';
 
   return (
     <section className="link-probe">
@@ -109,11 +125,12 @@ export function LinkProbe({ probe }: LinkProbeProps) {
         </p>
       )}
 
-      {found?.thumbnailUrl && (
+      {thumb && (
         <div className="link-probe__thumb">
+          <p className="link-probe__from">{thumbFrom}에서 온 그림</p>
           {/* 값이 온 것과 그림이 뜨는 것은 다릅니다. 우리가 알고 싶은 건 뒤쪽입니다. */}
           <img
-            src={found.thumbnailUrl}
+            src={thumb}
             alt="가져온 썸네일"
             onError={() => setThumbBroken(true)}
             onLoad={() => setThumbBroken(false)}
@@ -138,6 +155,25 @@ export function LinkProbe({ probe }: LinkProbeProps) {
             />
           )}
         </dl>
+      )}
+
+      {page && (
+        <dl className="link-probe__facts">
+          <Fact label="페이지 응답" value={page.status === 0 ? '못 열었어요' : String(page.status)} />
+          {page.ogTitle && <Fact label="og:title" value={page.ogTitle} />}
+          <Fact
+            label="og:image"
+            value={page.ogImage ?? '없어요'}
+            /* 이게 없으면 자동 썸네일 길이 통째로 막힌 것입니다. */
+            warn={!page.ogImage}
+          />
+          {page.expiresAt && <Fact label="그림 만료" value={page.expiresAt} warn />}
+          {page.looksLikeLogin && <Fact label="로그인 벽" value="그런 것 같아요" warn />}
+        </dl>
+      )}
+
+      {page?.head && (
+        <pre className="link-probe__raw">{page.head}</pre>
       )}
 
       {report?.raw !== undefined && (
