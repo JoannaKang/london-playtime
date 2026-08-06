@@ -78,6 +78,13 @@ export async function insertPlace(
   config: SupabaseConfig,
   row: PlaceRow,
 ): Promise<InsertResult> {
+  // PlaceRow에는 status 자리가 없습니다. 그대로 넘기므로 여기서 승인된
+  // 상태가 실려 나갈 방법이 없습니다.
+  return insertRow(config, row);
+}
+
+/** 두 경로가 함께 쓰는 실제 요청. 무엇을 담을지는 부르는 쪽이 정합니다. */
+async function insertRow(config: SupabaseConfig, row: object): Promise<InsertResult> {
   try {
     const response = await fetch(`${config.url}/rest/v1/places`, {
       method: 'POST',
@@ -97,6 +104,29 @@ export async function insertPlace(
   } catch (error) {
     return { ok: false, detail: `요청 실패: ${describe(error)}` };
   }
+}
+
+/**
+ * 관리자가 직접 넣는 장소. 승인 줄을 건너뜁니다.
+ *
+ * insertPlace와 따로 둡니다. 인자 하나로 갈래를 만들지 않는 이유가 있습니다 --
+ * 그러면 익명 제출을 받는 함수 안에 "승인된 채로 넣는 길"이 생기고, 그
+ * 인자가 어디서 오는지를 부르는 쪽마다 따라가 봐야 합니다. 함수를 나누면
+ * 익명 경로는 이 코드에 닿을 방법이 아예 없습니다.
+ *
+ * 이 함수를 부르는 곳은 api/admin/ 아래뿐이어야 합니다. 그쪽은 전부
+ * checkAdmin을 지나고, 그것이 이 경로의 유일한 문입니다.
+ */
+export async function insertApprovedPlace(
+  config: SupabaseConfig,
+  row: PlaceRow,
+  now: string,
+): Promise<InsertResult> {
+  /*
+   * 판정 시각을 함께 남깁니다. 없으면 "처리한 것" 목록에서 사라진 채
+   * 지도에만 있는 장소가 됩니다 -- 관리자 화면에서 되돌릴 방법이 없어집니다.
+   */
+  return insertRow(config, { ...row, status: 'approved', reviewed_at: now });
 }
 
 /**

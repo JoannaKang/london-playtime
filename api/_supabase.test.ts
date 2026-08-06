@@ -1,4 +1,5 @@
 import {
+  insertApprovedPlace,
   insertPlace,
   readSupabaseConfig,
   selectPlaces,
@@ -60,6 +61,37 @@ describe('readSupabaseConfig', () => {
     };
 
     expect(readSupabaseConfig(env)).toBeNull();
+  });
+});
+
+describe('insertApprovedPlace', () => {
+  it('승인된 상태와 판정 시각을 함께 넣는다', async () => {
+    const fetchMock = vi.fn(async () => ok());
+    vi.stubGlobal('fetch', fetchMock);
+
+    await insertApprovedPlace(config, row, '2026-08-06T09:00:00.000Z');
+
+    const body = JSON.parse(
+      (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string,
+    );
+    expect(body.status).toBe('approved');
+    // 시각이 없으면 "처리한 것" 목록에서 사라진 채 지도에만 있는 장소가
+    // 됩니다. 관리자 화면에서 되돌릴 방법이 없어집니다.
+    expect(body.reviewed_at).toBe('2026-08-06T09:00:00.000Z');
+    expect(body.name).toBe('Dishoom Covent Garden');
+  });
+
+  it('실패를 던지지 않고 결과로 돌려준다', async () => {
+    vi.stubGlobal('fetch', async () => ({
+      ok: false,
+      status: 401,
+      json: async () => ({ message: 'invalid api key' }),
+    }));
+
+    expect(await insertApprovedPlace(config, row, '2026-08-06T09:00:00.000Z')).toEqual({
+      ok: false,
+      detail: '401: invalid api key',
+    });
   });
 });
 
