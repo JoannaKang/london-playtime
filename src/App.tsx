@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CategoryFilterBar } from './filters/CategoryFilterBar';
 import { createGoogleMapsLoader, type GoogleMapsLoader } from './maps/googleMapsLoader';
 import { MapFocus } from './maps/MapFocus';
+import { MapTapAway } from './maps/MapTapAway';
 import { MapView } from './maps/MapView';
 import { PlaceMarkers } from './places/PlaceMarkers';
 import { PlaceSheet } from './places/PlaceSheet';
@@ -171,6 +172,13 @@ export default function App({
           onSelect={(place) => setSelectedPlaceId(place.id)}
         />
         <MapFocus target={selectedPlace?.location ?? null} bottomInset={sheetHeight} />
+        {/*
+          지도를 누르면 열린 시트를 치웁니다.
+
+          시트가 열려 있을 때만 듣습니다. 안 그러면 첫 화면에서 지도를
+          누르는 것에도 처리기가 붙는데, 거기서는 치울 것이 없습니다.
+        */}
+        <MapTapAway onTap={selectedPlace ? () => setSelectedPlaceId(null) : null} />
       </MapView>
 
       {submitting && (
