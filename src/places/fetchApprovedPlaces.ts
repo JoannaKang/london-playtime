@@ -40,6 +40,8 @@ const COLUMNS = [
    * 통째로 빕니다 -- 한 칸 때문에 전부 잃습니다.
    */
   'facts_checked_at',
+  /* 같은 이유로 09_links.sql이 먼저 돌아 있어야 합니다. */
+  'links',
 ].join(',');
 
 /*

@@ -11,6 +11,7 @@
  */
 
 import type { AttributeValue } from './attributeValue';
+import type { PlaceLink } from './placeLink';
 
 export type PlaceStatus = 'pending' | 'approved' | 'rejected';
 
@@ -60,6 +61,18 @@ export interface Place {
   tags: string[];
 
   photos: PlacePhoto[];
+  /**
+   * 릴스나 공식 페이지 주소.
+   *
+   * 선택입니다. 09_links.sql을 아직 안 돌린 데이터베이스가 있을 수 있어
+   * 없을 수도 있습니다 -- facts_checked_at과 같은 사정입니다. 읽는 쪽은
+   * `place.links ?? []`로 받으세요.
+   *
+   * 선택 필드로 더하므로 CURRENT_PLACE_SCHEMA_VERSION은 올리지 않습니다.
+   * 지금 있는 모든 장소는 링크가 없는 상태로 그대로 맞아서 옮길 문서가
+   * 없습니다. photos.width를 더할 때와 같은 판단입니다.
+   */
+  links?: PlaceLink[];
   status: PlaceStatus;
   createdAt: string;
   updatedAt: string;

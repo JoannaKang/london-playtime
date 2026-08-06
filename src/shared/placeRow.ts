@@ -1,4 +1,5 @@
 import type { AttributeValue } from './attributeValue';
+import { linkKind, type PlaceLink } from './placeLink.js';
 import {
   CURRENT_PLACE_SCHEMA_VERSION,
   type Place,
@@ -65,6 +66,7 @@ export function toPlaceRecord(raw: unknown): PlaceRecord | null {
     attributes: attributes(row.attributes),
     tags: strings(row.tags),
     photos: photos(row.photos),
+    links: links(row.links),
     status,
     createdAt: text(row.created_at) ?? '',
     updatedAt: text(row.updated_at) ?? '',
@@ -118,5 +120,37 @@ function photos(raw: unknown): PlacePhoto[] {
     const source = text(url);
     // 주소 없는 사진은 그릴 수 없습니다. 대체 문구는 없으면 빈 값으로 둡니다.
     return source ? [{ url: source, alt: typeof alt === 'string' ? alt : '' }] : [];
+  });
+}
+
+/**
+ * 링크 목록.
+ *
+ * url이 없는 원소는 버립니다. 그릴 수 없는 것을 남기면 시트에 빈 카드가
+ * 하나 서 있게 됩니다. kind는 저장할 때 정해두지만, 못 믿을 값이 오면
+ * 호스트로 다시 판단합니다 -- 화면이 'video'를 믿고 재생 표시를 얹는데
+ * 그게 카운슬 사이트면 눌러도 영상이 없습니다.
+ */
+function links(raw: unknown): PlaceLink[] {
+  if (!Array.isArray(raw)) return [];
+
+  return raw.flatMap((item) => {
+    if (typeof item !== 'object' || item === null) return [];
+    const { url, kind, thumbPath, title } = item as Record<string, unknown>;
+
+    const source = text(url);
+    if (!source) return [];
+
+    const path = text(thumbPath);
+    const caption = text(title);
+
+    return [
+      {
+        url: source,
+        kind: kind === 'video' || kind === 'page' ? kind : linkKind(source),
+        ...(path ? { thumbPath: path } : {}),
+        ...(caption ? { title: caption } : {}),
+      },
+    ];
   });
 }

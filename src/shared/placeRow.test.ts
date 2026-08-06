@@ -125,3 +125,56 @@ describe('toPlaceRecords', () => {
     expect(toPlaceRecords({ message: '오류' })).toEqual([]);
   });
 });
+
+describe('toPlaceRecord 링크', () => {
+  const row = {
+    id: 'a',
+    name: 'Scenery',
+    category_slug: 'cafe',
+    lat: 51.5,
+    lng: -0.1,
+    status: 'approved',
+  };
+
+  it('링크를 화면이 쓰는 모양으로 옮긴다', () => {
+    const record = toPlaceRecord({
+      ...row,
+      links: [{ url: 'https://x.com/a', kind: 'page', thumbPath: 'p/1.jpg', title: '제목' }],
+    });
+
+    expect(record?.links).toEqual([
+      { url: 'https://x.com/a', kind: 'page', thumbPath: 'p/1.jpg', title: '제목' },
+    ]);
+  });
+
+  it('컬럼이 없어도 장소는 그려진다', () => {
+    // 09_links.sql을 아직 안 돌린 데이터베이스가 있을 수 있습니다.
+    // 링크 한 칸 때문에 장소가 지도에서 빠질 이유가 없습니다.
+    expect(toPlaceRecord(row)?.links).toEqual([]);
+  });
+
+  it('주소 없는 원소는 버린다', () => {
+    // 그릴 수 없는 것을 남기면 시트에 빈 카드가 하나 서 있게 됩니다.
+    const record = toPlaceRecord({ ...row, links: [{ kind: 'video' }, { url: 'https://x.com/a' }] });
+
+    expect(record?.links).toHaveLength(1);
+  });
+
+  it('못 믿을 kind는 호스트로 다시 판단한다', () => {
+    // 화면이 'video'를 믿고 재생 표시를 얹는데 그게 카운슬 사이트면
+    // 눌러도 영상이 없습니다.
+    const record = toPlaceRecord({
+      ...row,
+      links: [{ url: 'https://hackney.gov.uk/x', kind: '아무거나' }],
+    });
+
+    expect(record?.links?.[0].kind).toBe('page');
+  });
+
+  it('없는 칸은 키째로 비운다', () => {
+    const record = toPlaceRecord({ ...row, links: [{ url: 'https://x.com/a' }] });
+
+    // undefined를 값으로 넣지 않습니다. 없는 것과 빈 것은 다릅니다.
+    expect('thumbPath' in (record?.links?.[0] ?? {})).toBe(false);
+  });
+});
