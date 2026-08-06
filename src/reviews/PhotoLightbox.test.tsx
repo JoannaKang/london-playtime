@@ -27,6 +27,29 @@ describe('PhotoLightbox', () => {
     expect(dialog).toHaveAccessibleName();
   });
 
+  it('부모 안이 아니라 body에 그린다', () => {
+    const { container } = render(
+      <div style={{ overflow: 'auto' }}>
+        <PhotoLightbox photos={photos} onClose={vi.fn()} />
+      </div>,
+    );
+
+    /*
+     * 이 화면은 후기 목록 안에서 열리고, 그 목록은 장소 시트 안에 있습니다.
+     * 시트는 overflow-y: auto에 모서리가 둥근 스크롤 상자라, 그 안에서는
+     * position: fixed도 시트 박스에 잘립니다. 실제로 폰에서 라이트박스가
+     * 시트 크기로 갇혀 닫기 버튼이 화면 밖에 있었습니다 -- 열면 빠져나올
+     * 수가 없었습니다.
+     *
+     * 화면 전체를 덮어야 하는 것을 남의 스크롤 상자 안에 두면 안 됩니다.
+     * jsdom에는 잘림이 없어서 이 테스트가 확인할 수 있는 것은 "어디에
+     * 그리는가" 하나뿐이고, 그게 고친 지점입니다.
+     */
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.parentElement).toBe(document.body);
+    expect(container).not.toContainElement(dialog);
+  });
+
   it('열면 닫기 버튼에 포커스를 둔다', () => {
     setup();
 

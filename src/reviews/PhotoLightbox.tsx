@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useHorizontalSwipe } from '../places/useHorizontalSwipe';
 import './PhotoLightbox.css';
 
@@ -17,6 +18,17 @@ import './PhotoLightbox.css';
  *
  * 가두지 않으면 낭독기 사용자는 Tab을 눌러 보이지도 않는 뒤쪽 버튼들을
  * 훑게 되고, 자기가 어디 있는지 알 방법이 없습니다.
+ *
+ * ---- 왜 body에 따로 그리는가 ----
+ *
+ * 이 화면은 후기 목록 안에서 열리고, 그 목록은 장소 시트 안에 있습니다.
+ * 시트는 overflow-y: auto에 모서리가 둥근 스크롤 상자라, 그 안에서는
+ * position: fixed도 시트 박스에 잘립니다. 실제로 폰에서 라이트박스가 시트
+ * 크기로 갇혀서 닫기 버튼이 화면 밖에 있었습니다 -- 열면 빠져나올 수가
+ * 없었습니다.
+ *
+ * 화면 전체를 덮어야 하는 것을 남의 스크롤 상자 안에 두면 안 됩니다. 부모가
+ * 무엇을 하든 상관없도록 body에 직접 그립니다.
  */
 
 export interface LightboxPhoto {
@@ -114,7 +126,7 @@ export function PhotoLightbox({ photos, index = 0, onClose }: PhotoLightboxProps
   const photo = photos[current];
   if (!photo) return null;
 
-  return (
+  return createPortal(
     <div
       className="lightbox"
       role="dialog"
@@ -188,7 +200,8 @@ export function PhotoLightbox({ photos, index = 0, onClose }: PhotoLightboxProps
           </button>
         </div>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }
 
