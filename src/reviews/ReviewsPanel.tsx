@@ -194,6 +194,28 @@ function ReviewPhotos({ photos, placeName }: { photos: ReviewPhoto[]; placeName?
             */
             loading={index === 0 ? undefined : 'lazy'}
             decoding="async"
+            /*
+               다 받은 뒤에 스며들어 옵니다.
+
+               자리는 감싼 버튼이 회색으로 미리 잡아둡니다. 그래도 회색에서
+               사진으로 한 프레임에 바뀌면 그게 깜빡임으로 읽힙니다 --
+               화면 녹화에서 글이 먼저 오고 네 프레임 뒤에 사진이 툭
+               나타나는 것이 보였습니다.
+
+               리액트 상태로 들고 있지 않습니다. 사진 한 장이 도착할 때마다
+               목록 전체를 다시 그릴 이유가 없고, 이 표시는 그 요소 하나에만
+               쓰입니다.
+            */
+            onLoad={(event) => {
+              event.currentTarget.dataset.loaded = 'true';
+            }}
+            /*
+               캐시에 있으면 load가 이미 끝나 있어 위 처리기가 영영 안
+               불립니다. 그러면 사진이 투명한 채로 남습니다.
+            */
+            ref={(img) => {
+              if (img?.complete) img.dataset.loaded = 'true';
+            }}
           />
         </button>
       ))}

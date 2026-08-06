@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PlaceReview } from '../shared/review';
 import { INITIAL_CATEGORIES } from '../shared/taxonomy';
@@ -203,6 +203,25 @@ describe('ReviewsPanel 사진', () => {
     const images = await screen.findAllByRole('img');
     expect(images[0]).not.toHaveAttribute('loading');
     expect(images[1]).toHaveAttribute('loading', 'lazy');
+  });
+
+  it('사진은 다 받은 뒤에 표시된다', async () => {
+    setup({ load: async () => [review({ photos: [{ path: '2026-08/a.jpg' }] })] });
+
+    const image = (await screen.findAllByRole('img'))[0];
+
+    /*
+     * 표시가 붙기 전에는 CSS가 투명하게 둡니다. 자리는 감싼 버튼이 회색으로
+     * 잡고 있어서 레이아웃은 안 움직입니다.
+     *
+     * 이게 없으면 회색에서 사진으로 한 프레임에 바뀝니다. 화면 녹화에서
+     * 글이 먼저 오고 네 프레임 뒤에 사진이 툭 나타나는 것이 보였고,
+     * 그게 "후기가 있을 때만 깜빡인다"의 정체였습니다.
+     */
+    expect(image).not.toHaveAttribute('data-loaded');
+
+    fireEvent.load(image);
+    expect(image).toHaveAttribute('data-loaded');
   });
 
   it('두 장이면 옆으로 밀 수 있게 한다', async () => {

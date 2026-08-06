@@ -106,7 +106,14 @@
   flex: none;
   padding: 0;
   border: 0;
-  background: none;
+  /*
+   * 사진이 도착하기 전에도 자리가 보입니다.
+   *
+   * 예전에는 이 회색이 img 자신에게 있었는데, 그러면 사진을 흐리게
+   * 나타나게 할 때 회색까지 같이 흐려져서 자리가 사라집니다. 자리를
+   * 잡는 쪽과 나타나는 쪽을 갈라둡니다.
+   */
+  background: var(--surface-sunken);
   /* 사진 아래 baseline 간격이 생겨 목록이 어긋나는 것을 막습니다. */
   line-height: 0;
   border-radius: var(--radius-md);
@@ -131,9 +138,22 @@
   object-fit: contain;
   object-position: left center;
   border-radius: var(--radius-md);
-  /* 내려받기 전에도 자리를 잡아둡니다. */
-  background: var(--surface-sunken);
   scroll-snap-align: start;
+  /*
+   * 다 받은 뒤에 스며들어 옵니다.
+   *
+   * 회색 자리는 감싼 버튼이 잡고 있고(아래), 사진은 그 위로 나타납니다.
+   * 회색에서 사진으로 한 프레임에 바뀌면 그게 깜빡임으로 읽힙니다.
+   *
+   * 자리는 이미 잡혀 있으므로 투명한 동안에도 레이아웃은 안 움직입니다.
+   * 표시는 img의 onLoad가 답니다 -- ReviewsPanel.tsx에 이유가 있습니다.
+   */
+  opacity: 0;
+  transition: opacity var(--dur-panel) var(--ease-out);
+}
+
+.reviews__photo[data-loaded] {
+  opacity: 1;
 }
 
 /*

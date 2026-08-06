@@ -471,12 +471,29 @@ async function openSheet(page: Page, index: number) {
 
 async function shoot(page: Page, name: string, fullPage = false) {
   const path = `${OUT_DIR}/${name}.png`;
+
+  /*
+   * 사진이 다 온 뒤에 찍습니다.
+   *
+   * 후기 사진은 다 받은 뒤에 스며들어 옵니다(회색에서 사진으로 한 프레임에
+   * 바뀌면 깜빡임으로 읽혀서). 그래서 도착 전에 찍으면 회색 상자만 남고,
+   * 그림만 보면 사진이 안 그려지는 줄 알게 됩니다. 실제로 한 번 그랬습니다.
+   */
+  try {
+    await page.waitForFunction(() => [...document.images].every((image) => image.complete), null, {
+      timeout: 2000,
+    });
+  } catch {
+    // 화면 밖 lazy 사진 하나 때문에 전체가 멈추면 안 됩니다. 대신 알립니다.
+    console.log('  (사진이 다 안 와서 그대로 찍습니다)');
+  }
+
   /*
    * 애니메이션을 끝낸 자리에서 찍습니다.
    *
-   * 탭 패널은 들어올 때 160ms 동안 흐리게 시작합니다. 누르자마자 찍으면
-   * 그 중간이 찍혀서 글자가 통째로 회색으로 나옵니다. 실제 색이 아닌데
-   * 그림만 보면 대비가 잘못된 줄 알고 멀쩡한 값을 고치게 됩니다.
+   * 탭 패널은 들어올 때 짧게 미끄러집니다. 누르자마자 찍으면 그 중간이
+   * 찍혀서 글자가 제자리에 없는 그림이 남습니다. 실제 모습이 아닌데
+   * 그림만 보면 정렬이 잘못된 줄 알고 멀쩡한 값을 고치게 됩니다.
    */
   await page.screenshot({ path, fullPage, animations: 'disabled' });
   console.log(`  ${path}`);
