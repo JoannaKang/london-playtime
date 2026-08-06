@@ -151,6 +151,44 @@ describe('probeInstagram', () => {
     expect(result.body.page?.ogImage).toBe('https://x/y.jpg?a=1&b=2');
   });
 
+  it('한글이 숫자 참조로 와도 읽는다', async () => {
+    // 인스타는 한글을 통째로 이렇게 보냅니다. 안 풀면 제목이 못 읽는 글자가 됩니다.
+    const page = '<meta property="og:title" content="&#xad6d;&#xbbfc; on Instagram">';
+    const result = await probeInstagram(REEL, { fetch: answering({}, 200, page) });
+
+    expect(result.body.page?.ogTitle).toBe('국민 on Instagram');
+  });
+
+  it('10진수 참조도 읽는다', async () => {
+    const page = '<meta property="og:title" content="&#44397;&#48124;">';
+    const result = await probeInstagram(REEL, { fetch: answering({}, 200, page) });
+
+    expect(result.body.page?.ogTitle).toBe('국민');
+  });
+
+  it('기본 다국어 평면 밖의 글자도 읽는다', async () => {
+    // 인스타 제목에 이런 것이 섞여 옵니다. 서로게이트 쌍을 다뤄야 합니다.
+    const page = '<meta property="og:title" content="&#x1d4d9;&#x1f9df;">';
+    const result = await probeInstagram(REEL, { fetch: answering({}, 200, page) });
+
+    expect(result.body.page?.ogTitle).toBe('\u{1d4d9}\u{1f9df}');
+  });
+
+  it('말이 안 되는 참조는 지어내지 않고 그대로 둔다', async () => {
+    const page = '<meta property="og:title" content="&#xffffffff; 어쩌고">';
+    const result = await probeInstagram(REEL, { fetch: answering({}, 200, page) });
+
+    expect(result.body.page?.ogTitle).toBe('&#xffffffff; 어쩌고');
+  });
+
+  it('&amp;를 먼저 풀어서 없던 태그를 만들지 않는다', async () => {
+    const page = '<meta property="og:title" content="&amp;lt;script&amp;gt;">';
+    const result = await probeInstagram(REEL, { fetch: answering({}, 200, page) });
+
+    // &amp;를 먼저 풀면 &lt;가 되고 그것이 다시 <로 풀려 원문에 없던 태그가 생깁니다.
+    expect(result.body.page?.ogTitle).toBe('&lt;script&gt;');
+  });
+
   it('content가 먼저 오는 형태도 읽는다', async () => {
     const page = `<meta content="https://x/y.jpg" property="og:image">`;
     const result = await probeInstagram(REEL, { fetch: answering({}, 200, page) });

@@ -163,14 +163,19 @@
   box-shadow: var(--focus-ring);
 }
 
-/* 진단. ?debug를 붙였을 때만 나옵니다. 원인을 찾으면 지웁니다. */
+/*
+ * 진단. ?debug를 붙였을 때만 나옵니다. 원인을 찾으면 지웁니다.
+ *
+ * 원래는 화면 아래에 떠 있었습니다. 진단 상자가 하나뿐일 때는 그게 편했는데,
+ * 링크 정찰이 생기면서 둘이 같은 자리를 두고 겹쳤습니다. 정찰 결과가 이
+ * 상자에 덮여 안 보였고, 하필 가려진 줄이 og:image였습니다.
+ *
+ * 이제 흐름 안에 둡니다. 둘 다 임시 화면이라 세로로 쌓여도 읽는 데 지장이
+ * 없고, 겹칠 일이 없어집니다.
+ */
 .admin-page__debug {
-  position: absolute;
-  left: var(--space-3);
-  right: var(--space-3);
-  bottom: var(--space-3);
-  z-index: 1;
-  margin: 0;
+  flex: none;
+  margin: 0 var(--space-3) var(--space-3);
   padding: var(--space-3);
   border-radius: var(--radius-md);
   background: var(--surface-inset);

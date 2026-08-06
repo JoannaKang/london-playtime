@@ -173,14 +173,35 @@ function meta(html: string, key: string): string | undefined {
   return undefined;
 }
 
-/** meta의 content는 실체 참조로 인코딩돼 옵니다. 주소의 &amp;가 특히 그렇습니다. */
+/**
+ * meta의 content는 실체 참조로 인코딩돼 옵니다.
+ *
+ * 인스타는 한글을 통째로 숫자 참조로 보냅니다 — "국민"이 &#xad6d;&#xbbfc;로
+ * 옵니다. 이름 있는 것만 풀면 한국어 제목이 통째로 못 읽는 글자가 됩니다.
+ * 실제로 그렇게 배포됐습니다.
+ *
+ * &amp;를 맨 마지막에 푸는 것이 중요합니다. 먼저 풀면 &amp;lt;가 &lt;가
+ * 되고 그것이 다시 <로 풀려서, 원문에 없던 태그가 생깁니다.
+ */
 function decode(value: string): string {
   return value
-    .replace(/&amp;/g, '&')
+    .replace(/&#x([0-9a-f]+);/gi, (whole, hex: string) => character(Number.parseInt(hex, 16), whole))
+    .replace(/&#(\d+);/g, (whole, digits: string) => character(Number.parseInt(digits, 10), whole))
     .replace(/&quot;/g, '"')
-    .replace(/&#0?39;/g, "'")
+    .replace(/&apos;/g, "'")
     .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>');
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
+/** 코드포인트 하나. 범위를 벗어나면 원문을 그대로 둡니다 — 지어내지 않습니다. */
+function character(code: number, whole: string): string {
+  if (!Number.isSafeInteger(code) || code < 0 || code > 0x10ffff) return whole;
+  try {
+    return String.fromCodePoint(code);
+  } catch {
+    return whole;
+  }
 }
 
 /** 인스타 게시물 주소일 때만 돌려줍니다. 아니면 undefined. */
