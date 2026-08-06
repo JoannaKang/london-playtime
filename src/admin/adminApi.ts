@@ -3,6 +3,7 @@ import type { PlaceRecord } from '../shared/placeRow';
 import type { QueuedEdit } from '../shared/placeEditRow';
 import type { QueuedReview } from '../shared/review';
 import type { ReviewNote } from '../shared/reviewNote';
+import type { ProbeReport } from './LinkProbe';
 import type { AdminSession, AuthConfig } from './adminSession';
 import { refreshSession } from './adminSession';
 
@@ -74,6 +75,8 @@ export interface AdminApi {
   decideReview: (input: ReviewDecideInput) => Promise<ApiResult<void>>;
   fetchEdits: (kind: 'pending' | 'reviewed') => Promise<ApiResult<QueuedEdit[]>>;
   decideEdit: (input: EditDecideInput) => Promise<ApiResult<void>>;
+  /** 링크 정찰. ?debug일 때만 화면에 나옵니다. 정찰이 끝나면 지웁니다. */
+  probeLink: (url: string) => Promise<ApiResult<ProbeReport>>;
 }
 
 export interface AdminApiDeps {
@@ -210,6 +213,20 @@ export function createAdminApi({ config, session, onSession }: AdminApiDeps): Ad
         if (!response.ok) return { ok: false, message: await readMessage(response) };
 
         return { ok: true, value: undefined };
+      } catch {
+        return { ok: false, message: '연결이 끊겼어요. 다시 시도해주세요.' };
+      }
+    },
+
+    async probeLink(url) {
+      try {
+        const response = await send(`/api/admin/preview?url=${encodeURIComponent(url)}`);
+        if (!response) return expired();
+        if (response.status === 401 || response.status === 403) return expired();
+        if (!response.ok) return { ok: false, message: await readMessage(response) };
+
+        // 다듬지 않고 그대로 올립니다. 무엇이 오는지 보는 것이 정찰의 전부입니다.
+        return { ok: true, value: (await response.json()) as ProbeReport };
       } catch {
         return { ok: false, message: '연결이 끊겼어요. 다시 시도해주세요.' };
       }

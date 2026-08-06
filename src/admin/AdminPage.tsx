@@ -10,6 +10,7 @@ import { ReviewQueue } from './ReviewQueue';
 import { EditReviewQueue, type EditDecision } from './EditReviewQueue';
 import { VisitReviewQueue } from './VisitReviewQueue';
 import { ReviewedList } from './ReviewedList';
+import { LinkProbe } from './LinkProbe';
 import { editRows, placeRows, reviewRows } from './reviewedRows';
 import {
   createAdminApi,
@@ -247,6 +248,17 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
 
   const refresh = () => session && void load(session, tab, kind);
 
+  /*
+   * 링크 정찰. 결과를 다듬지 않고 그대로 넘깁니다.
+   *
+   * 다른 호출과 달리 만료 시 로그인 화면으로 보내지 않습니다. 임시 창구라
+   * 여기서 세션을 흔들면, 정찰하다가 훑던 승인 줄을 잃습니다.
+   */
+  const probeLink = async (url: string) => {
+    if (!session) return { ok: false as const, message: '다시 로그인해 주세요.' };
+    return depsRef.current.makeApi(session, setSession).probeLink(url);
+  };
+
   const decide = async (input: DecideInput) => {
     if (!session) return { ok: false, message: '다시 로그인해 주세요.' };
 
@@ -475,6 +487,12 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
       {ready?.tab === 'places' && ready.debug !== undefined && debugEnabled() && (
         <pre className="admin-page__debug">{JSON.stringify(ready.debug, null, 1)}</pre>
       )}
+
+      {/*
+        링크 정찰. 인스타 oEmbed가 무엇을 주는지 보려고 잠시 둡니다.
+        기능이 아니라 질문이라 ?debug 뒤에 두고, 답이 나오면 지웁니다.
+      */}
+      {session && debugEnabled() && <LinkProbe probe={probeLink} />}
 
       {kind === 'pending' && ready?.tab === 'places' && (
         <ReviewQueue

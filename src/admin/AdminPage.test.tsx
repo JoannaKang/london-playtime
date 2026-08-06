@@ -65,6 +65,8 @@ const quietReviews = {
   decideReview: async () => ({ ok: true as const, value: undefined }),
   fetchEdits: async () => ({ ok: true as const, value: [] }),
   decideEdit: async () => ({ ok: true as const, value: undefined }),
+  // 정찰은 ?debug일 때만 화면에 나옵니다. 이 파일은 그 스위치를 켜지 않습니다.
+  probeLink: async () => ({ ok: true as const, value: {} }),
 };
 
 const correction: QueuedEdit = {
@@ -244,6 +246,7 @@ describe('AdminPage', () => {
         decideReview: async () => ({ ok: true, value: undefined }),
         fetchEdits: async () => ({ ok: true, value: [] }),
         decideEdit: async () => ({ ok: true, value: undefined }),
+        probeLink: async () => ({ ok: true, value: {} }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -268,6 +271,7 @@ describe('AdminPage', () => {
         decideReview: async () => ({ ok: true, value: undefined }),
         fetchEdits: async () => ({ ok: true, value: [] }),
         decideEdit: async () => ({ ok: true, value: undefined }),
+        probeLink: async () => ({ ok: true, value: {} }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -293,6 +297,7 @@ describe('AdminPage', () => {
         decideReview: async () => ({ ok: true, value: undefined }),
         fetchEdits,
         decideEdit: async () => ({ ok: true, value: undefined }),
+        probeLink: async () => ({ ok: true, value: {} }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -315,6 +320,7 @@ describe('AdminPage', () => {
         decideReview: async () => ({ ok: true, value: undefined }),
         fetchEdits: async () => ({ ok: true, value: [correction] }),
         decideEdit,
+        probeLink: async () => ({ ok: true, value: {} }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -348,6 +354,7 @@ describe('AdminPage', () => {
         decideReview: async () => ({ ok: true, value: undefined }),
         fetchEdits,
         decideEdit: async () => ({ ok: true, value: undefined }),
+        probeLink: async () => ({ ok: true, value: {} }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -375,6 +382,7 @@ describe('AdminPage', () => {
         decideReview: async () => ({ ok: true, value: undefined }),
         fetchEdits: async () => ({ ok: true, value: [correction] }),
         decideEdit: async () => ({ ok: false, message: '그 장소가 지금 지도에 없어요.' }),
+        probeLink: async () => ({ ok: true, value: {} }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -399,6 +407,7 @@ describe('AdminPage', () => {
         decideReview,
         fetchEdits: async () => ({ ok: true, value: [] }),
         decideEdit: async () => ({ ok: true, value: undefined }),
+        probeLink: async () => ({ ok: true, value: {} }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -435,6 +444,7 @@ describe('AdminPage 처리한 것', () => {
     decideReview: vi.fn(async () => ({ ok: true as const, value: undefined })),
     fetchEdits: vi.fn(async () => ({ ok: true as const, value: [] })),
     decideEdit: vi.fn(async () => ({ ok: true as const, value: undefined })),
+    probeLink: async () => ({ ok: true, value: {} }),
     ...overrides,
   });
 
@@ -549,5 +559,43 @@ describe('AdminPage 처리한 것', () => {
       decision: 'undo',
     });
     expect(fake.decide).not.toHaveBeenCalled();
+  });
+});
+
+/*
+ * 링크 정찰 창구.
+ *
+ * 임시 화면인데 프로덕션에 그대로 배포됩니다. 관리자만 지나는 문 뒤에
+ * 있긴 하지만, 스위치가 풀리면 승인 화면 한복판에 정체불명의 입력칸이
+ * 하나 서 있게 됩니다. 그 스위치를 여기서 잡아둡니다.
+ */
+describe('AdminPage 링크 정찰', () => {
+  afterEach(() => window.history.replaceState({}, '', '/'));
+
+  it('?debug 없이는 나오지 않는다', async () => {
+    setup({ resume: async () => session });
+    await screen.findByRole('heading', { name: 'Scenery' });
+
+    expect(screen.queryByLabelText('인스타 게시물 주소')).not.toBeInTheDocument();
+  });
+
+  it('?debug를 붙이면 나온다', async () => {
+    window.history.replaceState({}, '', '/?debug');
+    setup({ resume: async () => session });
+
+    expect(await screen.findByLabelText('인스타 게시물 주소')).toBeInTheDocument();
+  });
+
+  it('로그인 화면에는 나오지 않는다', async () => {
+    window.history.replaceState({}, '', '/?debug');
+    setup({ resume: async () => null });
+    await screen.findByRole('heading', { name: '관리자 전용이에요' });
+
+    /*
+     * 이걸 막는 것은 정찰 옆의 session 조건이 아니라 로그인 단계의 조기
+     * 반환입니다. 둘은 겹칩니다 -- 이 테스트가 잡는 것은 나중에 누가
+     * 정찰 창구를 조기 반환보다 위로 옮기는 경우입니다.
+     */
+    expect(screen.queryByLabelText('인스타 게시물 주소')).not.toBeInTheDocument();
   });
 });
