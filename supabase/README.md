@@ -22,6 +22,7 @@
 | `06_place_edits.sql` | `place_edits` 테이블. 정정 제안이 줄 서는 곳 |
 | `07_facts_checked.sql` | `places.facts_checked_at`. 시설 정보를 마지막으로 확인한 때 |
 | `08_confirmations.sql` | `place_edits.confirmed`. "가봤는데 다 맞아요"를 받을 자리 |
+| `09_links.sql` | `places.links`. 릴스·공식 페이지 주소를 담을 자리 |
 | `verify.sql` | 위가 제대로 적용됐는지 읽어서 보여줍니다. 아무것도 바꾸지 않습니다 |
 
 `06_place_edits.sql`에는 공개 정책이 **읽기도 쓰기도** 없습니다. 후기는 승인되면
