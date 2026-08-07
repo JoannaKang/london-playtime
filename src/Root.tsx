@@ -1,4 +1,5 @@
 import { AdminPage } from './admin/AdminPage';
+import { PrivacyPage } from './legal/PrivacyPage';
 import App from './App';
 
 /**
@@ -45,6 +46,21 @@ export function isAdminPath(pathname: string, search = '', hash = ''): boolean {
   return pathname.replace(/\/+$/, '') === '/admin';
 }
 
+/**
+ * 개인정보처리방침 자리인지.
+ *
+ * 관리자 화면과 달리 이쪽은 **밖에서 주소로 바로 들어옵니다.** 구글 폼과
+ * 등록 폼에서 링크로 걸고, 나중에 구글맵 약관 확인이나 ICO 문의에도 이
+ * 주소를 댑니다. 그래서 주소가 변하면 안 되고, `/privacy` 하나로 고정합니다.
+ *
+ * `?admin`처럼 물음표 형태를 두지 않습니다. 관리자 화면은 `/admin`이 404가
+ * 났을 때 쓸 뒷문이 필요했지만, 이 페이지는 지금 rewrite 설정으로 잘 열리고
+ * 뒷문이 하나 더 있으면 남에게 알려줄 주소가 둘이 됩니다.
+ */
+export function isPrivacyPath(pathname: string): boolean {
+  return pathname.replace(/\/+$/, '') === '/privacy';
+}
+
 /** Supabase가 토큰이나 실패 사유를 # 뒤에 붙여 보냈는지. */
 function isAuthCallback(hash: string): boolean {
   const params = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
@@ -60,5 +76,12 @@ export function Root({
   search?: string;
   hash?: string;
 }) {
-  return isAdminPath(pathname, search, hash) ? <AdminPage /> : <App />;
+  /*
+   * 관리자 판정을 먼저 합니다. 로그인 링크는 토큰을 # 뒤에 붙여 「지금 있던
+   * 자리」로 돌아오는데, 방침 페이지를 보다 로그인했다면 그 자리가 /privacy가
+   * 됩니다. 방침을 먼저 보면 토큰이 읽히지 않고 로그인이 영영 안 끝납니다.
+   */
+  if (isAdminPath(pathname, search, hash)) return <AdminPage />;
+  if (isPrivacyPath(pathname)) return <PrivacyPage />;
+  return <App />;
 }

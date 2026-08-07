@@ -1,0 +1,140 @@
+/*
+ * 개인정보처리방침 화면.
+ *
+ * 이 앱에서 유일하게 「읽는」 화면입니다. 나머지는 전부 지도이거나 폼이라
+ * 한 화면에 담는 것이 목표인데, 여기는 반대로 **끝까지 읽히는 것**이
+ * 목표라서 글줄 규칙이 다릅니다. 줄 간격을 1.75까지 벌린 것이 그래서입니다.
+ *
+ * 그렇다고 새 크기 토큰을 만들지는 않았습니다. 본문은 --text-body,
+ * 제목은 --text-lg와 --text-title로 전부 기존 여섯 개 안에서 씁니다.
+ */
+.privacy {
+  /*
+   * 한 줄이 너무 길면 다음 줄 첫 글자를 찾다가 눈이 미끄러집니다. 폰에서는
+   * 화면이 좁아 안 걸리지만 아이패드 가로에서는 걸립니다.
+   */
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4)
+    calc(env(safe-area-inset-bottom, 0px) + var(--space-6));
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-5));
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  line-height: 1.75;
+  word-break: keep-all;
+}
+
+.privacy__back {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-base);
+}
+
+.privacy__back--bottom {
+  /*
+   * 끝까지 읽은 사람이 다시 위로 올라가지 않아도 되게 아래에도 둡니다.
+   * 긴 문서에서 되돌아갈 길이 맨 위에만 있으면 그 자체가 벽입니다.
+   */
+  margin: var(--space-6) 0 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-hairline);
+}
+
+.privacy__title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-title);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.privacy__updated {
+  margin: 0 0 var(--space-5);
+  color: var(--text-secondary);
+  font-size: var(--text-base);
+}
+
+/* 첫 문단은 요약입니다. 이것만 읽고 닫아도 큰 그림은 맞습니다. */
+.privacy__lead {
+  margin: 0 0 var(--space-6);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--text-on-sunken);
+}
+
+.privacy h2 {
+  margin: var(--space-6) 0 var(--space-3);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semi);
+  letter-spacing: var(--tracking-tight);
+}
+
+.privacy p {
+  margin: 0 0 var(--space-3);
+}
+
+/*
+ * 항목마다 「무엇을」과 「어떻게」가 짝입니다. dl로 두면 낭독기가 그 짝을
+ * 읽어주고, 눈으로 볼 때도 제목 줄만 훑어 원하는 항목을 찾을 수 있습니다.
+ */
+.privacy__list {
+  margin: 0 0 var(--space-3);
+}
+
+.privacy__list dt {
+  margin-top: var(--space-4);
+  font-weight: var(--weight-semi);
+}
+
+.privacy__list dd {
+  margin: var(--space-1) 0 0;
+  color: var(--text-secondary);
+}
+
+.privacy__bullets {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-5);
+  color: var(--text-secondary);
+}
+
+.privacy__bullets li {
+  margin-bottom: var(--space-2);
+}
+
+/*
+ * 좁은 화면에서 표가 넘칠 때 페이지 전체가 옆으로 밀리지 않게, 표만
+ * 자기 안에서 스크롤합니다.
+ */
+.privacy__table {
+  width: 100%;
+  margin: 0 0 var(--space-3);
+  border-collapse: collapse;
+  font-size: var(--text-base);
+}
+
+.privacy__table th,
+.privacy__table td {
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  border-bottom: 1px solid var(--border-hairline);
+  text-align: left;
+  vertical-align: top;
+}
+
+.privacy__table th {
+  color: var(--text-secondary);
+  font-weight: var(--weight-medium);
+}
+
+/* 익명이라서 생기는 단서. 놓치면 삭제 요청이 헛걸음이 됩니다. */
+.privacy__note {
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--border-divider);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--surface-sunken);
+  color: var(--text-on-sunken);
+}
+
+.privacy a {
+  color: var(--brand);
+  text-underline-offset: 3px;
+}

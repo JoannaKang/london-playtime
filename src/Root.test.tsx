@@ -1,4 +1,5 @@
-import { isAdminPath } from './Root';
+import { render, screen } from '@testing-library/react';
+import { isAdminPath, isPrivacyPath, Root } from './Root';
 
 describe('isAdminPath', () => {
   it('/admin이면 승인 화면으로 간다', () => {
@@ -48,5 +49,38 @@ describe('isAdminPath', () => {
   it('그냥 해시가 붙은 주소는 지도 그대로 둔다', () => {
     expect(isAdminPath('/', '', '#')).toBe(false);
     expect(isAdminPath('/', '', '#section')).toBe(false);
+  });
+});
+
+describe('isPrivacyPath', () => {
+  it('/privacy면 방침 화면으로 간다', () => {
+    expect(isPrivacyPath('/privacy')).toBe(true);
+    expect(isPrivacyPath('/privacy/')).toBe(true);
+  });
+
+  it('비슷하기만 한 주소는 지도로 보낸다', () => {
+    expect(isPrivacyPath('/')).toBe(false);
+    expect(isPrivacyPath('/privacy-policy')).toBe(false);
+    expect(isPrivacyPath('/privacy/cookies')).toBe(false);
+    expect(isPrivacyPath('')).toBe(false);
+  });
+});
+
+describe('Root', () => {
+  it('/privacy에서 방침을 그린다', () => {
+    render(<Root pathname="/privacy" />);
+
+    expect(screen.getByRole('heading', { name: '개인정보처리방침' })).toBeInTheDocument();
+  });
+
+  it('방침을 보다 로그인해도 토큰이 먼저다', () => {
+    /*
+     * 로그인 링크는 「지금 있던 자리」로 돌아옵니다. 방침 페이지를 보다
+     * 로그인했다면 그 자리가 /privacy인데, 방침을 먼저 그리면 토큰을 아무도
+     * 읽지 않아 로그인이 영영 안 끝납니다.
+     */
+    render(<Root pathname="/privacy" hash="#access_token=값" />);
+
+    expect(screen.queryByRole('heading', { name: '개인정보처리방침' })).toBeNull();
   });
 });
