@@ -19,6 +19,19 @@ describe('카테고리 시드', () => {
     expect(park?.pinHint).toContain('놀이터');
   });
 
+  it('등록 폼의 추천 이유 예시를 카테고리마다 갖는다', () => {
+    /*
+     * 이게 없으면 화면이 카페 예시 한 줄로 내려앉습니다. 공원을 등록하는
+     * 사람도 "유모차를 끌고 들어가도 자리를 옮겨주고"를 보게 되는데,
+     * 그건 도움이 아니라 이 서비스가 여기를 모른다는 증거입니다.
+     */
+    for (const category of INITIAL_CATEGORIES.filter((c) => c.isActive)) {
+      expect(category.summaryExample, `${category.slug}에 등록 예시가 없습니다`).toBeTruthy();
+      // 후기 예시와 달리 "예)"로 시작하지 않습니다. 그 자리에 그대로 놓이는 말입니다.
+      expect(category.summaryExample, `${category.slug}의 등록 예시`).not.toMatch(/^예\) /);
+    }
+  });
+
   it('후기 안내 문구를 카테고리마다 갖는다', () => {
     // 안내가 화면 코드에 있으면 카테고리 하나 늘 때마다 배포해야 합니다.
     // 정의가 갖고 화면은 읽기만 합니다.

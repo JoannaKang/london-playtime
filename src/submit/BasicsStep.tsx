@@ -108,7 +108,21 @@ export function BasicsStep({
           value={draft.summary}
           maxLength={MAX_SUMMARY}
           rows={3}
-          placeholder="유모차를 끌고 들어가도 자리를 옮겨주고, 아이 의자가 넉넉해요."
+          /*
+           * 예시가 고른 카테고리를 따라갑니다.
+           *
+           * 한동안 카페 예시 한 줄이 하드코딩돼 있어서, 공원을 등록하는
+           * 사람도 "유모차를 끌고 들어가도 자리를 옮겨주고"를 봤습니다.
+           * 예시가 도움이 아니라 이 서비스가 여기를 모른다는 증거가 되는
+           * 상태입니다 -- Category.reviewHint 주석이 경고한 그것입니다.
+           *
+           * 아직 안 골랐으면 일반적인 말로 내려앉습니다. 카테고리는 이
+           * 칸보다 위에 있어서 대개 이미 골라져 있습니다.
+           */
+          placeholder={
+            categories.find((category) => category.slug === draft.categorySlug)?.summaryExample ??
+            '아이와 갔을 때 무엇이 좋았는지 한 줄로 적어주세요.'
+          }
           onChange={(event) => onChange({ summary: event.target.value })}
           aria-describedby={describe(
             'place-summary-hint',

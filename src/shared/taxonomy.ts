@@ -46,6 +46,19 @@ export interface Category {
    * 짧고 구체적인 한 줄을 보여줘야 사람들이 같은 길이로 씁니다.
    */
   reviewExample?: string;
+  /**
+   * 장소를 처음 등록할 때 「왜 좋았나요」 칸에 놓을 예시.
+   *
+   * reviewExample과 자리가 다릅니다. 저쪽은 이미 지도에 있는 곳에 후기를
+   * 다는 자리이고, 이건 그 장소를 세상에 처음 올리는 자리입니다. 등록한
+   * 사람이 곧 첫 후기 작성자는 아닙니다.
+   *
+   * 이 값이 없던 동안 폼은 카페 예시 한 줄을 모든 카테고리에 보여줬습니다.
+   * 공원을 등록하는 사람도 "유모차를 끌고 들어가도 자리를 옮겨주고"를
+   * 봤습니다 -- 예시가 도움이 아니라 이 서비스가 여기를 모른다는 증거가
+   * 되는, reviewHint 주석이 경고한 바로 그 상태입니다.
+   */
+  summaryExample?: string;
   /** 무엇을 찍어야 도움이 되는지. 구글 지도가 이미 잘하는 사진은 우리가 이길 수 없습니다. */
   photoHint?: string;
 }
@@ -249,6 +262,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     isActive: true,
     pinHint: '핀이 가게 입구에 있나요? 지도를 움직여 맞춰주세요.',
     reviewHint: '키즈 메뉴가 있는지, 테이블 사이가 넉넉한지',
+    summaryExample: '유모차를 끌고 들어가도 자리를 옮겨주고, 아이 의자가 넉넉해요.',
     reviewExample: '예) 키즈 메뉴는 없지만 파스타를 작은 그릇에 나눠줬어요.',
     photoHint: '유모차 끌고 들어가는 문이요. 문턱이나 계단이 보이면 가장 도움이 돼요.',
   },
@@ -261,6 +275,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     isActive: true,
     pinHint: '핀이 가게 입구에 있나요? 지도를 움직여 맞춰주세요.',
     reviewHint: '키즈 메뉴가 있는지, 테이블 사이가 넉넉한지',
+    summaryExample: '테이블 사이가 넓어서 유모차를 옆에 세워둘 수 있어요.',
     reviewExample: '예) 유모차 끌고 들어가는 문이 좁아요. 접어서 들고 가면 돼요.',
     photoHint: '유모차 끌고 들어가는 문이요. 문턱이나 계단이 보이면 가장 도움이 돼요.',
   },
@@ -275,6 +290,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     // 그쪽이 맞습니다.
     pinHint: '핀이 입구에 있나요? 들어가는 문이 여럿이면 유모차로 들어갈 문에 맞춰주세요.',
     reviewHint: '아이 친화적 전시가 있는지, 전시 공간 안에서 유모차 이동이 편한지',
+    summaryExample: '아이가 직접 만져보는 전시가 많고, 유모차로 다 돌 수 있어요.',
     reviewExample: '예) 2층 전시는 아이가 직접 만져볼 수 있어요. 유모차는 1층에 두고 올라가요.',
     photoHint: '유모차로 들어가는 문과 유모차 두는 곳이요.',
   },
@@ -287,6 +303,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     isActive: true,
     pinHint: '핀이 수업하는 건물 입구에 있나요? 지도를 움직여 맞춰주세요.',
     reviewHint: '몇 개월부터 하는 게 적합한지, 한 클래스에 몇 명이 참여하는지',
+    summaryExample: '노래하고 악기 흔드는 30분인데 돌쟁이도 끝까지 앉아 있어요.',
     reviewExample: '예) 6개월부터 받는데 실제로는 돌 즈음이 제일 잘 놀아요. 한 반에 여덟 팀이에요.',
     photoHint: '건물 입구와 유모차 두는 곳이요.',
   },
@@ -304,6 +321,7 @@ export const INITIAL_CATEGORIES: Category[] = [
      */
     pinHint: '공원이 넓으면 정문 말고 놀이터 자리에 맞춰주세요. 피크닉하기 좋은 자리라면 그쪽도 좋아요.',
     reviewHint: '물놀이터가 열었는지, 가까운 데 화장실이 있는지',
+    summaryExample: '놀이터가 울타리로 막혀 있어서 뛰어다녀도 마음이 놓여요.',
     reviewExample: '예) 입구에 계단 세 칸 있어요. 유모차는 옆 램프로 돌아가면 돼요.',
     photoHint: '놀이터 자리나 피크닉하기 좋은 자리요. 어느 문으로 들어가면 가까운지도 좋아요.',
   },
@@ -345,6 +363,7 @@ export const INITIAL_CATEGORIES: Category[] = [
      * 이 한 줄이 그 판단의 마무리입니다.
      */
     reviewHint: '아이 한 명에 얼마인지, 한 타임이 몇 분인지',
+    summaryExample: '비 오는 날 두 시간이 그냥 가요. 아기 자리가 따로 있어서 좋았어요.',
     reviewExample: '예) 한 타임 한 시간이고 아이 하나에 £8이었어요. 양말 필수라 없으면 매점에서 사야 해요.',
     /*
      * 요금표를 첫째로 둡니다. 나이·시간대별로 갈려서 글로 못 담는 것을
@@ -362,6 +381,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     isActive: true,
     pinHint: '핀이 도서관 입구에 있나요? 어린이 공간이 다른 층이어도 입구에 맞춰주세요.',
     reviewHint: '어린이 공간이 몇 층인지, 라임타임이 언제인지',
+    summaryExample: '어린이 층은 떠들어도 아무도 눈치 안 줘요. 매트에 앉아 놀아요.',
     reviewExample: '예) 어린이 책은 지하 1층이에요. 라임타임은 수요일 오전 열한 시예요.',
     photoHint: '어린이 공간이 어디인지, 몇 층인지 보이면 좋아요.',
   },
@@ -381,6 +401,7 @@ export const INITIAL_CATEGORIES: Category[] = [
      */
     pinHint: '건물이 크면 유모차로 들어가기 좋은 입구에 맞춰주세요.',
     reviewHint: '수유실이 어디 있는지, 아이들 노는 공간이 어디 있는지',
+    summaryExample: '수유실이 깨끗하고, 같은 층에 아이들 노는 데가 있어요.',
     reviewExample: '예) 수유실은 3층 화장실 옆이에요. 같은 층에 아이들 노는 데도 있어요.',
     photoHint: '수유실·기저귀 갈이대가 몇 층 어디쯤인지요.',
   },

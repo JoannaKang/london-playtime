@@ -22,6 +22,33 @@ const setup = (
   return onChange;
 };
 
+describe('BasicsStep 추천 이유 예시', () => {
+  it('고른 카테고리의 예시를 보여준다', () => {
+    /*
+     * 한동안 카페 예시 한 줄이 하드코딩돼 있어서, 공원을 등록하는 사람도
+     * "유모차를 끌고 들어가도 자리를 옮겨주고"를 봤습니다. 예시가 도움이
+     * 아니라 이 서비스가 여기를 모른다는 증거가 되는 상태입니다.
+     */
+    setup({ categorySlug: 'park' });
+
+    const summary = screen.getByLabelText('왜 좋았나요');
+    const park = INITIAL_CATEGORIES.find((category) => category.slug === 'park');
+
+    expect(summary).toHaveAttribute('placeholder', park?.summaryExample);
+    expect(summary).not.toHaveAttribute('placeholder', expect.stringContaining('아이 의자'));
+  });
+
+  it('아직 안 골랐으면 일반적인 말로 내려앉는다', () => {
+    // 카테고리는 운영 중에 늘어나므로 문구가 없는 분류가 반드시 생깁니다.
+    setup({ categorySlug: '' });
+
+    expect(screen.getByLabelText('왜 좋았나요')).toHaveAttribute(
+      'placeholder',
+      expect.stringContaining('한 줄로 적어주세요'),
+    );
+  });
+});
+
 describe('BasicsStep', () => {
   it('세 가지를 한 화면에서 묻는다', () => {
     setup();
