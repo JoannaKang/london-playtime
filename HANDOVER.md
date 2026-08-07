@@ -18,10 +18,15 @@
 
 ---
 
-## 서비스 이름 — 안쪽이 아직 `london-playtime`인 이유
+## 서비스 이름과 주소
 
-서비스 이름은 **「런던 나들이」**(영문 London Nadeuri)입니다. 부를 때는 「나들이」요.
+**「런던 나들이」**(영문 London Nadeuri), 부를 때는 「나들이」입니다.
 세션 E에서 London Playtime에서 바꿨습니다.
+
+**주소는 `https://londonnadeuri.com`입니다.** Cloudflare Registrar 등록,
+DNS도 Cloudflare, 배포는 그대로 Vercel입니다. 지도·로그인까지 확인했습니다.
+**주소가 바뀌면 DNS·지도 키 리퍼러·Supabase 매직링크 세 곳이 함께 움직여야
+합니다** — 자세한 것은 `VERCEL.md` 맨 앞에 있습니다.
 
 **그런데 내부 식별자는 `london-playtime`으로 남아 있습니다.** 저장소 이름,
 `package.json`의 `name`, `localStorage`·`sessionStorage` 키 둘

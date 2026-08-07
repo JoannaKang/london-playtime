@@ -1,5 +1,36 @@
 # Vercel 설정
 
+## 주소
+
+**`https://londonnadeuri.com`** (`www`는 Vercel이 이쪽으로 넘깁니다).
+도메인은 **Cloudflare Registrar**에서 등록했고 DNS도 Cloudflare에 있습니다.
+
+Cloudflare의 DNS 레코드는 둘 다 CNAME이고 **Proxy를 반드시 꺼둡니다(DNS only,
+회색 구름)**. 주황 구름이면 Cloudflare가 Vercel 앞을 가로막아 인증서 발급이
+실패합니다. 루트(`@`)에 CNAME을 다는 것은 원래 DNS 규격에 어긋나지만
+Cloudflare가 CNAME 플래트닝으로 풀어줘서 됩니다 — **다른 DNS 제공자로 옮기면
+이 부분이 깨질 수 있습니다.**
+
+값은 Vercel의 Settings → Domains 카드에 뜬 것이 진실입니다. 프로젝트 전용
+값(`89f9….vercel-dns-0NN.com` 꼴)을 씁니다. 예전 값(`cname.vercel-dns.com`,
+`76.76.21.21`)도 아직 동작하지만 Vercel이 새 값을 권합니다.
+
+**주소를 바꾸면 세 곳이 따라와야 합니다.** 하나라도 빠뜨리면 화면은 열리는데
+일부만 죽어서 원인을 찾기 어렵습니다.
+
+| 무엇 | 어디 | 빠뜨리면 |
+| --- | --- | --- |
+| DNS 레코드 | Cloudflare → DNS → Records | 주소가 아예 안 열림 |
+| 지도 키 리퍼러 | Google Cloud → 사용자 인증 정보 | 화면은 열리고 **지도만** 안 뜸 |
+| 매직링크 돌아올 주소 | Supabase → Authentication → URL Configuration | 관리자 로그인만 안 됨 |
+
+리퍼러는 `https://londonnadeuri.com/*`처럼 **끝에 `/*`가 있어야** 첫 화면 말고도
+통과합니다. 구글은 키 설정 변경에 몇 분 걸립니다.
+
+옛 `*.vercel.app` 항목은 리퍼러와 Redirect URLs 양쪽에 **아직 남겨뒀습니다.**
+미리보기 배포가 그 주소로 뜨기 때문입니다 — 지우려면 미리보기에서 지도와
+로그인을 안 쓴다는 것을 먼저 확인하세요.
+
 ## 관리자 화면으로 들어가는 두 주소
 
 | 주소 | 서버 설정 필요 |
