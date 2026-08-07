@@ -33,6 +33,10 @@ Supabase(PostgreSQL) / Vitest + React Testing Library
 **푸시 전 검증합니다.** `npm run typecheck && npm test`가 모두 통과해야 푸시합니다.
 CI에서도 typecheck → test → build를 다시 확인합니다.
 
+**바뀐 파일이 `.md`뿐이면 건너뜁니다.** 문서는 타입 검사도 테스트도 지나가지
+않는 파일이라 결과가 늘 같습니다. `git diff --cached --name-only`로 확인하고,
+`.md`가 아닌 파일이 한 줄이라도 섞여 있으면 그냥 다 돌리세요.
+
 출력을 파이프로 자르지 마세요. `npm run typecheck 2>&1 | tail`은 종료 코드가
 `tail`의 것이 되어 타입 오류가 있어도 `&&`가 다음으로 넘어갑니다. 잘라 봐야
 한다면 `set -o pipefail`을 먼저 켭니다.
