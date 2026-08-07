@@ -37,7 +37,7 @@ export interface SheetExit<T> {
  * useSheetExit.test.ts가 막습니다 -- CSS는 TS 상수를 못 읽어서 한쪽만
  * 바뀌기 쉬운 자리입니다.
  */
-export const SHEET_EXIT_MS = 200;
+export const SHEET_EXIT_MS = 280;
 
 export function useSheetExit<T>(current: T | null, ms: number = SHEET_EXIT_MS): SheetExit<T> {
   const [shown, setShown] = useState<T | null>(current);
