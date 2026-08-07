@@ -186,7 +186,7 @@ scripts/      screenshot.ts — 실제 브라우저로 그려서 screenshots/에
 | 방문 후기 | `reviews/` · `api/_submitReview.ts` | 사진 버킷 둘(대기=비공개). 저장은 주소가 아니라 **경로** |
 | 정정 제안 | `edits/EditForm.tsx` · `api/_submitEdit.ts` | 자유 편집 아님. 되돌리기 없음(LEARNED B-5) |
 | 폐업 신고 | `edits/ClosureForm.tsx` | 승인하면 `rejected` + `retired`. 되살릴 수 있음 |
-| 확인 시점 | `places/factsChecked.ts` | `updated_at`을 쓰면 안 됩니다(LEARNED A-3) |
+| 확인 시점 | `shared/place.ts`(`factsCheckedAt`) · `places/factsChecked.ts` | `updated_at`을 쓰면 안 되는 이유는 앞 파일에(LEARNED A-3) |
 | 처리한 것 · 되돌리기 | `admin/ReviewedList.tsx` · `reviewedRows.ts` | 같은 사유 코드가 종류마다 다른 뜻 |
 | 제출 폼 1단계 | `submit/BasicsStep.tsx` | 이름 → 찾기 → 결과 → 주소 → 지도 순서. 버튼 자리가 곧 그 버튼의 목적어 |
 | 링크와 썸네일 | `shared/placeLink.ts` · `api/_linkThumb.ts` · `places/PlaceLinkCard.tsx` | 승인 시점에만 수집. 저장은 배열, 전선은 문자열(LEARNED A-12) |
