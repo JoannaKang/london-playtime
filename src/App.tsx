@@ -323,13 +323,26 @@ export default function App({
         // 것끼리 엄지가 닿는 자리를 두고 경쟁하면 잘못 누르게 됩니다.
         !submitting && (
           <>
-            {emptyFilter && (
-              <p className="app__empty" role="status">
-                고른 분류에는 아직 등록된 곳이 없어요.
-                <br />
-                알고 계신 곳이 있으면 알려주세요.
-              </p>
-            )}
+            {/*
+              리전이 먼저 있고 안쪽만 바뀌어야 낭독기가 읽습니다.
+
+              라이브 리전은 "이 자리를 지켜보라"는 표시라, 내용과 같은
+              순간에 함께 붙으면 지켜보기 시작하기 전에 이미 다 끝나
+              있습니다. 대부분의 낭독기가 아무 말도 하지 않습니다.
+              못 보는 사람에게는 칩을 눌렀는데 핀만 사라지고 설명이 없는
+              화면이 됩니다.
+
+              빈 div가 흐름에 남지만 안쪽 문단이 absolute라 높이가 0입니다.
+            */}
+            <div role="status">
+              {emptyFilter && (
+                <p className="app__empty">
+                  고른 분류에는 아직 등록된 곳이 없어요.
+                  <br />
+                  알고 계신 곳이 있으면 알려주세요.
+                </p>
+              )}
+            </div>
             <SubmitButton onClick={() => setSubmitting(true)} />
             <CategoryFilterBar
               categories={categories}

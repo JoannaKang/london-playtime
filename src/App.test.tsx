@@ -147,6 +147,17 @@ describe('App', () => {
     expect(await screen.findByText(/아직 등록된 곳이 없어요/)).toBeInTheDocument();
   });
 
+  /*
+   * 라이브 리전은 내용보다 먼저 있어야 합니다. 같은 순간에 함께 붙으면
+   * 낭독기가 지켜보기 시작하기 전에 이미 끝나 있어서 아무 말도 안 합니다.
+   */
+  it('비었다는 말을 담을 자리는 비어 있을 때도 화면에 있다', async () => {
+    renderWithMap();
+
+    await screen.findByRole('button', { name: '카페' });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
   it('고른 카테고리에 장소가 있으면 그 말을 하지 않는다', async () => {
     renderWithMap();
 

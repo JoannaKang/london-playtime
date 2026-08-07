@@ -447,7 +447,15 @@ body {
   position: absolute;
   left: var(--space-4);
   right: var(--space-4);
-  top: calc(env(safe-area-inset-top, 0px) + var(--filter-bar-h) + var(--space-2));
+  /*
+   * 위 여백을 좌우와 같게 둡니다.
+   *
+   * 처음에는 토스트에서 이 줄을 그대로 복사해 --filter-bar-h를 더했는데,
+   * 필터 바는 화면 아래에 있습니다(CategoryFilterBar.css의 bottom).
+   * 그래서 위쪽 62px이 아무것도 없는 자리를 비우고 있었습니다.
+   * 지도가 주인공인 화면에서 이유 없이 지도를 덮은 것입니다.
+   */
+  top: calc(env(safe-area-inset-top, 0px) + var(--space-4));
   z-index: 4;
   margin: 0;
   padding: var(--space-3) var(--space-4);
