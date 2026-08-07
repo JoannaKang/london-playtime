@@ -96,17 +96,22 @@
 
 .review-step__summary,
 .review-step__address,
-.review-step__coords,
+.review-step__source,
 .review-step__missing {
   margin: 0;
 }
 
-/* 좌표는 확인용 보조 정보라 값보다 물러나 있어야 합니다. */
-.review-step__coords {
+/*
+ * 주소가 어디서 왔는지. 값보다 물러나 있어야 합니다.
+ *
+ * tabular-nums가 있었습니다. 좌표를 적던 자리였기 때문인데, 이제 문장이라
+ * 필요 없습니다.
+ */
+.review-step__source {
   margin-top: var(--space-1);
   font-size: var(--text-sm);
   color: var(--text-on-sunken);
-  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
 }
 
 .review-step__missing {

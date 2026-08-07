@@ -59,9 +59,24 @@ export function ReviewStep({ draft, categories, definitions, onEdit }: ReviewSte
 
       <Row label="위치" onEdit={() => onEdit('basics')}>
         <p className="review-step__address">{draft.address}</p>
+        {/*
+          좌표를 적어두던 자리입니다. "51.52960, -0.05530"이었습니다.
+          
+          런던 부모가 그 숫자로 검증할 수 있는 것이 없습니다. 실제로 이
+          화면의 픽스처가 주소와 5.3km 어긋난 좌표를 몇 세션 동안 싣고
+          있었는데 아무도 눈치채지 못했습니다 -- 보내기 직전 마지막 관문이
+          사실상 비어 있었다는 뜻입니다.
+          
+          대신 주소가 어디서 왔는지를 말합니다. 구글이 찾아준 값이면 핀과
+          함께 한 번에 온 것이라 둘이 어긋날 수 없고, 직접 적은 값이면
+          어긋날 수 있어서 지도를 한 번 봐야 합니다. 사람이 실제로 할 수
+          있는 확인은 이쪽입니다.
+        */}
         {draft.location ? (
-          <p className="review-step__coords">
-            지도에 찍힐 자리: {draft.location.lat.toFixed(5)}, {draft.location.lng.toFixed(5)}
+          <p className="review-step__source">
+            {draft.addressFromSearch
+              ? '구글에서 찾은 주소예요.'
+              : '직접 적은 주소예요. 핀이 그 자리인지 지도에서 한 번 봐주세요.'}
           </p>
         ) : (
           <p className="review-step__missing">지도에서 위치를 아직 안 정했어요.</p>

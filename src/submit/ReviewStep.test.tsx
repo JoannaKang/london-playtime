@@ -37,12 +37,25 @@ describe('ReviewStep', () => {
     expect(screen.getByText('E2 9PA')).toBeInTheDocument();
   });
 
-  it('지도에 찍힐 자리를 숫자로 확인시켜준다', () => {
-    setup();
+  it('좌표 대신 주소가 어디서 왔는지 말한다', () => {
+    /*
+     * 여기가 마지막으로 되돌릴 기회입니다. 그런데 좌표를 다섯 자리로
+     * 적어두면 런던 부모가 그 숫자로 검증할 수 있는 것이 없습니다.
+     * 실제로 이 화면의 픽스처가 주소와 5.3km 어긋난 좌표를 몇 세션 동안
+     * 싣고 있었는데 아무도 눈치채지 못했습니다.
+     */
+    setup({ addressFromSearch: true });
 
-    // 여기가 마지막으로 되돌릴 기회입니다. 좌표가 엉뚱하면 승인 뒤에
-    // 다른 부모가 헛걸음합니다.
-    expect(screen.getByText(/51\.52960, -0\.05530/)).toBeInTheDocument();
+    expect(screen.queryByText(/51\.52960/)).not.toBeInTheDocument();
+    expect(screen.getByText('구글에서 찾은 주소예요.')).toBeInTheDocument();
+  });
+
+  it('직접 적은 주소는 지도를 한 번 보라고 한다', () => {
+    // 구글이 찾아준 값은 핀과 함께 한 번에 와서 둘이 어긋날 수 없지만,
+    // 직접 적은 값은 어긋날 수 있습니다. 사람이 할 수 있는 확인이 다릅니다.
+    setup({ addressFromSearch: false });
+
+    expect(screen.getByText(/핀이 그 자리인지 지도에서 한 번 봐주세요/)).toBeInTheDocument();
   });
 
   it('속성을 조회 화면과 같은 말로 보여준다', () => {

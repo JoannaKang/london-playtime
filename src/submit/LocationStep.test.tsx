@@ -266,7 +266,8 @@ describe('LocationStep', () => {
     // 지금 있는 곳과 등록하려는 곳이 멀면 지도를 밀어 찾기가 사실상 불가능합니다.
     expect(findPlace).toHaveBeenCalledWith('Young V&A');
     expect(onLocation).toHaveBeenCalledWith(YOUNG_VA);
-    expect(onAddress).toHaveBeenCalledWith('E2 9PA');
+    // 두 번째 인자는 "구글이 찾아 채운 값"이라는 표시입니다.
+    expect(onAddress).toHaveBeenCalledWith('E2 9PA', true);
   });
 
   it('찾은 결과가 자기가 덮어쓴 주소 때문에 지워지지 않는다', async () => {
@@ -342,7 +343,7 @@ describe('LocationStep', () => {
      * 찾으면 핀만 옮겨가고 주소는 낡은 채로 남았습니다. 그 주소로 길찾기가
      * 열려서 엉뚱한 지점이 떴습니다.
      */
-    expect(onAddress).toHaveBeenCalledWith('Cambridge Heath Rd, London E2 9PA');
+    expect(onAddress).toHaveBeenCalledWith('Cambridge Heath Rd, London E2 9PA', true);
   });
 
   it('주소만 적어도 찾을 수 있다', async () => {

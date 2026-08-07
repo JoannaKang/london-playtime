@@ -30,7 +30,13 @@ export interface LocationStepProps {
   location: Coordinates | null;
   address: string;
   onLocation: (location: Coordinates) => void;
-  onAddress: (address: string) => void;
+  /**
+   * 주소가 바뀌었을 때. 구글이 찾아 채운 값이면 fromSearch가 참입니다.
+   *
+   * 출처를 함께 올리는 이유는 확인 화면 때문입니다. 거기서 「구글에서 찾은
+   * 주소」와 「직접 적은 주소」는 사람이 대조할 재료가 다릅니다.
+   */
+  onAddress: (address: string, fromSearch?: boolean) => void;
   /** 지도 자리. 없으면 지도를 못 불러온 상황으로 보고 안내합니다. */
   children?: ReactNode;
   errors?: Partial<Record<DraftField, string>>;
@@ -190,7 +196,7 @@ export function LocationStep({
      */
     if (result.place.address) {
       wroteAddress.current = result.place.address;
-      onAddress(result.place.address);
+      onAddress(result.place.address, true);
     }
   };
 

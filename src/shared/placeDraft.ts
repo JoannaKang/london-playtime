@@ -20,6 +20,17 @@ export interface PlaceDraft {
   name: string;
   /** 전체 주소도 되고 우편번호만 적어도 됩니다. */
   address: string;
+  /**
+   * 주소를 구글에서 찾아 채웠는지.
+   *
+   * 확인 화면이 이걸 씁니다. 「구글에서 찾은 주소」와 「직접 적은 주소」는
+   * 보내기 직전에 사람이 눈으로 대조할 재료가 다릅니다 -- 앞은 핀과 함께
+   * 한 번에 온 값이라 서로 어긋날 수 없고, 뒤는 어긋날 수 있어서
+   * 지도를 한 번 봐야 합니다.
+   *
+   * 서버로는 안 갑니다. readPlaceRow가 저장할 칸을 따로 고릅니다.
+   */
+  addressFromSearch?: boolean;
   /** Category.slug. 고르기 전에는 빈 문자열입니다. */
   categorySlug: string;
   /** 한국어 추천 이유. 이 지도가 구글 지도와 다른 지점이 여기입니다. */
