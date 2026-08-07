@@ -30,6 +30,14 @@ const SHOTS = [
   { query: '', out: 'screenshots/10-review-card-reject.png', clickReject: true },
   // 레이아웃을 깨는 입력. 테스트가 볼 수 없는 것을 그림으로 지킵니다.
   { query: '?state=spam', out: 'screenshots/11-review-card-spam.png' },
+  /*
+   * 정정 판정 카드. 속성·분류·핀 이동 세 줄이 한 카드에 쌓인 모습입니다.
+   *
+   * 이 카드는 지금까지 어느 그림에도 없었습니다. 줄이 늘어나면 판정 줄이
+   * 아래로 밀리는데, 그 버튼이 엄지에 닿는지는 높이의 문제라 단위 테스트가
+   * 볼 수 없습니다.
+   */
+  { query: '?state=edit-pin', out: 'screenshots/12-edit-review-card.png', selector: '.edit-card' },
 ];
 
 /** 아이폰 13 기준. 이 서비스는 사실상 모바일 전용입니다. */
@@ -90,7 +98,7 @@ async function capture() {
     // 두 상태가 같은 그림으로 나옵니다.
     await page.goto(`${URL}${shot.query}`, { waitUntil: 'networkidle' });
     // 조각이 그려질 때까지 기다립니다. 안 그러면 빈 화면을 찍습니다.
-    await page.waitForSelector('.review-card');
+    await page.waitForSelector(shot.selector ?? '.review-card');
     if (shot.clickReject) await page.getByRole('button', { name: '거절' }).click();
     await page.screenshot({ path: shot.out });
     console.log(`  ${shot.out}`);
