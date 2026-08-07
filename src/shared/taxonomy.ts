@@ -322,7 +322,7 @@ export const INITIAL_CATEGORIES: Category[] = [
   {
     slug: 'indoorplay',
     label: '실내놀이터',
-    iconKey: 'slide-roof',
+    iconKey: 'slide-rungs',
     colorToken: 'category-indoorplay',
     order: 6,
     isActive: true,
