@@ -281,7 +281,7 @@ export const INITIAL_CATEGORIES: Category[] = [
   {
     slug: 'class',
     label: '베이비 클래스',
-    iconKey: 'sparkles',
+    iconKey: 'music-notes',
     colorToken: 'category-class',
     order: 4,
     isActive: true,

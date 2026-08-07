@@ -16,7 +16,7 @@ const category = (slug: string, label: string, iconKey = 'cup'): Category => ({
 const categories = [
   category('cafe', '카페', 'cup'),
   category('museum', '뮤지엄', 'building-columns'),
-  category('class', '클래스', 'sparkles'),
+  category('class', '클래스', 'music-notes'),
 ];
 
 const setup = (selected: string[] = []) => {
