@@ -139,6 +139,42 @@ const PLACE_ROWS = [
     updated_at: '2026-07-20T09:00:00.000Z',
     facts_checked_at: '2026-08-01T09:00:00.000Z',
   },
+  /*
+   * 실내놀이터. 새 카테고리의 핀과 시트를 눈으로 보려고 셋째를 둡니다.
+   *
+   * 이 자리가 없으면 새 카테고리를 넣어도 지도에서 그 핀을 아무도 못
+   * 봅니다 -- 그림 대조표(03-pins)가 픽스처에 실제로 있는 카테고리만
+   * 그리기 때문입니다. 색과 그림을 계산으로 통과시켜놓고 실물은 배포
+   * 뒤에 처음 보는 일이 그래서 생깁니다.
+   *
+   * 세 신규 속성이 시트에서 어떻게 읽히는지도 여기서만 볼 수 있습니다.
+   * 수영장을 shallowEnd로 둔 것은 일부러입니다 -- 가장 좋은 답만 넣어두면
+   * caution 색조가 시트에서 어떻게 보이는지 아무도 확인하지 못합니다.
+   */
+  {
+    id: 'britannia',
+    schema_version: 1,
+    name: 'Britannia Leisure Centre',
+    address: '40 Hyde Rd, London N1 5JU, UK',
+    lat: 51.5333,
+    lng: -0.0806,
+    category_slug: 'indoorplay',
+    summary:
+      '유아풀이 따로 있어서 돌쟁이도 앉아서 놀 수 있어요. 소프트플레이는 한 타임 한 시간이고 양말 필수예요.',
+    attributes: {
+      kidsPool: 'shallowEnd',
+      softPlay: 'separate',
+      changingTable: true,
+      airConditioning: false,
+      freeAdmission: false,
+      ageBands: ['baby', 'toddler', 'preschool'],
+    },
+    tags: [],
+    photos: [],
+    status: 'approved',
+    created_at: '2026-07-28T09:00:00.000Z',
+    updated_at: '2026-07-28T09:00:00.000Z',
+  },
 ];
 
 /**
@@ -276,6 +312,15 @@ async function capture() {
    */
   await openSheet(page, 1);
   await shoot(page, '04-sheet-park');
+
+  /*
+   * 실내놀이터 시트. 새 카테고리의 속성 셋이 어떻게 읽히는지 봅니다.
+   *
+   * 선택지가 긴 편이라(「아기용 얕은 풀 따로 있음」) 짧은 말로 줄여
+   * 그리는데, 그 줄임이 실제로 칸 안에 맞는지는 여기서만 보입니다.
+   */
+  await openSheet(page, 2);
+  await shoot(page, '04b-sheet-indoorplay');
 
   /*
    * 후기 탭도 찍습니다.
@@ -462,6 +507,17 @@ async function capturePins(page: Page) {
       }));
   });
 
+  /*
+   * 같은 그림은 한 번만 그립니다.
+   *
+   * 스텁은 만들어진 마커를 전부 쌓아두고, 필터를 껐다 켜면 같은 장소의
+   * 마커가 다시 만들어집니다. 그래서 장소 셋에 아이콘 아홉이 나왔고,
+   * 한 줄 flex라 402px을 넘긴 뒤쪽이 통째로 잘렸습니다. 하필 잘린 자리에
+   * 선택된 핀이 있어서, 크기 신호를 보려고 만든 그림이 다시 그 신호를
+   * 감추고 있었습니다.
+   */
+  const unique = [...new Map(icons.map((icon) => [icon.url, icon])).values()];
+
   const backgrounds = [
     ['지도 바탕', '#f5f3f0'],
     ['공원', '#c8e6c9'],
@@ -472,7 +528,7 @@ async function capturePins(page: Page) {
     .map(
       ([name, color]) =>
         `<section style="background:${color}"><h2>${name}</h2><div>` +
-        icons
+        unique
           .map(
             (icon) =>
               `<img src="${icon.url}" width="${icon.width}" height="${icon.height}" alt="">`,
@@ -487,7 +543,8 @@ async function capturePins(page: Page) {
       body { margin:0; font: 13px system-ui; }
       section { padding: 16px 20px; }
       h2 { margin: 0 0 8px; font-size: 12px; opacity: .7; }
-      div { display: flex; align-items: flex-end; gap: 20px; }
+      /* 카테고리가 늘면 한 줄을 넘깁니다. 넘친 핀이 잘리면 안 봅니다. */
+      div { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px; }
       /* 크기를 강제하지 않습니다. 선택된 핀이 큰 것이 이 그림의 요점입니다. */
     </style>${rows}`,
   );
