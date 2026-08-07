@@ -82,7 +82,7 @@ export default function App({
   submitEdit = postEdit,
   resumeAdmin = defaultResumeAdmin,
 }: AppProps) {
-  const { places, retry: reloadPlaces } = usePlaces(fetchPlaces);
+  const { places, status: placesStatus, retry: reloadPlaces } = usePlaces(fetchPlaces);
   /*
    * 관리자면 접근 토큰, 아니면 null.
    *
@@ -146,6 +146,19 @@ export default function App({
         : places.filter((place) => selectedCategories.includes(place.categorySlug)),
     [places, selectedCategories],
   );
+
+  /*
+   * 칩을 눌렀는데 남는 장소가 없을 때.
+   *
+   * 이 말이 없으면 지도만 텅 비어서, 필터가 걸러낸 것인지 고장 난 것인지
+   * 알 수가 없습니다. 새로 만든 분류는 반드시 이 상태로 시작하므로
+   * 카테고리를 늘릴 때마다 이 자리를 지나갑니다.
+   *
+   * status를 함께 보는 이유는 아직 불러오는 중일 때도 places가 비어 있기
+   * 때문입니다. 그때 이 말을 띄우면 "없다"고 단정해놓고 곧 핀이 돋아납니다.
+   */
+  const emptyFilter =
+    placesStatus === 'ready' && selectedCategories.length > 0 && visiblePlaces.length === 0;
 
   const selectedPlace = visiblePlaces.find((place) => place.id === selectedPlaceId) ?? null;
   /*
@@ -310,6 +323,13 @@ export default function App({
         // 것끼리 엄지가 닿는 자리를 두고 경쟁하면 잘못 누르게 됩니다.
         !submitting && (
           <>
+            {emptyFilter && (
+              <p className="app__empty" role="status">
+                고른 분류에는 아직 등록된 곳이 없어요.
+                <br />
+                알고 계신 곳이 있으면 알려주세요.
+              </p>
+            )}
             <SubmitButton onClick={() => setSubmitting(true)} />
             <CategoryFilterBar
               categories={categories}

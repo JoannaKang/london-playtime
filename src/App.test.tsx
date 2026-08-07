@@ -133,6 +133,41 @@ describe('App', () => {
     expect(markerConstructor).not.toHaveBeenCalled();
   });
 
+  /*
+   * 빈 지도가 왜 비었는지 말해주는 자리입니다.
+   *
+   * 카테고리는 운영 중에 늘어나고, 새로 만든 분류는 반드시 장소 0개로
+   * 시작합니다. 이 말이 없으면 그 칩은 "눌러도 아무 일 없는 칩"이 됩니다.
+   */
+  it('고른 카테고리에 장소가 없으면 왜 비었는지 알려준다', async () => {
+    renderWithMap();
+
+    await userEvent.click(await screen.findByRole('button', { name: '도서관' }));
+
+    expect(await screen.findByText(/아직 등록된 곳이 없어요/)).toBeInTheDocument();
+  });
+
+  it('고른 카테고리에 장소가 있으면 그 말을 하지 않는다', async () => {
+    renderWithMap();
+
+    await userEvent.click(await screen.findByRole('button', { name: '카페' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: '카페' })).toHaveAttribute('aria-pressed', 'true'));
+    expect(screen.queryByText(/아직 등록된 곳이 없어요/)).not.toBeInTheDocument();
+  });
+
+  /*
+   * 아직 불러오는 중에도 목록은 비어 있습니다. 그때 이 말을 띄우면
+   * "없다"고 단정해놓고 곧 핀이 돋아납니다.
+   */
+  it('장소를 아직 불러오는 중이면 비었다고 말하지 않는다', async () => {
+    render(<App loadScript={() => Promise.resolve()} fetchPlaces={() => new Promise(() => {})} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: '도서관' }));
+
+    expect(screen.queryByText(/아직 등록된 곳이 없어요/)).not.toBeInTheDocument();
+  });
+
   it('핀을 누르면 그 장소의 상세를 보여준다', async () => {
     renderWithMap();
     await waitFor(() => expect(markerClicks).toHaveLength(IMPORTED_PLACES.length));

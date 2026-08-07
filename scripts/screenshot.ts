@@ -252,6 +252,18 @@ async function capture() {
     if (list) list.scrollLeft = 0;
   });
 
+  /*
+   * 걸러낸 결과가 없을 때.
+   *
+   * 여기 장소는 카페와 공원 둘뿐이라 도서관을 누르면 지도가 텅 빕니다.
+   * 새로 만든 카테고리는 반드시 이 상태로 시작하므로, 그때 화면이 어떤
+   * 모양인지가 카테고리를 늘릴 때마다 실제로 보게 되는 화면입니다.
+   */
+  await page.getByRole('button', { name: '도서관' }).click();
+  await page.waitForSelector('.app__empty');
+  await shoot(page, '01b-map-filter-empty');
+  await page.getByRole('button', { name: '도서관' }).click();
+
   await openSheet(page, 0);
   await shoot(page, '02-sheet');
 

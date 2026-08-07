@@ -412,6 +412,34 @@ body {
   animation: app-toast 4s ease-in-out forwards;
 }
 
+/*
+ * 필터가 다 걸러냈을 때 지도 위에 남는 한 줄.
+ *
+ * 토스트와 같은 자리를 쓰지만 사라지지 않습니다. 토스트는 방금 한 일의
+ * 결과를 알리고 물러나는 것이고, 이건 지금 화면이 왜 비어 있는지를
+ * 설명하는 것이라 그 이유가 사라지기 전에는 남아 있어야 합니다.
+ *
+ * 그래서 색도 다릅니다. 검은 알약은 "방금 일어난 일"의 무게라, 계속
+ * 떠 있으면 경고처럼 읽힙니다. 아무 일도 없다는 말에는 흰 바탕이 맞습니다.
+ */
+.app__empty {
+  position: absolute;
+  left: var(--space-4);
+  right: var(--space-4);
+  top: calc(env(safe-area-inset-top, 0px) + var(--filter-bar-h) + var(--space-2));
+  z-index: 4;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  text-align: center;
+  word-break: keep-all;
+  box-shadow: var(--shadow-chip);
+}
+
 @keyframes app-toast {
   0% {
     opacity: 0;
