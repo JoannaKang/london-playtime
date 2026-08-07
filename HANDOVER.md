@@ -105,6 +105,11 @@ npx vitest run <파일>   # 한 파일만
 기존 컬럼만 씁니다 — `status`·`reviewed_at`·`review_note`가 이미 필요한 값을
 전부 받습니다. `retired`는 `03_review.sql`의 CHECK에 처음부터 들어 있었습니다.
 
+**의견 폼 링크에도 SQL이 없습니다.** Vercel 환경변수
+`VITE_FEEDBACK_FORM_URL` 하나가 전부입니다. 비어 있으면 링크가 안 그려지므로,
+값을 넣기 전까지는 화면이 지금과 같습니다. 폼을 닫을 때도 값을 비우면 됩니다 —
+배포가 필요 없습니다.
+
 **세션 E의 카테고리 추가에는 SQL이 없습니다.** 분류 정의가 아직 DB에 없고
 `useTaxonomy`가 `INITIAL_*` 시드를 그대로 씁니다. 즉 지금은 `taxonomy.ts`를
 고치는 것이 곧 배포입니다. `/api/taxonomy`를 붙이는 시점에 **DB의 카테고리 행도
@@ -198,6 +203,7 @@ scripts/      screenshot.ts — 실제 브라우저로 그려서 screenshots/에
 | 좌표 정정 | `edits/EditForm.tsx` · `api/_submitEdit.ts` · `supabase/11` | 이름·주소는 여전히 닫혀 있음. 관리자 카드는 거리를 미터로 |
 | 등록 폼 찾기 흐름 | `submit/LocationStep.tsx` | 질의는 이름만. 찾으면 주소를 덮고 그 사실을 화면이 말함 |
 | 필터 0건 안내 | `App.tsx`(`emptyFilter`) | 라이브 리전이 내용보다 먼저 있어야 낭독기가 읽습니다 |
+| 서비스 의견 링크 | `shared/FeedbackLink.tsx` · `feedbackForm.ts` | 두 자리(빈 분류 안내·등록 완료). 문항은 `docs/FEEDBACK_FORM.md` |
 
 경로는 `src/` 아래입니다(`api/`로 시작하는 것만 예외).
 
