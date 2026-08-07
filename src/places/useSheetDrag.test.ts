@@ -122,6 +122,52 @@ describe('useSheetDrag', () => {
     expect(result.current.dragging).toBe(false);
   });
 
+  it('처음에 옆으로 흔들려도 아래로 가면 따라온다', () => {
+    const onDismiss = vi.fn();
+    const { result } = renderHook(() => useSheetDrag({ onDismiss }));
+
+    act(() => result.current.handlers.onPointerDown(at(100, 100, 0)));
+    /*
+     * 손가락을 아래로 미는 첫 순간은 대개 이렇게 애매합니다. 예전에는
+     * 여기서 "가로"로 굳어 그 손짓 전체가 죽었습니다 -- 끌어 닫기가
+     * 되었다 안 되었다 하던 원인입니다.
+     */
+    act(() => result.current.handlers.onPointerMove(at(107, 106, 30)));
+    expect(result.current.dragging).toBe(false);
+
+    // 몇 픽셀만 더 가면 손가락이 스스로 말합니다.
+    act(() => result.current.handlers.onPointerMove(at(112, 260, 200)));
+
+    expect(result.current.dragging).toBe(true);
+    expect(result.current.offset).toBe(160);
+  });
+
+  it('애매한 동안에는 아무 쪽도 고르지 않는다', () => {
+    const { result } = renderHook(() => useSheetDrag({ onDismiss: vi.fn() }));
+
+    act(() => result.current.handlers.onPointerDown(at(100, 100)));
+    act(() => result.current.handlers.onPointerMove(at(106, 105)));
+
+    // 잘못 고르는 것보다 몇 픽셀 늦게 따라가는 편이 낫습니다.
+    expect(result.current.dragging).toBe(false);
+    expect(result.current.offset).toBe(0);
+  });
+
+  it('브라우저가 가져가도 이미 충분히 내렸으면 닫는다', () => {
+    const onDismiss = vi.fn();
+    const { result } = renderHook(() => useSheetDrag({ onDismiss }));
+
+    act(() => result.current.handlers.onPointerDown(at(100, 100, 0)));
+    act(() => result.current.handlers.onPointerMove(at(100, 300, 900)));
+    act(() => result.current.handlers.onPointerCancel(at(100, 300, 900)));
+
+    /*
+     * 사용자는 분명히 끝까지 내렸습니다. 시트가 슬며시 제자리로 돌아가면
+     * "안 닫혔다"가 아니라 "고장 났다"로 읽힙니다.
+     */
+    expect(onDismiss).toHaveBeenCalled();
+  });
+
   it('손가락 둘이면 끌지 않는다', () => {
     const { result } = renderHook(() => useSheetDrag({ onDismiss: vi.fn() }));
     const second = { ...at(100, 100), isPrimary: false } as ReactPointerEvent<HTMLElement>;
