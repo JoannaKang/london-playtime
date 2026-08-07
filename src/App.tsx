@@ -177,7 +177,7 @@ export default function App({
         지도가 화면을 다 써야 하므로 제목은 시각적으로 숨깁니다.
         스크린 리더와 검색엔진에는 그대로 남습니다.
       */}
-      <h1 className="visually-hidden">London Playtime</h1>
+      <h1 className="visually-hidden">런던 나들이</h1>
       <MapView loadScript={loadScript}>
         <PlaceMarkers
           places={visiblePlaces}

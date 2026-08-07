@@ -18,6 +18,21 @@
 
 ---
 
+## 서비스 이름 — 안쪽이 아직 `london-playtime`인 이유
+
+서비스 이름은 **「런던 나들이」**(영문 London Nadeuri)입니다. 부를 때는 「나들이」요.
+세션 E에서 London Playtime에서 바꿨습니다.
+
+**그런데 내부 식별자는 `london-playtime`으로 남아 있습니다.** 저장소 이름,
+`package.json`의 `name`, `localStorage`·`sessionStorage` 키 둘
+(`london-playtime.admin-refresh` · `london-playtime:draft`), Vercel 프로젝트 이름이요.
+
+**일부러 안 바꿨습니다.** 사람 눈에 닿지 않는 문자열이라 바꿔서 얻는 것이 없고,
+저장소 키를 바꾸면 관리자가 로그아웃되고 열려 있던 초안이 날아갑니다. 작더라도
+얻는 것이 없는 위험은 지지 않습니다. **이름이 둘로 보인다고 통일하지 마세요.**
+
+---
+
 ## 0. 지금 상태 한 줄
 
 **기능은 한 바퀴 다 돌았고, 실제 장소는 관리자가 계속 채워 넣는 중입니다.**

@@ -87,7 +87,7 @@ describe('App', () => {
   it('서비스 이름을 제목으로 보여준다', () => {
     renderApp();
 
-    expect(screen.getByRole('heading', { name: 'London Playtime' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '런던 나들이' })).toBeInTheDocument();
   });
 
   it('첫 화면에 지도를 띄운다', () => {
