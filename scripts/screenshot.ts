@@ -365,6 +365,7 @@ async function capture() {
   await shoot(page, '11-review-form-filled');
   await page.getByRole('button', { name: '그만두기' }).click();
 
+  await captureEditForm(page);
   await capturePins(page);
   await captureSubmitFlow(context, page);
 
@@ -480,6 +481,37 @@ interface MarkerStub {
  */
 function stubSource(): string {
   return `globalThis.__name = globalThis.__name || ((value) => value);\n(${installMapStub.toString()})();`;
+}
+
+/**
+ * 정정 폼. 핀 옮기기를 접은 상태와 편 상태를 둘 다 찍습니다.
+ *
+ * 화면에 분기를 넣으면 양쪽이 다 그림으로 있어야 합니다. 여기서 특히
+ * 그런 이유는, 지도가 폼 한가운데에 끼어들면서 위아래 칸을 얼마나
+ * 밀어내는지가 레이아웃 문제이기 때문입니다 -- 단위 테스트에는 높이가
+ * 없어서 이걸 볼 수 있는 곳이 이 그림뿐입니다.
+ */
+async function captureEditForm(page: Page) {
+  // 정정 링크는 정보 탭에 있습니다. 앞 촬영이 후기 탭에 두고 왔습니다.
+  await page.getByRole('tab', { name: '정보' }).click();
+  await page.getByRole('button', { name: '정보가 달라졌나요?' }).click();
+  await page.waitForSelector('.edit-form');
+  await shoot(page, '12-edit-form');
+
+  await page.getByRole('button', { name: '핀이 엉뚱한 데 있어요' }).click();
+  await page.waitForSelector('.edit-form__map');
+  /*
+   * 지도가 열린 자리로 스크롤합니다.
+   *
+   * 안 하면 화면 위쪽만 남아서 정작 이 그림이 확인하려는 것(지도가 위아래
+   * 칸을 얼마나 밀어내는가)이 그림 밖에 있습니다.
+   */
+  await page.evaluate(() => {
+    document.querySelector('.edit-form__map')?.scrollIntoView({ block: 'center' });
+  });
+  await shoot(page, '12b-edit-form-pin');
+
+  await page.getByRole('button', { name: '그만두기' }).click();
 }
 
 /**

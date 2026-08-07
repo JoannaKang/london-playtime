@@ -251,6 +251,19 @@ export default function App({
             setEditing(false);
             setEditDone(true);
           }}
+          /*
+           * 등록 폼과 같은 방식으로 지도를 넘깁니다. 지도를 만드는 자리를
+           * 여기 한 군데로 유지하려는 것입니다 -- 폼이 스스로 만들면
+           * MapView가 세 군데에서 생기고, 로더를 어디서 부르는지가 흩어집니다.
+           *
+           * 이쪽은 열었을 때만 그려집니다. 정정하러 오는 사람 대부분은
+           * 속성 한 칸을 고치러 왔고, 그들에게 지도 로드를 물릴 이유가 없습니다.
+           */
+          renderMap={({ center, onChange }) => (
+            <MapView loadScript={loadScript} zoom={17}>
+              <PinPicker center={center} onChange={onChange} />
+            </MapView>
+          )}
         />
       )}
 

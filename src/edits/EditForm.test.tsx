@@ -22,7 +22,29 @@ const place = (overrides: Partial<Place> = {}): Place => ({
   ...overrides,
 });
 
-const setup = (overrides: Partial<Place> = {}) => {
+/**
+ * 지도 대역.
+ *
+ * 실제 지도는 여기서 그릴 수 없습니다(SDK도 없고 jsdom에는 레이아웃도
+ * 없습니다). 대신 좌표를 올려보내는 버튼 하나를 세워, 폼이 그 값을 받아
+ * 무엇을 보내는지만 봅니다. 지도가 좌표를 어떻게 만드는지는 PinPicker의 몫입니다.
+ */
+const mapStub = (to: { lat: number; lng: number }) =>
+  function renderMap({ onChange }: { onChange: (location: { lat: number; lng: number }) => void }) {
+    return (
+      <button type="button" onClick={() => onChange(to)}>
+        지도에서 옮기기
+      </button>
+    );
+  };
+
+const setup = (
+  overrides: Partial<Place> = {},
+  renderMap?: (props: {
+    center: { lat: number; lng: number } | null;
+    onChange: (location: { lat: number; lng: number }) => void;
+  }) => React.ReactNode,
+) => {
   const onSubmit = vi.fn(async (_draft: PlaceEditDraft) => ({ ok: true as const }));
   const onDone = vi.fn();
   const onCancel = vi.fn();
@@ -35,6 +57,7 @@ const setup = (overrides: Partial<Place> = {}) => {
       onSubmit={onSubmit}
       onCancel={onCancel}
       onDone={onDone}
+      renderMap={renderMap}
     />,
   );
 
@@ -46,6 +69,72 @@ const choose = (question: string, answer: string) =>
   userEvent.click(
     within(screen.getByRole('radiogroup', { name: question })).getByRole('radio', { name: answer }),
   );
+
+describe('EditForm 핀 옮기기', () => {
+  it('지도를 넘기지 않으면 핀 옮기는 자리가 없다', () => {
+    // 열어봐야 지도가 없는 버튼은 없느니만 못합니다.
+    setup();
+
+    expect(screen.queryByRole('button', { name: '핀이 엉뚱한 데 있어요' })).not.toBeInTheDocument();
+  });
+
+  it('눌러야 지도가 열린다', async () => {
+    // 정정하러 오는 사람 대부분은 속성 한 칸을 고치러 왔습니다. 안 쓰는
+    // 지도를 늘 띄우면 지도 로드가 매번 한 번씩 더 세어집니다.
+    setup({}, mapStub({ lat: 51.52, lng: -0.08 }));
+
+    expect(screen.queryByRole('button', { name: '지도에서 옮기기' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '핀이 엉뚱한 데 있어요' }));
+
+    expect(screen.getByRole('button', { name: '지도에서 옮기기' })).toBeInTheDocument();
+  });
+
+  it('옮긴 자리를 함께 보낸다', async () => {
+    const { onSubmit } = setup({}, mapStub({ lat: 51.52, lng: -0.08 }));
+
+    await userEvent.click(screen.getByRole('button', { name: '핀이 엉뚱한 데 있어요' }));
+    await userEvent.click(screen.getByRole('button', { name: '지도에서 옮기기' }));
+    await userEvent.click(screen.getByRole('button', { name: '보내기' }));
+
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ location: { lat: 51.52, lng: -0.08 } });
+  });
+
+  it('지도를 열었다가 안 움직이면 좌표를 보내지 않는다', async () => {
+    /*
+     * 열었다가 그냥 닫는 일이 흔합니다. "열었다"를 "옮겼다"로 세면 지금
+     * 자리를 그대로 다시 보내게 되고, 관리자 줄에 아무것도 안 바뀌는
+     * 카드가 섭니다.
+     */
+    const { onSubmit } = setup({}, mapStub({ lat: 51.52, lng: -0.08 }));
+
+    await userEvent.click(screen.getByRole('button', { name: '핀이 엉뚱한 데 있어요' }));
+    await userEvent.click(screen.getByRole('button', { name: '다 맞아요' }));
+
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('location');
+  });
+
+  it('지금 자리와 같은 곳으로 옮기면 보내지 않는다', async () => {
+    const { onSubmit } = setup({}, mapStub({ lat: 51.50366, lng: -0.0993 }));
+
+    await userEvent.click(screen.getByRole('button', { name: '핀이 엉뚱한 데 있어요' }));
+    await userEvent.click(screen.getByRole('button', { name: '지도에서 옮기기' }));
+    await userEvent.click(screen.getByRole('button', { name: '다 맞아요' }));
+
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('location');
+  });
+
+  it('핀은 그대로 두겠다고 하면 옮긴 것이 취소된다', async () => {
+    const { onSubmit } = setup({}, mapStub({ lat: 51.52, lng: -0.08 }));
+
+    await userEvent.click(screen.getByRole('button', { name: '핀이 엉뚱한 데 있어요' }));
+    await userEvent.click(screen.getByRole('button', { name: '지도에서 옮기기' }));
+    await userEvent.click(screen.getByRole('button', { name: '핀은 그대로 둘게요' }));
+    await userEvent.click(screen.getByRole('button', { name: '다 맞아요' }));
+
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty('location');
+  });
+});
 
 describe('EditForm', () => {
   it('지금 값이 미리 골라져 있다', () => {

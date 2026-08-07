@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { debugEnabled } from '../shared/debugMode';
-import type { Place } from '../shared/place';
+import type { Coordinates, Place } from '../shared/place';
 import type { AttributeDefinition, Category } from '../shared/taxonomy';
 import { AttributeStep } from '../submit/AttributeStep';
 import { CategoryChoice } from '../submit/CategoryChoice';
@@ -22,10 +22,16 @@ import './EditForm.css';
  * 구분이 저절로 생깁니다 -- 손대지 않은 칸은 원래 값 그대로고, 모름으로
  * 되돌린 칸은 비어 있습니다.
  *
- * 이름·주소·좌표는 여기서 못 고칩니다. 구글맵 검색과 일치해야 하는 값이라
+ * 이름과 주소는 여기서 못 고칩니다. 구글맵 검색과 일치해야 하는 값이라
  * 열면 관리자가 판정마다 지도를 열어 대조해야 합니다. 추천 이유도 마찬가지로
  * 빠져 있습니다 -- 등록한 사람이 쓴 글이고, 뒷사람 이야기는 방문 후기로
  * 쌓입니다.
+ *
+ * 핀 자리는 고칠 수 있습니다. 이름·주소와 성격이 다릅니다 -- 그 자리에
+ * 서 본 사람이 구글맵보다 잘 알고, 이 서비스는 등록할 때부터 핀을 손으로
+ * 찍게 합니다. 다만 지도를 늘 펼쳐두지는 않습니다. 정정하러 오는 사람은
+ * 대개 속성 한 칸을 알고 왔고, 안 쓰는 지도를 띄우면 지도 로드가 한 번
+ * 더 세어집니다. 눌렀을 때만 엽니다.
  */
 
 export interface EditFormProps {
@@ -36,6 +42,19 @@ export interface EditFormProps {
   onCancel: () => void;
   /** 보내고 나서. 부르는 쪽이 완료 화면을 띄웁니다. */
   onDone: () => void;
+  /**
+   * 핀을 옮길 지도. SubmitFlow와 같은 모양으로 받습니다.
+   *
+   * 완성된 요소가 아니라 함수인 이유도 같습니다 -- 지도 안의 핀이 이
+   * 컴포넌트가 들고 있는 좌표와 양방향으로 이어져야 합니다.
+   *
+   * 없으면 「핀 위치가 틀렸어요」 자체가 안 나옵니다. 열어봐야 지도가 없는
+   * 버튼은 없느니만 못합니다.
+   */
+  renderMap?: (props: {
+    center: Coordinates | null;
+    onChange: (location: Coordinates) => void;
+  }) => ReactNode;
 }
 
 export function EditForm({
@@ -45,6 +64,7 @@ export function EditForm({
   onSubmit,
   onCancel,
   onDone,
+  renderMap,
 }: EditFormProps) {
   /*
    * 장소의 속성을 통째로 복사해 시작합니다.
@@ -68,10 +88,25 @@ export function EditForm({
    */
   const [link, setLink] = useState('');
 
+  /*
+   * 핀을 옮기는 중인지, 그리고 어디로 옮겼는지.
+   *
+   * 둘을 나눠 둡니다. 지도를 열었다가 안 움직이고 닫는 일이 흔한데, 하나로
+   * 두면 "열었다"가 곧 "옮겼다"가 되어 지금 자리를 그대로 다시 보냅니다.
+   * 서버가 같은 값을 걸러주긴 하지만, 관리자 줄에 아무것도 안 바뀌는 카드가
+   * 서는 것은 막지 못합니다.
+   */
+  const [movingPin, setMovingPin] = useState(false);
+  const [location, setLocation] = useState<Coordinates | null>(null);
+
   const changes = buildChanges(place.attributes, values);
   const categoryChanged = categorySlug !== place.categorySlug;
-  // 링크만 더하는 것도 보낼 거리입니다.
-  const dirty = Object.keys(changes).length > 0 || categoryChanged || link.trim() !== '';
+  const pinMoved =
+    location !== null &&
+    (location.lat !== place.location.lat || location.lng !== place.location.lng);
+  // 링크만 더하는 것도, 핀만 옮기는 것도 보낼 거리입니다.
+  const dirty =
+    Object.keys(changes).length > 0 || categoryChanged || link.trim() !== '' || pinMoved;
 
   /*
    * 보내는 길이 둘입니다.
@@ -102,6 +137,7 @@ export function EditForm({
       changes,
       ...(categoryChanged ? { newCategorySlug: categorySlug } : {}),
       ...(link.trim() ? { link: link.trim() } : {}),
+      ...(pinMoved && location ? { location } : {}),
       ...(confirming ? { confirmed: true } : {}),
     });
 
@@ -161,6 +197,53 @@ export function EditForm({
           }
           defaultExpanded
         />
+
+        {/*
+          핀 옮기기. 지도는 눌렀을 때만 옵니다.
+
+          정정하러 오는 사람 대부분은 속성 한 칸을 알고 왔습니다. 지도를
+          늘 띄우면 이 가벼운 화면이 무거워지고, 안 쓰는 지도 로드가 매번
+          한 번씩 더 세어집니다.
+        */}
+        {renderMap && (
+          <section className="edit-form__section">
+            <h3 className="edit-form__label">핀 자리</h3>
+            {movingPin ? (
+              <>
+                <p className="edit-form__guide">
+                  {categories.find((c) => c.slug === categorySlug)?.pinHint ??
+                    '핀이 그 자리에 있나요? 지도를 움직여 맞춰주세요.'}
+                </p>
+                <div className="edit-form__map">
+                  {renderMap({
+                    // 처음에는 지금 자리에서 시작합니다. 빈 지도에서 찾게
+                    // 하면 고치려던 사람이 자기 동네부터 다시 찾아야 합니다.
+                    center: location ?? place.location,
+                    onChange: setLocation,
+                  })}
+                </div>
+                <button
+                  type="button"
+                  className="edit-form__pin-cancel"
+                  onClick={() => {
+                    setMovingPin(false);
+                    setLocation(null);
+                  }}
+                >
+                  핀은 그대로 둘게요
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="edit-form__pin-open"
+                onClick={() => setMovingPin(true)}
+              >
+                핀이 엉뚱한 데 있어요
+              </button>
+            )}
+          </section>
+        )}
 
         {/*
           링크는 속성 묶음 밖에 둡니다.
