@@ -53,6 +53,29 @@ const failWith = (code: number) => {
 const rejectedWith = (detail: string) =>
   vi.fn(async () => ({ ok: false as const, message: '지금은 찾을 수 없어요.', detail }));
 
+/** 부모가 주소를 도로 내려보내는 상황까지 흉내냅니다. */
+const renderStep = (props: Partial<React.ComponentProps<typeof LocationStep>> = {}) => {
+  const view = render(
+    <LocationStep location={null} address="" onLocation={vi.fn()} onAddress={vi.fn()} {...props}>
+      <div data-testid="map">지도 자리</div>
+    </LocationStep>,
+  );
+  return {
+    rerender: (address: string) =>
+      view.rerender(
+        <LocationStep
+          location={null}
+          onLocation={vi.fn()}
+          onAddress={vi.fn()}
+          {...props}
+          address={address}
+        >
+          <div data-testid="map">지도 자리</div>
+        </LocationStep>,
+      ),
+  };
+};
+
 const setup = (props: Partial<React.ComponentProps<typeof LocationStep>> = {}) => {
   const onLocation = vi.fn();
   const onAddress = vi.fn();
@@ -80,7 +103,7 @@ describe('LocationStep', () => {
   it('현재 위치를 찾으면 좌표를 올린다', async () => {
     const { onLocation } = setup();
 
-    await userEvent.click(screen.getByRole('button', { name: '현재 위치로 놓기' }));
+    await userEvent.click(screen.getByRole('button', { name: '지금 여기예요 (내 위치로)' }));
     succeedWith(YOUNG_VA);
 
     expect(onLocation).toHaveBeenCalledWith(YOUNG_VA);
@@ -118,26 +141,50 @@ describe('LocationStep', () => {
 
     // 그 자리에 있는 사람과 집에서 떠올리는 사람이 둘 다 씁니다.
     expect(screen.getByText(/지도를 움직여 핀을 그 자리에 맞춰주세요/)).toBeInTheDocument();
-    expect(screen.getByText(/지금 그곳에 계시면 위 버튼이 빠릅니다/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '지금 여기예요 (내 위치로)' })).toBeInTheDocument();
   });
 
-  it('주소와 버튼이 지도보다 위에 있다', () => {
-    setup({ placeName: 'Mini Mozart', findPlace: vi.fn() });
+  it('내 위치 버튼은 지도 아래에 있다', () => {
+    setup({ placeName: 'Young V&A', findPlace: vi.fn() });
 
     /*
-     * 예전에는 지도가 맨 위였고 주소 칸이 맨 아래였습니다. 그래서 402px
-     * 화면에서 주소를 적으려면 지도를 지나 한참 내려가야 했고, 정작
-     * 그 주소로 찾을 방법은 없었습니다.
-     *
-     * 이제 이름 바로 아래에서 주소를 적고 그 자리에서 찾습니다. 지도는
-     * 결과를 확인하는 자리라 그 뒤입니다.
+     * 전에는 찾기와 한 줄에 나란히 앉아 "둘 중 하나를 고르는 것"으로
+     * 읽혔습니다. 실제로는 하나가 주된 길이고 하나는 그게 안 통할 때
+     * 쓰는 보완재입니다 -- 지도를 보고 "여기가 아닌데" 했을 때 손이
+     * 닿는 자리가 맞습니다.
      */
+    const map = screen.getByTestId('map');
+    const locate = screen.getByRole('button', { name: '지금 여기예요 (내 위치로)' });
+
+    expect(map.compareDocumentPosition(locate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('찾기 버튼과 그 결과가 주소 칸보다 위에 있다', async () => {
+    const findPlace = vi.fn(async () => ({
+      ok: true as const,
+      place: { name: 'Young V&A', address: 'Cambridge Heath Rd', location: YOUNG_VA },
+    }));
+    setup({ placeName: 'Young V&A', findPlace });
+
+    /*
+     * 결과 줄이 지도 아래에 있던 때가 있었습니다. 402px에서 재보니 그
+     * 자리가 스크롤 영역 바닥 밖이라, 찾기를 눌러도 화면이 픽셀 단위로
+     * 그대로였습니다. 결과를 보려면 400px을 밀어야 했고 그 사이를 지도가
+     * 막고 있었습니다. 이 줄이 이 화면의 유일한 검증 장치인데요.
+     *
+     * 그리고 버튼이 무엇 옆에 있는지가 곧 그 버튼의 목적어입니다.
+     * 주소 칸 밑에 있으면 문구를 뭘로 바꿔도 눈은 주소를 가리킵니다.
+     */
+    const find = screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' });
+    await userEvent.click(find);
+
+    const found = await screen.findByText(/Young V&A/);
     const address = screen.getByLabelText('주소 또는 우편번호');
-    const find = screen.getByRole('button', { name: '이 정보로 찾기' });
     const map = screen.getByTestId('map');
 
-    expect(address.compareDocumentPosition(find) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(find.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(find.compareDocumentPosition(found) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(found.compareDocumentPosition(address) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(address.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('핀 안내는 지도 아래에 있다', () => {
@@ -153,7 +200,7 @@ describe('LocationStep', () => {
   it('찾는 동안 다시 누르지 못하게 한다', async () => {
     setup();
 
-    await userEvent.click(screen.getByRole('button', { name: '현재 위치로 놓기' }));
+    await userEvent.click(screen.getByRole('button', { name: '지금 여기예요 (내 위치로)' }));
 
     expect(screen.getByRole('button', { name: '위치를 찾는 중…' })).toBeDisabled();
   });
@@ -161,7 +208,7 @@ describe('LocationStep', () => {
   it('권한이 거부돼도 다른 길을 함께 알려준다', async () => {
     setup();
 
-    await userEvent.click(screen.getByRole('button', { name: '현재 위치로 놓기' }));
+    await userEvent.click(screen.getByRole('button', { name: '지금 여기예요 (내 위치로)' }));
     failWith(1);
 
     // 여기서 막다른 길이 되면 제출 자체가 끝납니다.
@@ -214,7 +261,7 @@ describe('LocationStep', () => {
     }));
     const { onLocation, onAddress } = setup({ placeName: 'Young V&A', findPlace });
 
-    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+    await userEvent.click(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }));
 
     // 지금 있는 곳과 등록하려는 곳이 멀면 지도를 밀어 찾기가 사실상 불가능합니다.
     expect(findPlace).toHaveBeenCalledWith('Young V&A');
@@ -222,17 +269,80 @@ describe('LocationStep', () => {
     expect(onAddress).toHaveBeenCalledWith('E2 9PA');
   });
 
-  it('이름과 주소를 합쳐서 찾는다', async () => {
+  it('찾은 결과가 자기가 덮어쓴 주소 때문에 지워지지 않는다', async () => {
+    /*
+     * 스크린샷 픽스처가 잡아준 회귀입니다.
+     *
+     * 이름이나 주소가 바뀌면 지난 결과를 지우는 효과가 있는데, 검색이 주소를
+     * 항상 덮게 바꾸는 순간 그 효과가 방금 나온 결과를 즉시 지웠습니다.
+     * 화면에는 누르기 전과 똑같은 것이 남았습니다 -- 고치려던 증상 그대로요.
+     *
+     * 검색이 써넣은 값과 사람이 고친 값을 가르지 못하면 이 버그가 돌아옵니다.
+     */
+    const findPlace = vi.fn(async () => ({
+      ok: true as const,
+      place: { name: 'Young V&A', address: 'Cambridge Heath Rd', location: YOUNG_VA },
+    }));
+    const { rerender } = renderStep({ placeName: 'Young V&A', address: 'E8 1HP', findPlace });
+
+    await userEvent.click(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }));
+    // 부모가 새 주소를 도로 내려보냅니다. 실제 폼이 하는 일 그대로입니다.
+    rerender('Cambridge Heath Rd');
+
+    expect(await screen.findByText(/Cambridge Heath Rd/)).toBeInTheDocument();
+  });
+
+  it('사람이 주소를 고치면 지난 결과는 지워진다', async () => {
+    const findPlace = vi.fn(async () => ({
+      ok: true as const,
+      place: { name: 'Young V&A', address: 'Cambridge Heath Rd', location: YOUNG_VA },
+    }));
+    const { rerender } = renderStep({ placeName: 'Young V&A', address: '', findPlace });
+
+    await userEvent.click(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }));
+    rerender('Cambridge Heath Rd');
+    expect(await screen.findByText(/구글에서 찾은 곳/)).toBeInTheDocument();
+
+    // 손으로 고친 순간, 지난 결과는 더 이상 이 주소를 확인해주지 않습니다.
+    rerender('사람이 고친 주소');
+
+    expect(screen.queryByText(/구글에서 찾은 곳/)).not.toBeInTheDocument();
+  });
+
+  it('이름이 있으면 주소는 질의에 넣지 않는다', async () => {
     const findPlace = vi.fn(async () => ({
       ok: true as const,
       place: { name: 'Battersea Arts Centre', address: 'Lavender Hill', location: { lat: 51.4, lng: -0.16 } },
     }));
     setup({ placeName: 'Mini Mozart', address: 'SW11 5TN', findPlace });
 
-    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+    await userEvent.click(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }));
 
-    // 구글이 모르는 브랜드는 무시하고 우편번호로 내려앉습니다. 그게 목적입니다.
-    expect(findPlace).toHaveBeenCalledWith('Mini Mozart SW11 5TN');
+    /*
+     * 합쳐 보내면 결과가 한 번 나온 뒤의 「다시 찾기」가 구조적으로 같은
+     * 답을 돌려줍니다 -- 구글이 준 주소가 그대로 질의에 다시 들어가니까요.
+     * 이름을 고쳐도 질의 안의 낡은 주소가 이겨서, 첫 결과가 틀리면 그
+     * 자리에서 빠져나올 길이 없었습니다.
+     */
+    expect(findPlace).toHaveBeenCalledWith('Mini Mozart');
+  });
+
+  it('찾으면 주소를 덮어쓴다', async () => {
+    const findPlace = vi.fn(async () => ({
+      ok: true as const,
+      place: { name: 'Young V&A', address: 'Cambridge Heath Rd, London E2 9PA', location: YOUNG_VA },
+    }));
+    const { onAddress } = setup({ placeName: 'Young V&A', address: 'E8 1HP', findPlace });
+
+    await userEvent.click(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }));
+
+    /*
+     * 전에는 "비어 있을 때만" 채웠습니다. 손으로 적은 것과 먼저 검색이
+     * 채워준 것을 구별할 수 없어서 둘 다 지켰고, 그래서 이름을 고치고 다시
+     * 찾으면 핀만 옮겨가고 주소는 낡은 채로 남았습니다. 그 주소로 길찾기가
+     * 열려서 엉뚱한 지점이 떴습니다.
+     */
+    expect(onAddress).toHaveBeenCalledWith('Cambridge Heath Rd, London E2 9PA');
   });
 
   it('주소만 적어도 찾을 수 있다', async () => {
@@ -244,8 +354,8 @@ describe('LocationStep', () => {
 
     // 집에서 릴스를 보고 등록하는 사람은 우편번호만 압니다. 이름으로만
     // 찾을 수 있으면 그 사람은 여기서 막힙니다.
-    expect(screen.getByRole('button', { name: '이 정보로 찾기' })).toBeEnabled();
-    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+    expect(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }));
     expect(findPlace).toHaveBeenCalledWith('SW11 5TN');
   });
 
@@ -253,7 +363,7 @@ describe('LocationStep', () => {
     setup({ placeName: '  ', address: '  ', findPlace: vi.fn() });
 
     // 부르면 그대로 요금이 나갑니다. 결과가 뻔한 요청은 보내지 않습니다.
-    expect(screen.getByRole('button', { name: '이 정보로 찾기' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' })).toBeDisabled();
   });
 
   it('구글이 무엇을 찾았는지 보여준다', async () => {
@@ -267,7 +377,7 @@ describe('LocationStep', () => {
     }));
     setup({ placeName: 'Mini Mozart', address: 'SW11 5TN', findPlace });
 
-    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+    await userEvent.click(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }));
 
     // 주소 검색은 친 것이 그대로 돌아와서 아무것도 확인해주지 않습니다.
     // 건물 이름이 두 번째 신호입니다.
@@ -281,7 +391,7 @@ describe('LocationStep', () => {
     }));
     setup({ placeName: '', address: 'SW11 5TN', findPlace });
 
-    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+    await userEvent.click(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }));
 
     // 우편번호 자리는 건물 입구가 아니라 도로 한 구간입니다.
     expect(await screen.findByText(/대략의 자리예요/)).toBeInTheDocument();
@@ -302,7 +412,7 @@ describe('LocationStep', () => {
         findPlace={findPlace}
       />,
     );
-    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+    await userEvent.click(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }));
     await screen.findByText(/Battersea Arts Centre/);
 
     view.rerender(
@@ -330,31 +440,19 @@ describe('LocationStep', () => {
       .mockResolvedValue({ ok: false, message: '못 찾았어요.' });
     setup({ placeName: 'Mini Mozart', address: 'SW11 5TN', findPlace });
 
-    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+    await userEvent.click(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }));
     await screen.findByText(/Battersea Arts Centre/);
-    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+    await userEvent.click(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }));
 
     await screen.findByText('못 찾았어요.');
     expect(screen.queryByText(/Battersea Arts Centre/)).not.toBeInTheDocument();
-  });
-
-  it('손으로 적어둔 주소를 덮지 않는다', async () => {
-    const findPlace = vi.fn(async () => ({
-      ok: true as const,
-      place: { name: 'Young V&A', address: '구글이 아는 주소', location: YOUNG_VA },
-    }));
-    const { onAddress } = setup({ placeName: 'Young V&A', address: 'E2 9PA', findPlace });
-
-    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
-
-    expect(onAddress).not.toHaveBeenCalled();
   });
 
   it('못 찾으면 직접 놓으라고 알려준다', async () => {
     const findPlace = vi.fn(async () => ({ ok: false as const, message: '못 찾았어요.' }));
     const { onLocation } = setup({ placeName: '없는 가게', findPlace });
 
-    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+    await userEvent.click(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }));
 
     // 편의 기능이지 필수 경로가 아닙니다. 여기서 막히면 안 됩니다.
     expect(await screen.findByText('못 찾았어요.')).toBeInTheDocument();
@@ -364,7 +462,7 @@ describe('LocationStep', () => {
   it('거절 사유를 평소에는 감춘다', async () => {
     setup({ placeName: 'Young V&A', findPlace: rejectedWith('429: Quota exceeded') });
 
-    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+    await userEvent.click(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }));
 
     // 영문 오류 문장은 이 서비스를 쓰는 사람에게는 읽을 수 없는 글자이고,
     // 프로젝트 번호 같은 내부 값이 섞여 나옵니다.
@@ -376,7 +474,7 @@ describe('LocationStep', () => {
     window.history.replaceState({}, '', '/?debug');
     setup({ placeName: 'Young V&A', findPlace: rejectedWith('429: Quota exceeded') });
 
-    await userEvent.click(screen.getByRole('button', { name: '이 정보로 찾기' }));
+    await userEvent.click(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }));
 
     // 폰에는 개발자 콘솔이 없습니다. 화면이 유일한 창구라서 감추기만 하면
     // 다음 문제에서 또 이유를 못 봅니다.
@@ -386,7 +484,7 @@ describe('LocationStep', () => {
   it('찾는 함수가 없으면 버튼을 그리지 않는다', () => {
     setup({ placeName: 'Young V&A' });
 
-    expect(screen.queryByRole('button', { name: '이 정보로 찾기' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '장소 이름으로 구글에서 찾기' })).not.toBeInTheDocument();
   });
 
   it('근처에 이미 있는 장소를 알려준다', () => {

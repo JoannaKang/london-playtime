@@ -110,7 +110,7 @@ describe('SubmitFlow', () => {
     expect(screen.getByLabelText('주소 또는 우편번호')).toBeInTheDocument();
   });
 
-  it('이름 다음이 주소, 그다음이 지도, 카테고리는 그 뒤다', () => {
+  it('이름 다음이 찾기, 그다음이 주소와 지도, 카테고리는 그 뒤다', () => {
     render(
       <SubmitFlow
         categories={INITIAL_CATEGORIES}
@@ -130,10 +130,14 @@ describe('SubmitFlow', () => {
      * 첫 화면에 51px만 보였습니다. 핀은 늘 화면 밖에 있었고 "현재 위치로
      * 놓기"를 눌러도 아무 일이 없는 것처럼 보였습니다.
      */
+    /*
+     * 찾기 버튼이 이름 바로 아래입니다. 주소 칸 밑에 두면 문구를 뭘로
+     * 바꿔도 눈은 주소를 가리킵니다 -- 근접성이 라벨보다 셉니다.
+     */
     const order = [
       screen.getByLabelText('장소 이름'),
+      screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }),
       screen.getByLabelText('주소 또는 우편번호'),
-      screen.getByRole('button', { name: '이 정보로 찾기' }),
       screen.getByText('지도 자리'),
       screen.getByRole('radiogroup', { name: '어떤 곳인가요' }),
       screen.getByLabelText('왜 좋았나요'),

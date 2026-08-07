@@ -63,6 +63,8 @@ export function LocationStep({
   pinHint,
 }: LocationStepProps) {
   const { status, position, message, locate } = useGeolocation();
+  /** 결과 줄. 도착하면 이 자리로 눈을 옮깁니다. */
+  const found = useRef<HTMLParagraphElement>(null);
   const [finding, setFinding] = useState(false);
   const [findError, setFindError] = useState<{ message: string; detail?: string } | null>(null);
   /*
@@ -85,14 +87,37 @@ export function LocationStep({
   const nearby = useMemo(() => nearbyPlaces(places, location), [places, location]);
 
   /*
-   * 두 칸 중 하나라도 바뀌면 지난 결과를 지웁니다.
+   * 검색이 방금 써넣은 주소.
+   *
+   * 「검색이 채운 값」과 「사람이 고친 값」을 가르는 유일한 표시입니다.
+   * 이걸 못 가르는 것이 이번 사고의 뿌리였습니다 -- 예전에는 구별할 방법이
+   * 없다는 이유로 주소를 아예 안 덮었고, 그래서 핀만 옮겨가고 주소는 낡은
+   * 채로 남았습니다. 검색이 써넣은 문자열 하나를 기억해 두면 구별됩니다.
+   */
+  const wroteAddress = useRef<string | null>(null);
+
+  /*
+   * 이름이 바뀌면 지난 결과를 지웁니다.
    *
    * 남겨두면 오래된 결과가 다음 검색을 확인해주는 것처럼 보입니다. 확인하라고
    * 둔 줄이 확인을 방해하면 없느니만 못합니다.
    */
   useEffect(() => {
     setFoundAt(null);
-  }, [placeName, address]);
+  }, [placeName]);
+
+  /*
+   * 주소도 마찬가지지만, 검색이 방금 써넣은 값은 예외입니다.
+   *
+   * 이 예외가 없으면 결과 줄이 뜨자마자 스스로 지워집니다 -- 검색이
+   * 주소를 덮는 순간 이 효과가 돌기 때문입니다. 사람이 고친 주소만
+   * 지난 결과를 무효로 만듭니다.
+   */
+  useEffect(() => {
+    if (address === wroteAddress.current) return;
+    wroteAddress.current = null;
+    setFoundAt(null);
+  }, [address]);
 
   /*
    * 이름과 주소를 합쳐서 던집니다.
@@ -102,11 +127,26 @@ export function LocationStep({
    * 대개 구글 지도에 자기 이름으로 등록돼 있지 않은데, 그걸 아는 방법이
    * 눌러보는 것뿐입니다.
    *
-   * 합친 질의가 각각보다 낫습니다. 구글이 모르는 브랜드는 무시하고 건물과
-   * 우편번호로 내려앉는데, 그게 우리가 원하는 동작입니다. 상호명이 섞인
-   * 모호한 질의가 Text Search의 본래 용도이기도 합니다.
+   * 이름만 넘깁니다. 주소는 질의에 넣지 않습니다.
+   *
+   * 전에는 `${placeName} ${address}`였습니다. 그러면 결과가 한 번 나온 뒤의
+   * 「다시 찾기」가 구조적으로 같은 답을 돌려줍니다 -- 구글이 준 주소가
+   * 그대로 질의에 다시 들어가니까요. 이름을 아무리 고쳐도 질의 안의 낡은
+   * 주소가 이깁니다. 첫 결과가 틀리면 그 자리에서 빠져나올 길이 없었습니다.
+   *
+   * 파일 머리의 "주소는 좌표를 만들지 않는다"는 전제도 그때 반쯤 깨져
+   * 있었습니다. 지오코딩이 아니라 Text Search를 거칠 뿐, 사용자가 적은
+   * 주소 문자열이 좌표를 정하고 있었습니다.
+   *
+   * 같은 이름의 지점이 여럿이면 이름 칸에 동네를 함께 적습니다.
+   * 사람들이 구글 지도에서 원래 그렇게 칩니다.
+   *
+   * 이름이 없을 때만 주소로 내려앉습니다. 집에서 릴스를 보고 등록하는
+   * 사람은 우편번호만 아는데, 이름으로만 찾게 하면 그 사람이 막힙니다.
+   * 둘을 합치지만 않으면 낡은 주소가 새 검색을 오염시키지 않습니다 --
+   * 이름이 생기는 순간 질의에서 주소가 빠집니다.
    */
-  const query = `${placeName} ${address}`.trim();
+  const query = placeName.trim() || address.trim();
 
   const search = async () => {
     if (!findPlace || finding || query === '') return;
@@ -120,12 +160,38 @@ export function LocationStep({
     if (!result.ok) return setFindError({ message: result.message, detail: result.detail });
 
     setFoundAt({ name: result.place.name, address: result.place.address });
+    /*
+     * 결과 줄로 눈을 옮깁니다.
+     *
+     * 이제 버튼 바로 아래라 대개 이미 보이지만, 자판이 올라와 있거나
+     * 아래로 내려가 있던 사람에게는 여전히 화면 밖일 수 있습니다.
+     * SubmitFlow.showFirstError가 쓰는 것과 같은 관용구입니다.
+     */
+    requestAnimationFrame(() => {
+      found.current?.scrollIntoView?.({ block: 'center' });
+    });
 
     // 찾아준 자리를 그대로 확정하지 않습니다. 구글이 아는 좌표가 가게 정문이
     // 아닐 수 있어서, 지도를 옮겨두고 확인은 사람이 합니다.
     onLocation(result.place.location);
-    // 주소는 비어 있을 때만 채웁니다. 손으로 적어둔 것을 덮으면 안 됩니다.
-    if (result.place.address && !address.trim()) onAddress(result.place.address);
+    /*
+     * 찾았으면 주소를 언제나 덮습니다.
+     *
+     * 전에는 "비어 있을 때만" 채웠습니다. 손으로 적은 것을 지키려던
+     * 규칙인데, 「손으로 적은 것」과 「먼저 검색이 채워준 것」을 구별할 수
+     * 없어서 둘 다 지켰습니다. 그래서 이름을 고치고 다시 찾으면 핀만
+     * 옮겨가고 주소는 낡은 채로 남았고, 그 주소로 길찾기가 열렸습니다.
+     *
+     * 덮는 쪽이 맞는 이유: 버튼을 누르는 것은 무심코 하는 일이 아니라
+     * 의도적 행위입니다. 그리고 잃는 것(타이핑한 몇 글자)과 얻는 것(딥링크가
+     * 엉뚱한 동네를 여는 일이 없어지는 것)의 크기가 다릅니다.
+     *
+     * 조용히 덮지는 않습니다. 바로 위 결과 줄이 무엇을 찾았는지 말합니다.
+     */
+    if (result.place.address) {
+      wroteAddress.current = result.place.address;
+      onAddress(result.place.address);
+    }
   };
 
   useEffect(() => {
@@ -139,68 +205,40 @@ export function LocationStep({
 
   return (
     <section className="location-step">
-      <div className="location-step__field">
-        <label className="location-step__label" htmlFor="place-address">
-          주소 또는 우편번호
-        </label>
-        <p className="location-step__hint" id="place-address-hint">
-          우편번호만 적어도 돼요.
-        </p>
-        <input
-          id="place-address"
-          className="location-step__input"
-          type="text"
-          value={address}
-          maxLength={MAX_ADDRESS}
-          placeholder="E8 4QJ"
-          onChange={(event) => onAddress(event.target.value)}
-          aria-describedby={
-            errors.address ? 'place-address-hint place-address-error' : 'place-address-hint'
-          }
-          aria-invalid={errors.address ? true : undefined}
-        />
-        {errors.address && (
-          <p className="location-step__error" id="place-address-error">
-            {errors.address}
-          </p>
-        )}
-      </div>
+      {/*
+        찾기가 맨 위입니다. 그리고 결과가 바로 그 아래입니다.
 
-      <div className="location-step__actions">
-        {findPlace && (
+        전에는 주소 칸 -> 찾기 -> 지도 -> 결과 순서였습니다. 402px에서
+        재보니 결과 줄이 y=817인데 스크롤 영역 바닥이 802라, 누른 직후
+        화면이 누르기 전과 픽셀 단위로 같았습니다. 결과를 보려면 400px을
+        밀어야 하고 그 사이를 지도가 막고 있어서, 미는 도중에 지도를
+        잡으면 핀이 움직였습니다.
+
+        이 줄은 장식이 아니라 이 화면의 유일한 검증 장치입니다. 실제로
+        엉뚱한 주소가 그대로 등록돼 길찾기가 다른 지점을 열었고, 그것을
+        말해줄 유일한 줄이 화면 밖에 있었습니다.
+
+        버튼이 무엇 바로 위/아래에 있는지가 곧 그 버튼의 목적어이기도
+        합니다. 주소 칸 밑에 붙여두면 문구를 뭘로 바꿔도 눈은 주소를
+        가리킵니다 -- 근접성이 라벨보다 셉니다.
+      */}
+      {findPlace && (
+        <div className="location-step__search">
           <button
             type="button"
             className="location-step__find"
             onClick={search}
-            // 둘 다 비었으면 찾을 것이 없습니다. 부르면 그대로 요금이
-            // 나가므로 결과가 뻔한 요청은 보내지 않습니다. 반대로 하나만
-            // 있으면 부릅니다 -- 우편번호만 아는 사람이 여기 걸립니다.
+            // 이름이 없으면 찾을 것이 없습니다. 부르면 그대로 요금이 나가므로
+            // 결과가 뻔한 요청은 보내지 않습니다.
             disabled={finding || query === ''}
           >
-            {finding ? '찾는 중…' : '이 정보로 찾기'}
+            {finding ? '찾는 중…' : '장소 이름으로 구글에서 찾기'}
           </button>
-        )}
-        <button
-          type="button"
-          className="location-step__locate"
-          onClick={locate}
-          disabled={status === 'locating'}
-        >
-          {status === 'locating' ? '위치를 찾는 중…' : '현재 위치로 놓기'}
-        </button>
-      </div>
-
-      <div className="location-step__map">
-        {children ?? (
-          <p className="location-step__fallback">
-            지도를 불러오지 못했어요. 주소를 적고 「이 정보로 찾기」를 누르면 위치를 잡아둘게요.
-            확인은 못 하니 저희가 한 번 더 볼게요.
-          </p>
-        )}
-      </div>
+        </div>
+      )}
 
       {foundAt && (
-        <p className="location-step__found" role="status">
+        <p className="location-step__found" role="status" ref={found}>
           <span className="location-step__found-label">구글에서 찾은 곳</span>
           {foundAt.name ? (
             <span className="location-step__found-name">
@@ -229,12 +267,71 @@ export function LocationStep({
         </p>
       )}
 
+
+      <div className="location-step__field">
+        <label className="location-step__label" htmlFor="place-address">
+          주소 또는 우편번호
+        </label>
+        <p className="location-step__hint" id="place-address-hint">
+          우편번호만 적어도 돼요.
+        </p>
+        <input
+          id="place-address"
+          className="location-step__input"
+          type="text"
+          value={address}
+          maxLength={MAX_ADDRESS}
+          placeholder="E8 4QJ"
+          onChange={(event) => onAddress(event.target.value)}
+          aria-describedby={
+            errors.address ? 'place-address-hint place-address-error' : 'place-address-hint'
+          }
+          aria-invalid={errors.address ? true : undefined}
+        />
+        {errors.address && (
+          <p className="location-step__error" id="place-address-error">
+            {errors.address}
+          </p>
+        )}
+      </div>
+
+      <div className="location-step__map">
+        {children ?? (
+          <p className="location-step__fallback">
+            지도를 불러오지 못했어요. 「장소 이름으로 구글에서 찾기」를 누르면 위치를 잡아둘게요.
+            확인은 못 하니 저희가 한 번 더 볼게요.
+          </p>
+        )}
+      </div>
+
       {message && (
         <p className="location-step__error" role="status">
           {message}
         </p>
       )}
       {errors.location && <p className="location-step__error">{errors.location}</p>}
+
+      {/*
+        현재 위치는 찾기와 같은 급이 아닙니다.
+
+        전에는 둘이 한 줄에 나란히 앉아 "둘 중 하나를 고르는 것"으로
+        읽혔습니다. 실제로는 하나가 주된 길이고 하나는 그게 안 통할 때
+        쓰는 보완재입니다 -- 구글이 못 찾았거나, 찾아준 자리가 실제와
+        다르거나, 지금 그 자리에 서 있을 때.
+
+        그래서 지도 아래입니다. 지도를 보고 "여기가 아닌데" 했을 때
+        손이 닿는 자리가 여기입니다.
+      */}
+      <div className="location-step__actions">
+        <button
+          type="button"
+          className="location-step__locate"
+          onClick={locate}
+          disabled={status === 'locating'}
+        >
+          {status === 'locating' ? '위치를 찾는 중…' : '지금 여기예요 (내 위치로)'}
+        </button>
+      </div>
 
       {/*
         핀 안내는 지도 바로 아래이자 카테고리 칩 바로 위입니다.
@@ -245,7 +342,7 @@ export function LocationStep({
       <p className="location-step__guide" aria-live="polite">
         {location
           ? (pinHint ?? '핀이 그 자리에 있나요? 지도를 움직여 맞춰주세요.')
-          : '지도를 움직여 핀을 그 자리에 맞춰주세요. 지금 그곳에 계시면 위 버튼이 빠릅니다.'}
+          : '지도를 움직여 핀을 그 자리에 맞춰주세요.'}
       </p>
 
       {nearby.length > 0 && (

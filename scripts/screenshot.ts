@@ -419,8 +419,17 @@ async function captureReviewsLoading(page: Page) {
 async function captureSubmitFlow(context: BrowserContext, page: Page) {
   await page.addInitScript((draft: string) => sessionStorage.setItem('london-playtime:draft', draft),
     JSON.stringify({
-      location: { lat: 51.5296, lng: -0.0553 },
-      address: 'E2 9PA',
+      /*
+       * 좌표와 주소가 같은 곳을 가리켜야 합니다.
+       *
+       * 여기 51.5296,-0.0553이 들어 있었습니다. 이름은 Dishoom Covent
+       * Garden인데 그 좌표는 5.3km 떨어진 해크니입니다. 확인 화면 픽스처가
+       * 몇 세션 동안 "정상"이라는 이름으로 어긋난 데이터를 싣고 있었고,
+       * 아무도 눈치채지 못했습니다. 마침 실제 제출에서 같은 종류의 어긋남이
+       * 일어났는데, 그 모양을 우리 그림이 이미 갖고 있었던 셈입니다.
+       */
+      location: { lat: 51.5128, lng: -0.1274 },
+      address: '12 Upper St Martins Lane, London WC2H 9FB',
       name: 'Dishoom Covent Garden',
       categorySlug: 'restaurant',
       summary: '유모차를 끌고 들어가도 자리를 옮겨주고, 아이 의자가 넉넉해요.',
@@ -448,6 +457,34 @@ async function captureSubmitFlow(context: BrowserContext, page: Page) {
    */
   await page.evaluate(() => document.querySelector('.submit-flow__body')?.scrollTo(0, 0));
   await shoot(page, '05-submit-basics');
+
+  /*
+   * 「장소 이름으로 구글에서 찾기」를 실제로 눌러봅니다.
+   *
+   * 이 화면의 분기 중 그림이 있는 것이 하나도 없었습니다. 그래서 결과 줄이
+   * 스크롤 영역 바닥 밖에 그려지는 것을 아무도 못 봤고, 엉뚱한 주소가 그대로
+   * 등록돼 길찾기가 다른 지점을 열었습니다. 이 줄이 이 화면의 유일한 검증
+   * 장치인데 실제로는 없는 것과 같은 자리에 있었습니다.
+   */
+  await page.route('https://places.googleapis.com/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        places: [
+          {
+            displayName: { text: 'Dishoom Covent Garden' },
+            formattedAddress: '12 Upper St Martins Ln, London WC2H 9FB, UK',
+            location: { latitude: 51.5128, longitude: -0.1274 },
+          },
+        ],
+      }),
+    }),
+  );
+  await page.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }).click();
+  await page.waitForSelector('.location-step__found');
+  await page.evaluate(() => document.querySelector('.submit-flow__body')?.scrollTo(0, 0));
+  await shoot(page, '05b-submit-found');
 
   await page.getByRole('button', { name: '다음' }).click();
   await page.waitForSelector('.attr-step');
