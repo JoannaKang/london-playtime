@@ -368,8 +368,30 @@ async function capture() {
   await captureEditForm(page);
   await capturePins(page);
   await captureSubmitFlow(context, page);
+  await capturePrivacy(context);
 
   await browser.close();
+}
+
+/**
+ * 개인정보처리방침.
+ *
+ * 이 앱에서 유일하게 「끝까지 읽는」 화면이라 다른 것들과 확인할 것이
+ * 다릅니다. 한 화면에 들어가는지가 아니라 **글줄이 읽히는지**입니다 --
+ * 줄 간격, 제목 사이 간격, 그리고 표가 402px에서 옆으로 넘치지 않는지요.
+ *
+ * 그래서 전체 페이지로 찍습니다. 첫 화면만 찍으면 정작 넘칠 만한 것(표)이
+ * 그림 밖에 있습니다.
+ *
+ * 새 탭에서 엽니다. 앞 촬영들이 지도 화면에 상태를 잔뜩 쌓아둔 채 끝나는데,
+ * 여기서 주소를 옮기면 그게 전부 날아가서 순서에 묶이게 됩니다.
+ */
+async function capturePrivacy(context: BrowserContext) {
+  const page = await context.newPage();
+  await page.goto(`${BASE_URL}/privacy`);
+  await page.waitForSelector('.privacy');
+  await shoot(page, '13-privacy', true);
+  await page.close();
 }
 
 /**

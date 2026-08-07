@@ -224,6 +224,7 @@ scripts/      screenshot.ts — 실제 브라우저로 그려서 screenshots/에
 | 등록 폼 찾기 흐름 | `submit/LocationStep.tsx` | 질의는 이름만. 찾으면 주소를 덮고 그 사실을 화면이 말함 |
 | 필터 0건 안내 | `App.tsx`(`emptyFilter`) | 라이브 리전이 내용보다 먼저 있어야 낭독기가 읽습니다 |
 | 서비스 의견 링크 | `shared/FeedbackLink.tsx` · `feedbackForm.ts` | 두 자리(빈 분류 안내·등록 완료). 문항은 `docs/FEEDBACK_FORM.md` |
+| 개인정보처리방침 | `legal/PrivacyPage.tsx` · `Root.tsx`(`isPrivacyPath`) | 적힌 것이 곧 명세. 90일 보관은 **아직 코드가 없음**(백로그 D-6) |
 
 경로는 `src/` 아래입니다(`api/`로 시작하는 것만 예외).
 
