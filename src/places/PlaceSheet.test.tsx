@@ -519,6 +519,21 @@ describe('PlaceSheet', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('열릴 때 포커스가 화면을 밀지 않는다', () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    setup();
+
+    /*
+     * 이 포커스는 시트가 아직 화면 아래로 100% 내려가 있을 때 일어납니다.
+     * preventScroll이 없으면 브라우저가 "포커스 받은 것이 화면 밖에 있네"
+     * 하고 조상 상자를 스크롤해서 끌어옵니다. 그러면 지도까지 통째로 위로
+     * 밀려서, 시트가 올라오는 것이 아니라 화면 전체를 덮었다가 제자리로
+     * 돌아가는 것처럼 보입니다.
+     */
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    focus.mockRestore();
+  });
+
   it('아래에서 올라온다', async () => {
     setup();
     const sheet = document.querySelector('.place-sheet') as HTMLElement;
