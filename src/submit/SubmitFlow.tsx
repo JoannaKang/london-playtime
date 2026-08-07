@@ -433,7 +433,22 @@ export function SubmitFlow({
         */}
         {isLast && (
           <p className="submit-flow__note">
-            {publishesNow ? '보내면 바로 지도에 올라가요.' : '관리자 확인 후 지도에 올라가요.'}
+            {publishesNow ? '보내면 바로 지도에 올라가요.' : '관리자 확인 후 지도에 올라가요.'}{' '}
+            {/*
+              보내기 직전이 이 링크가 있어야 하는 자리입니다. 여기서 개인정보를
+              실제로 넘기게 되므로, 넘긴 뒤에 알려주면 늦습니다.
+
+              새 탭으로 엽니다. 같은 탭에서 나가면 적던 폼이 닫힙니다 --
+              초안은 보관되지만, 돌아왔을 때 첫 단계부터 다시 짚어야 합니다.
+            */}
+            <a
+              className="submit-flow__legal"
+              href="/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              개인정보처리방침
+            </a>
           </p>
         )}
 

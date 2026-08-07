@@ -316,6 +316,27 @@ describe('SubmitFlow', () => {
   });
 
   /*
+   * 개인정보를 실제로 넘기는 순간이 「보내기」를 누를 때입니다. 넘긴 뒤에
+   * 방침을 보여주면 늦습니다.
+   */
+  it('보내기 직전 화면에서 개인정보처리방침으로 갈 수 있다', async () => {
+    setup(seed({ ...NAMED, ...PLACED }));
+    await goToLastStep();
+
+    const link = screen.getByRole('link', { name: '개인정보처리방침' });
+    expect(link).toHaveAttribute('href', '/privacy');
+    // 같은 탭에서 나가면 적던 폼이 닫힙니다.
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  it('마지막 단계가 아니면 그 안내를 띄우지 않는다', () => {
+    // 첫 단계에 붙이면 아직 아무것도 안 보낸 사람에게 보내는 이야기를 합니다.
+    setup(seed({ ...NAMED, ...PLACED }));
+
+    expect(screen.queryByRole('link', { name: '개인정보처리방침' })).toBeNull();
+  });
+
+  /*
    * 폼을 한 번 다 지나온 직후입니다. 어떤 칸이 없어서 아쉬웠는지를 아직
    * 기억하는 순간이라 서비스 의견을 여기서 받습니다.
    */
