@@ -10,6 +10,7 @@ import { BasicsStep } from './BasicsStep';
 import { LocationStep } from './LocationStep';
 import { ReviewStep } from './ReviewStep';
 import { debugEnabled } from '../shared/debugMode';
+import { FeedbackLink } from '../shared/FeedbackLink';
 import { clearDraft, readDraft, writeDraft } from './draftStorage';
 import './SubmitFlow.css';
 
@@ -302,6 +303,13 @@ export function SubmitFlow({
           <button type="button" className="submit-flow__back" onClick={onCancel}>
             지도로 돌아가기
           </button>
+          {/*
+            방금 폼을 한 번 다 지나온 사람입니다. 어떤 칸이 없어서 아쉬웠는지,
+            어떤 분류에 넣어야 할지 몰라 망설였는지를 아직 기억하고 있는
+            유일한 순간이라 여기 놓습니다. 두 버튼 아래인 것은 일부러입니다 --
+            여기까지 온 사람에게 시킬 일은 여전히 등록과 지도 쪽입니다.
+          */}
+          <FeedbackLink label="이 지도에 더 있으면 좋겠다 싶은 게 있나요?" />
         </div>
       </div>
     );

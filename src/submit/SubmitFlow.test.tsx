@@ -315,6 +315,35 @@ describe('SubmitFlow', () => {
     expect(readDraft(storage).name).toBe('');
   });
 
+  /*
+   * 폼을 한 번 다 지나온 직후입니다. 어떤 칸이 없어서 아쉬웠는지를 아직
+   * 기억하는 순간이라 서비스 의견을 여기서 받습니다.
+   */
+  it('보낸 뒤 화면에서 서비스 의견을 받는 링크를 준다', async () => {
+    vi.stubEnv('VITE_FEEDBACK_FORM_URL', 'https://forms.gle/screenshot');
+    setup(seed({ ...NAMED, ...PLACED }));
+    await goToLastStep();
+
+    await next();
+
+    await screen.findByText('고마워요. 잘 받았어요.');
+    expect(screen.getByRole('link', { name: /더 있으면 좋겠다/ })).toHaveAttribute(
+      'href',
+      'https://forms.gle/screenshot',
+    );
+    vi.unstubAllEnvs();
+  });
+
+  it('폼 주소가 없으면 보낸 뒤 화면에 링크를 안 그린다', async () => {
+    setup(seed({ ...NAMED, ...PLACED }));
+    await goToLastStep();
+
+    await next();
+
+    await screen.findByText('고마워요. 잘 받았어요.');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   it('바로 올라가는 경우에는 그렇다고 미리 알린다', async () => {
     render(
       <SubmitFlow
