@@ -694,6 +694,9 @@ function startDevServer(): ChildProcess {
       VITE_GOOGLE_MAPS_API_KEY: 'screenshot-stub',
       VITE_SUPABASE_URL: 'https://screenshot.stub',
       VITE_SUPABASE_PUBLISHABLE_KEY: 'screenshot-stub',
+      // 의견 폼 링크가 그려지는 쪽을 찍습니다. 안 그려지는 쪽은 이 줄이
+      // 없던 때의 그림과 같아서, 재는 값이 있는 쪽은 링크가 붙은 모양입니다.
+      VITE_FEEDBACK_FORM_URL: 'https://forms.gle/screenshot-stub',
     },
   });
 }

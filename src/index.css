@@ -469,6 +469,10 @@ body {
   box-shadow: var(--shadow-chip);
 }
 
+.app__empty-text {
+  margin: 0;
+}
+
 @keyframes app-toast {
   0% {
     opacity: 0;

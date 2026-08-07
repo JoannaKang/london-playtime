@@ -148,6 +148,31 @@ describe('App', () => {
   });
 
   /*
+   * 비어 있는 분류를 방금 본 사람입니다. "이 분류 말고 저런 분류였으면"
+   * 이라는 말이 나오는 순간이 여기밖에 없어서 의견 폼을 이 자리에 겁니다.
+   */
+  it('비었다는 말 옆에 분류 의견을 받는 링크를 둔다', async () => {
+    vi.stubEnv('VITE_FEEDBACK_FORM_URL', 'https://forms.gle/screenshot');
+    renderWithMap();
+
+    await userEvent.click(await screen.findByRole('button', { name: '도서관' }));
+
+    const link = await screen.findByRole('link', { name: /이런 분류가 있으면 좋겠어요/ });
+    expect(link).toHaveAttribute('href', 'https://forms.gle/screenshot');
+  });
+
+  it('폼 주소가 없으면 그 링크를 그리지 않는다', async () => {
+    // 폼을 닫거나 아직 안 만들었을 때입니다. 눌러도 아무 데도 안 가는
+    // 링크가 빈 화면 안내 밑에 붙어 있으면 안내까지 못 믿게 됩니다.
+    renderWithMap();
+
+    await userEvent.click(await screen.findByRole('button', { name: '도서관' }));
+
+    await screen.findByText(/아직 등록된 곳이 없어요/);
+    expect(screen.queryByRole('link', { name: /좋겠어요/ })).toBeNull();
+  });
+
+  /*
    * 라이브 리전은 내용보다 먼저 있어야 합니다. 같은 순간에 함께 붙으면
    * 낭독기가 지켜보기 시작하기 전에 이미 끝나 있어서 아무 말도 안 합니다.
    */

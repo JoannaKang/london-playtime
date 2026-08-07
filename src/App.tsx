@@ -20,6 +20,7 @@ import { PinPicker } from './submit/PinPicker';
 import { SubmitButton } from './submit/SubmitButton';
 import { SubmitFlow } from './submit/SubmitFlow';
 import { postDirectSubmission, postSubmission, type PlaceSubmitter } from './submit/submitPlace';
+import { FeedbackLink } from './shared/FeedbackLink';
 import { readAuthConfig, resumeSession } from './admin/adminSession';
 import { useTaxonomy } from './taxonomy/useTaxonomy';
 
@@ -349,11 +350,19 @@ export default function App({
             */}
             <div role="status">
               {emptyFilter && (
-                <p className="app__empty">
-                  고른 분류에는 아직 등록된 곳이 없어요.
-                  <br />
-                  알고 계신 곳이 있으면 알려주세요.
-                </p>
+                <div className="app__empty">
+                  <p className="app__empty-text">
+                    고른 분류에는 아직 등록된 곳이 없어요.
+                    <br />
+                    알고 계신 곳이 있으면 알려주세요.
+                  </p>
+                  {/*
+                    분류가 비어 있다는 것을 방금 본 사람입니다. "이 분류가
+                    아니라 저런 분류였으면"이라는 말이 나오는 유일한 순간이라
+                    여기 놓습니다. 폼 주소가 설정돼 있을 때만 그려집니다.
+                  */}
+                  <FeedbackLink label="이런 분류가 있으면 좋겠어요" />
+                </div>
               )}
             </div>
             <SubmitButton onClick={() => setSubmitting(true)} />

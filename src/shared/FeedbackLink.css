@@ -20,6 +20,12 @@
    * 12px씩 더해 글줄 높이와 합쳐 44px을 넘깁니다.
    */
   padding: var(--space-3) 0;
+  /*
+   * 아래쪽 손가락 자리를 상자의 안쪽 여백으로 밀어 넣습니다. 여백은 원래
+   * 이러라고 있는 자리이고, 이게 없으면 링크 밑이 글 위보다 두 배 벌어져
+   * 카드가 아래로 처져 보입니다. 눌리는 높이는 그대로 44px입니다.
+   */
+  margin-bottom: calc(-1 * var(--space-2));
   color: var(--brand); /* 흰 바탕 4.74:1 */
   font-size: var(--text-base);
   line-height: 1.4;
