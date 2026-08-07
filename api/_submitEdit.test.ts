@@ -29,6 +29,8 @@ describe('handleSubmitEdit', () => {
       confirmed: false,
       note: null,
       link: null,
+      lat: null,
+      lng: null,
     });
   });
 
@@ -282,6 +284,56 @@ describe('handleSubmitEdit', () => {
 
     // 체크 하나 고치는 데 문장을 쓰라고 하면 아무도 정정하지 않습니다.
     expect(outcome.status).toBe(201);
+  });
+
+  /*
+   * 핀만 옮기자는 제안.
+   *
+   * 지금까지 정정으로 고칠 수 있는 것이 분류·속성·링크뿐이라, 좌표가 틀린
+   * 장소는 앱 안에서 아무도 못 고쳤습니다. 삭제 후 재등록이 설계였는데
+   * 삭제 경로가 없고, 있었어도 그 장소의 후기가 함께 사라집니다.
+   */
+  it('핀 자리만 옮기자는 제안도 받는다', async () => {
+    const d = deps();
+
+    const outcome = await handleSubmitEdit(
+      draft({ changes: {}, location: { lat: 51.5052, lng: -0.0196 } }),
+      d,
+    );
+
+    expect(outcome.status).toBe(201);
+    expect(d.insert.mock.calls[0][0]).toMatchObject({ lat: 51.5052, lng: -0.0196 });
+  });
+
+  it('런던 밖으로 옮기자는 제안은 받지 않는다', async () => {
+    const d = deps();
+
+    // 익명 제출이라 폼을 거치지 않고 바로 오는 길이 늘 열려 있습니다.
+    // 등록 경로가 validateDraft에서 받는 것과 같은 검사를 여기서도 받습니다.
+    const outcome = await handleSubmitEdit(draft({ location: { lat: 48.8566, lng: 2.3522 } }), d);
+
+    expect(outcome.status).toBe(400);
+    expect(d.insert).not.toHaveBeenCalled();
+  });
+
+  it('좌표가 숫자가 아니면 받지 않는다', async () => {
+    const d = deps();
+
+    const outcome = await handleSubmitEdit(draft({ location: { lat: '51.5', lng: -0.1 } }), d);
+
+    expect(outcome.status).toBe(400);
+    expect(d.insert).not.toHaveBeenCalled();
+  });
+
+  it('위도만 보내면 받지 않는다', async () => {
+    const d = deps();
+
+    // 위경도는 짝으로만 움직입니다. 하나만 채워지는 길을 두면 언젠가
+    // 위도만 바뀐 장소가 생기는데, 그건 정정이 아니라 사고입니다.
+    const outcome = await handleSubmitEdit(draft({ location: { lat: 51.5052 } }), d);
+
+    expect(outcome.status).toBe(400);
+    expect(d.insert).not.toHaveBeenCalled();
   });
 
   it('글에 링크는 넣을 수 없다', async () => {

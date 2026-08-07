@@ -1,10 +1,12 @@
 import type { AttributeValue } from '../src/shared/attributeValue';
+import type { Coordinates } from '../src/shared/place';
 import {
   sameValue,
   type AttributeChanges,
   type PlaceEditDraft,
 } from '../src/shared/placeEdit.js';
 import { readLink } from '../src/shared/placeLink.js';
+import { isInsideServiceArea, SERVICE_RADIUS_KM } from '../src/shared/serviceArea.js';
 import { checkProse, MAX_PROSE } from '../src/shared/proseText.js';
 import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from '../src/shared/taxonomy.js';
 import { validateAttributes } from '../src/shared/validateAttributes.js';
@@ -38,6 +40,15 @@ export interface EditRow {
    * changes의 값은 속성 정의를 거쳐 검증되는데 링크는 정의가 없습니다.
    */
   link: string | null;
+  /**
+   * 옮기자는 핀 자리. 없으면 둘 다 null입니다.
+   *
+   * 짝으로만 움직입니다. 하나만 채워 보내는 길을 두면 언젠가 위도만 바뀐
+   * 장소가 생기는데, 그건 정정이 아니라 사고입니다. 데이터베이스에도 같은
+   * 검사가 걸려 있습니다(11_edit_location.sql).
+   */
+  lat: number | null;
+  lng: number | null;
 }
 
 export interface SubmitEditResponse {
@@ -130,6 +141,20 @@ export async function handleSubmitEdit(
   if (draft.link && !link) return bad('https:// 로 시작하는 주소를 넣어주세요.');
 
   /*
+   * 옮기자는 핀 자리. 선택입니다.
+   *
+   * 등록 경로가 validateDraft에서 받는 것과 같은 검사를 여기서도 받습니다.
+   * 익명 제출이라 폼을 거치지 않고 curl로 바로 오는 길이 늘 열려 있고,
+   * 여기가 새면 런던 밖에 핀이 찍힙니다. 검사를 한쪽에만 두면 두 경로가
+   * 조용히 어긋납니다.
+   */
+  const location = readCoordinates(draft.location);
+  if (draft.location !== undefined && !location) return bad('핀 자리를 다시 확인해주세요.');
+  if (location && !isInsideServiceArea(location)) {
+    return bad(`런던에서 ${SERVICE_RADIUS_KM}km 안의 장소만 등록할 수 있어요.`);
+  }
+
+  /*
    * 아무 말도 없는 제출은 받지 않습니다.
    *
    * 확인은 "아무것도 안 바꿈"이지만 아무 말도 안 한 것은 아닙니다. 그래서
@@ -141,7 +166,9 @@ export async function handleSubmitEdit(
     !closed &&
     !confirmed &&
     // 링크만 더하는 제출도 할 말이 있는 제출입니다.
-    !link
+    !link &&
+    // 핀만 옮기자는 제출도 마찬가지입니다.
+    !location
   ) {
     return bad('바뀐 내용이 없어요.');
   }
@@ -154,6 +181,8 @@ export async function handleSubmitEdit(
     confirmed,
     note: note || null,
     link: link?.url ?? null,
+    lat: location?.lat ?? null,
+    lng: location?.lng ?? null,
   });
 
   if (!result.ok) {
@@ -190,6 +219,15 @@ function readDraft(raw: unknown): PlaceEditDraft | null {
     confirmed: input.confirmed === true,
     note: text(input.note),
     link: text(input.link),
+    /*
+     * 좁히지 않고 그대로 넘깁니다.
+     *
+     * 여기서 좌표 모양까지 검사하면 "안 보냈다"와 "이상하게 보냈다"가
+     * 둘 다 없는 값이 되어 구별할 수 없습니다. 앞은 지나가야 하고 뒤는
+     * 거절해야 하는데, 같은 자리에서 두 뜻을 잃으면 잘못 보낸 사람에게
+     * 아무 말도 못 하고 조용히 무시하게 됩니다.
+     */
+    ...(input.location !== undefined ? { location: input.location as never } : {}),
   };
 }
 
@@ -268,6 +306,22 @@ function readChanges(raw: AttributeChanges, categorySlug: string): AttributeChan
  */
 function pick(values: Record<string, AttributeValue>, key: string): AttributeValue | null {
   return key in values ? values[key] : null;
+}
+
+/**
+ * 좌표를 읽습니다. 숫자 둘이 아니면 null입니다.
+ *
+ * _submitPlace의 같은 이름 함수와 짝입니다. 두 경로가 좌표를 다르게 읽으면
+ * 한쪽으로 들어온 값이 다른 쪽에서는 통과합니다.
+ */
+function readCoordinates(raw: unknown): Coordinates | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+
+  const { lat, lng } = raw as { lat?: unknown; lng?: unknown };
+  if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+
+  return { lat, lng };
 }
 
 function bad(message: string): SubmitEditResponse {
