@@ -21,4 +21,6 @@ interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL?: string;
   /** 공개 키. 원래 브라우저에 노출하라고 만든 값입니다. */
   readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
+  /** 서비스 의견을 받는 구글 폼 주소. 비우면 링크를 안 그립니다. */
+  readonly VITE_FEEDBACK_FORM_URL?: string;
 }
