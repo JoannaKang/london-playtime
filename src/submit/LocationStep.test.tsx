@@ -103,7 +103,7 @@ describe('LocationStep', () => {
   it('현재 위치를 찾으면 좌표를 올린다', async () => {
     const { onLocation } = setup();
 
-    await userEvent.click(screen.getByRole('button', { name: '지금 여기예요 (내 위치로)' }));
+    await userEvent.click(screen.getByRole('button', { name: '지금 내 위치로 맞출게요' }));
     succeedWith(YOUNG_VA);
 
     expect(onLocation).toHaveBeenCalledWith(YOUNG_VA);
@@ -133,7 +133,7 @@ describe('LocationStep', () => {
 
     // 카테고리는 운영 중에 늘어나므로 문구가 없는 분류가 반드시 생깁니다.
     // 그때 안내가 통째로 사라지면 아무도 핀을 안 맞춥니다.
-    expect(screen.getByText(/핀이 그 자리에 있나요/)).toBeInTheDocument();
+    expect(screen.getByText(/자동으로 지정된 위치가 정확하지 않으면/)).toBeInTheDocument();
   });
 
   it('아직 정하지 않았으면 두 가지 방법을 다 알려준다', () => {
@@ -141,7 +141,7 @@ describe('LocationStep', () => {
 
     // 그 자리에 있는 사람과 집에서 떠올리는 사람이 둘 다 씁니다.
     expect(screen.getByText(/지도를 움직여 핀을 그 자리에 맞춰주세요/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '지금 여기예요 (내 위치로)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '지금 내 위치로 맞출게요' })).toBeInTheDocument();
   });
 
   it('내 위치 버튼은 지도 아래에 있다', () => {
@@ -154,7 +154,7 @@ describe('LocationStep', () => {
      * 닿는 자리가 맞습니다.
      */
     const map = screen.getByTestId('map');
-    const locate = screen.getByRole('button', { name: '지금 여기예요 (내 위치로)' });
+    const locate = screen.getByRole('button', { name: '지금 내 위치로 맞출게요' });
 
     expect(map.compareDocumentPosition(locate) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -200,7 +200,7 @@ describe('LocationStep', () => {
   it('찾는 동안 다시 누르지 못하게 한다', async () => {
     setup();
 
-    await userEvent.click(screen.getByRole('button', { name: '지금 여기예요 (내 위치로)' }));
+    await userEvent.click(screen.getByRole('button', { name: '지금 내 위치로 맞출게요' }));
 
     expect(screen.getByRole('button', { name: '위치를 찾는 중…' })).toBeDisabled();
   });
@@ -208,7 +208,7 @@ describe('LocationStep', () => {
   it('권한이 거부돼도 다른 길을 함께 알려준다', async () => {
     setup();
 
-    await userEvent.click(screen.getByRole('button', { name: '지금 여기예요 (내 위치로)' }));
+    await userEvent.click(screen.getByRole('button', { name: '지금 내 위치로 맞출게요' }));
     failWith(1);
 
     // 여기서 막다른 길이 되면 제출 자체가 끝납니다.
@@ -226,13 +226,13 @@ describe('LocationStep', () => {
     expect(screen.getByLabelText('주소 또는 우편번호')).toBeInTheDocument();
   });
 
-  it('우편번호만 적어도 된다고 알려준다', () => {
+  it('찾기가 채운 주소를 직접 고칠 수 있다고 알려준다', () => {
     setup();
 
-    // 런던 부모는 전체 주소는 몰라도 우편번호는 압니다. 일곱 글자면
-    // 한 손으로 칠 수 있습니다.
+    // 이 칸은 이제 대개 찾기가 채웁니다. 그래서 안내도 "무엇을 적어라"가
+    // 아니라 "틀렸으면 고쳐라"입니다 -- 사람이 할 일이 그것으로 바뀌었습니다.
     expect(screen.getByLabelText('주소 또는 우편번호')).toHaveAccessibleDescription(
-      /우편번호만 적어도 돼요/,
+      /자동 입력된 주소가 틀렸다면 직접 적어주세요/,
     );
   });
 

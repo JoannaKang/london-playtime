@@ -273,7 +273,7 @@ export function LocationStep({
           주소 또는 우편번호
         </label>
         <p className="location-step__hint" id="place-address-hint">
-          우편번호만 적어도 돼요.
+          자동 입력된 주소가 틀렸다면 직접 적어주세요.
         </p>
         <input
           id="place-address"
@@ -329,7 +329,7 @@ export function LocationStep({
           onClick={locate}
           disabled={status === 'locating'}
         >
-          {status === 'locating' ? '위치를 찾는 중…' : '지금 여기예요 (내 위치로)'}
+          {status === 'locating' ? '위치를 찾는 중…' : '지금 내 위치로 맞출게요'}
         </button>
       </div>
 
@@ -341,7 +341,7 @@ export function LocationStep({
       */}
       <p className="location-step__guide" aria-live="polite">
         {location
-          ? (pinHint ?? '핀이 그 자리에 있나요? 지도를 움직여 맞춰주세요.')
+          ? (pinHint ?? '자동으로 지정된 위치가 정확하지 않으면 지도를 움직여 맞춰주세요.')
           : '지도를 움직여 핀을 그 자리에 맞춰주세요.'}
       </p>
 
