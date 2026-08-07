@@ -233,6 +233,11 @@ export const INITIAL_ATTRIBUTE_GROUPS: AttributeGroup[] = [
  * 공원과 놀이터를 하나로 둡니다. 런던 공원은 대부분 안에 놀이터가 있어서
  * 나누면 같은 장소를 두 번 등록하거나, 등록하다 어느 쪽인지 몰라 멈춥니다.
  * 놀이터만 찾는 사람은 모래놀이·물놀이·연령 속성으로 걸러낼 수 있습니다.
+ *
+ * 그래서 이름이 「공원·야외놀이터」입니다. 「놀이터」라고만 하면 실내
+ * 놀이시설이 들어올 자리가 생길 때 칩 줄에 놀이터가 둘이 되고, 왜 둘인지가
+ * 이름에 없습니다. 「야외」 두 글자가 그 질문에 미리 답합니다 -- 갈리는
+ * 기준은 규모도 요금도 아니고 지붕이 있느냐입니다.
  */
 export const INITIAL_CATEGORIES: Category[] = [
   {
@@ -287,7 +292,7 @@ export const INITIAL_CATEGORIES: Category[] = [
   },
   {
     slug: 'park',
-    label: '공원·놀이터',
+    label: '공원·야외놀이터',
     iconKey: 'tree',
     colorToken: 'category-park',
     order: 5,
