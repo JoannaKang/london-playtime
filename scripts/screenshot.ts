@@ -410,7 +410,7 @@ async function captureSubmitFlow(context: BrowserContext, page: Page) {
 }
 
 interface MarkerStub {
-  options: { icon?: { url?: string } };
+  options: { icon?: { url?: string; scaledSize?: { width: number; height: number } } };
   listeners: Record<string, () => void>;
 }
 
@@ -430,9 +430,24 @@ function stubSource(): string {
  * 지도를 띄울 수 없으니 핀이 배경에 묻히는지를 이 방법으로 확인합니다.
  */
 async function capturePins(page: Page) {
+  /*
+   * 크기를 함께 꺼냅니다.
+   *
+   * 예전에는 주소만 꺼내 CSS로 전부 52px에 맞춰 그렸습니다. 그런데 선택된
+   * 핀은 자연 높이가 65px이라, **이 그림이 선택 신호 넷 중 「크기」를
+   * 감추고 있었습니다.** 하필 핀을 손볼 때 가장 보고 싶은 신호를요.
+   * 실제 크기로 그려야 커진 것이 커 보입니다.
+   */
   const icons = await page.evaluate(() => {
     const markers = (window as unknown as Record<string, MarkerStub[]>).__mapStubMarkers;
-    return markers.map((marker) => marker.options.icon?.url).filter((url): url is string => !!url);
+    return markers
+      .map((marker) => marker.options.icon)
+      .filter((icon): icon is NonNullable<MarkerStub['options']['icon']> => !!icon?.url)
+      .map((icon) => ({
+        url: icon.url as string,
+        width: icon.scaledSize?.width ?? 44,
+        height: icon.scaledSize?.height ?? 52,
+      }));
   });
 
   const backgrounds = [
@@ -445,7 +460,12 @@ async function capturePins(page: Page) {
     .map(
       ([name, color]) =>
         `<section style="background:${color}"><h2>${name}</h2><div>` +
-        icons.map((url) => `<img src="${url}" alt="">`).join('') +
+        icons
+          .map(
+            (icon) =>
+              `<img src="${icon.url}" width="${icon.width}" height="${icon.height}" alt="">`,
+          )
+          .join('') +
         '</div></section>',
     )
     .join('');
@@ -456,7 +476,7 @@ async function capturePins(page: Page) {
       section { padding: 16px 20px; }
       h2 { margin: 0 0 8px; font-size: 12px; opacity: .7; }
       div { display: flex; align-items: flex-end; gap: 20px; }
-      img { height: 52px; }
+      /* 크기를 강제하지 않습니다. 선택된 핀이 큰 것이 이 그림의 요점입니다. */
     </style>${rows}`,
   );
   await shoot(page, '03-pins', false);
