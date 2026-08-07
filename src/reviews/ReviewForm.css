@@ -136,6 +136,13 @@
   word-break: keep-all;
 }
 
+/* 아래 「보내기」와 같은 색이면 주요 행동이 둘로 보입니다. 밑줄만 둡니다. */
+.review-form__legal {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .review-form__send {
   width: 100%;
   min-height: 52px;

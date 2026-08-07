@@ -179,6 +179,19 @@ describe('ReviewForm', () => {
     expect(screen.getByText(/이름은 남지 않아요/)).toBeInTheDocument();
   });
 
+  it('보내기 전에 개인정보처리방침으로 갈 수 있다', () => {
+    setup();
+
+    /*
+     * 사진이 오가는 화면이라 등록 폼보다 여기가 더 필요합니다. 사진에서
+     * 촬영 위치를 떼어낸다는 것도, 얼굴 나온 사진을 승인하지 않는다는 것도
+     * 방침에 적혀 있는데 그 사실을 알 길이 여기 말고 없습니다.
+     */
+    const link = screen.getByRole('link', { name: '개인정보처리방침' });
+    expect(link).toHaveAttribute('href', '/privacy');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
   it('그만두면 부르는 쪽에 알린다', async () => {
     const { onCancel } = setup();
 

@@ -302,7 +302,20 @@ export function ReviewForm({
 
       <div className="review-form__footer">
         <p className="review-form__note">
-          관리자가 확인한 뒤 올라가요. 보내면 지울 수 없고, 이름은 남지 않아요.
+          관리자가 확인한 뒤 올라가요. 보내면 지울 수 없고, 이름은 남지 않아요.{' '}
+          {/*
+            사진이 오가는 화면이라 등록 폼보다 이 링크가 더 필요합니다.
+            EXIF를 떼어내는 것도, 얼굴 나온 사진을 승인하지 않는 것도 방침에
+            적혀 있는데, 그 사실을 알 길이 여기 말고 없습니다.
+          */}
+          <a
+            className="review-form__legal"
+            href="/privacy"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            개인정보처리방침
+          </a>
         </p>
         <button
           type="button"
