@@ -39,6 +39,7 @@ export type EditDecision =
       decision: 'approve';
       applyKeys: string[];
       applyCategory: boolean;
+      applyLocation: boolean;
     }
   | { id: string; placeId: string; decision: 'reject'; reason: EditRejectNote };
 
@@ -110,13 +111,14 @@ export function EditReviewQueue({
          * 무엇을 반영할지는 카드가 정합니다. 여기서 다시 계산하지 않습니다 --
          * 어느 줄을 뺐는지, 어느 줄이 낡았는지 아는 것은 카드뿐입니다.
          */
-        onApprove={(applyKeys, applyCategory) =>
+        onApprove={(applyKeys, applyCategory, applyLocation) =>
           send({
             id: current.id,
             placeId: current.placeId,
             decision: 'approve',
             applyKeys,
             applyCategory,
+            applyLocation,
           })
         }
         onReject={(reason) =>

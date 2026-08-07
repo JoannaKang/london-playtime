@@ -27,6 +27,8 @@ export interface EditPlaceContext {
   name?: string;
   categorySlug: string;
   attributes: Record<string, AttributeValue>;
+  /** 지금 핀 자리. 오래된 데이터베이스에는 조회 컬럼이 없을 수 있습니다. */
+  location?: Coordinates;
 }
 
 export interface QueuedEdit {
@@ -42,6 +44,8 @@ export interface QueuedEdit {
   confirmed: boolean;
   /** 이 장소에 더하자는 링크. 없으면 없습니다. */
   link?: string;
+  /** 옮기자는 핀 자리. 그대로면 없습니다. */
+  location?: Coordinates;
   /** 왜 그렇게 아는지. 속성만 고친 제안에는 없습니다. */
   note?: string;
   status: PlaceStatus;
@@ -134,7 +138,7 @@ export function toEdit(raw: unknown): QueuedEdit | null {
   const stored = toStoredEdit(row);
   if (!stored) return null;
 
-  const { changes, newCategorySlug, closed, confirmed, link } = stored;
+  const { changes, newCategorySlug, closed, confirmed, link, location } = stored;
   const note = text(row.note);
 
   /*
@@ -143,8 +147,15 @@ export function toEdit(raw: unknown): QueuedEdit | null {
    * 서버가 받을 때 막지만, 그 검사가 생기기 전에 들어온 행이나 손으로 넣은
    * 행이 있을 수 있습니다. 관리자가 빈 카드를 넘기는 일은 없어야 합니다.
    */
-  // 링크만 더하는 제안도 할 말이 있는 제안입니다.
-  if (Object.keys(changes).length === 0 && !newCategorySlug && !closed && !confirmed && !link) {
+  // 링크만 더하는 제안도, 핀만 옮기는 제안도 할 말이 있는 제안입니다.
+  if (
+    Object.keys(changes).length === 0 &&
+    !newCategorySlug &&
+    !closed &&
+    !confirmed &&
+    !link &&
+    !location
+  ) {
     return null;
   }
 
@@ -157,6 +168,7 @@ export function toEdit(raw: unknown): QueuedEdit | null {
     closed,
     confirmed,
     ...(link ? { link } : {}),
+    ...(location ? { location } : {}),
     ...(note ? { note } : {}),
     status,
     createdAt: text(row.created_at) ?? '',
@@ -181,7 +193,7 @@ export function toEdits(raw: unknown): QueuedEdit[] {
 function context(raw: unknown): EditPlaceContext | null {
   if (typeof raw !== 'object' || raw === null) return null;
 
-  const { name, category_slug, attributes } = raw as Record<string, unknown>;
+  const { name, category_slug, attributes, lat, lng } = raw as Record<string, unknown>;
   const categorySlug = text(category_slug);
   if (!categorySlug) return null;
 
@@ -189,6 +201,8 @@ function context(raw: unknown): EditPlaceContext | null {
     ...(text(name) ? { name: name as string } : {}),
     categorySlug,
     attributes: values(attributes),
+    // 지금 자리. 핀 이동 제안을 나란히 놓고 얼마나 옮기는지 보여줍니다.
+    ...(readLocation(lat, lng) ? { location: readLocation(lat, lng) as Coordinates } : {}),
   };
 }
 

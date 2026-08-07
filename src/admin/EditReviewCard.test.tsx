@@ -40,6 +40,80 @@ const setup = (props: Partial<Parameters<typeof EditReviewCard>[0]> = {}) => {
 
 const approve = () => userEvent.click(screen.getByRole('button', { name: '승인' }));
 
+describe('EditReviewCard 핀 이동', () => {
+  it('얼마나 옮기는지 미터로 말한다', () => {
+    /*
+     * 좌표 두 쌍을 나란히 적어봐야 관리자는 그 차이를 못 읽습니다.
+     * 50m는 입구를 맞추는 정정이고 3km는 다른 장소이거나 장난입니다.
+     */
+    setup({
+      edit: queued({
+        changes: {},
+        location: { lat: 51.5052, lng: -0.0993 },
+        place: {
+          name: 'Scenery',
+          categorySlug: 'cafe',
+          attributes: {},
+          location: { lat: 51.50366, lng: -0.0993 },
+        },
+      }),
+    });
+
+    expect(screen.getByText(/m 옮겨요/)).toBeInTheDocument();
+  });
+
+  it('지금 자리를 모르면 거리 없이 말한다', () => {
+    // 오래된 조회에는 좌표 컬럼이 없을 수 있습니다. 그때 0m라고 하면
+    // 안 옮기는 제안처럼 보입니다.
+    setup({
+      edit: queued({
+        changes: {},
+        location: { lat: 51.5052, lng: -0.0993 },
+        place: { name: 'Scenery', categorySlug: 'cafe', attributes: {} },
+      }),
+    });
+
+    expect(screen.getByText('옮기자는 제안이에요')).toBeInTheDocument();
+  });
+
+  it('핀 이동을 빼면 반영하지 않는다', async () => {
+    const { onApprove } = setup({
+      edit: queued({
+        changes: {},
+        location: { lat: 51.5052, lng: -0.0993 },
+        place: {
+          name: 'Scenery',
+          categorySlug: 'cafe',
+          attributes: {},
+          location: { lat: 51.50366, lng: -0.0993 },
+        },
+      }),
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: '이 줄 빼기' }));
+    await userEvent.click(screen.getByRole('button', { name: '승인' }));
+
+    expect(onApprove).toHaveBeenCalledWith([], false, false);
+  });
+
+  it('핀만 옮기는 제안도 승인하면 한 줄이 반영된다고 말한다', () => {
+    setup({
+      edit: queued({
+        changes: {},
+        location: { lat: 51.5052, lng: -0.0993 },
+        place: {
+          name: 'Scenery',
+          categorySlug: 'cafe',
+          attributes: {},
+          location: { lat: 51.50366, lng: -0.0993 },
+        },
+      }),
+    });
+
+    expect(screen.getByText(/1줄이 반영되고/)).toBeInTheDocument();
+  });
+});
+
 describe('EditReviewCard', () => {
   it('어느 장소의 제안인지 먼저 보여준다', () => {
     setup();
@@ -61,7 +135,7 @@ describe('EditReviewCard', () => {
 
     await approve();
 
-    expect(onApprove).toHaveBeenCalledWith(['highChair'], false);
+    expect(onApprove).toHaveBeenCalledWith(['highChair'], false, false);
   });
 
   it('뺀 줄만 빼고 승인한다', async () => {
@@ -79,7 +153,7 @@ describe('EditReviewCard', () => {
 
     // 한 줄은 맞고 한 줄은 틀린 제안이 가장 흔합니다. 전체 거절이면 맞는
     // 줄이 버려지고 전체 승인이면 틀린 값이 지도에 올라갑니다.
-    expect(onApprove).toHaveBeenCalledWith(['kidsMenu'], false);
+    expect(onApprove).toHaveBeenCalledWith(['kidsMenu'], false, false);
   });
 
   it('뺀 줄을 다시 넣을 수 있다', async () => {
@@ -89,7 +163,7 @@ describe('EditReviewCard', () => {
     await userEvent.click(screen.getByRole('button', { name: '다시 넣기' }));
     await approve();
 
-    expect(onApprove).toHaveBeenCalledWith(['highChair'], false);
+    expect(onApprove).toHaveBeenCalledWith(['highChair'], false, false);
   });
 
   it('그새 바뀐 줄은 그렇게 말하고 반영하지 않는다', async () => {
@@ -110,7 +184,7 @@ describe('EditReviewCard', () => {
      * "반영됨"이라고 한 줄이 실제로는 안 되어서, 관리자가 반영된 줄 알고
      * 넘어갑니다.
      */
-    expect(onApprove).toHaveBeenCalledWith([], false);
+    expect(onApprove).toHaveBeenCalledWith([], false, false);
   });
 
   it('그새 바뀐 줄에는 빼기 버튼을 두지 않는다', () => {
@@ -131,7 +205,7 @@ describe('EditReviewCard', () => {
     expect(screen.getByText('레스토랑')).toBeInTheDocument();
 
     await approve();
-    expect(onApprove).toHaveBeenCalledWith(['highChair'], true);
+    expect(onApprove).toHaveBeenCalledWith(['highChair'], true, false);
   });
 
   it('분류 변경만 빼고 속성은 반영할 수 있다', async () => {
@@ -141,7 +215,7 @@ describe('EditReviewCard', () => {
     await userEvent.click(screen.getAllByRole('button', { name: '이 줄 빼기' })[0]);
     await approve();
 
-    expect(onApprove).toHaveBeenCalledWith(['highChair'], false);
+    expect(onApprove).toHaveBeenCalledWith(['highChair'], false, false);
   });
 
   it('이미 그 분류면 반영할 게 없다고 말한다', () => {
@@ -203,7 +277,7 @@ describe('EditReviewCard', () => {
     expect(screen.getByText(/확인한 날짜가 오늘로/)).toBeInTheDocument();
 
     await approve();
-    expect(onApprove).toHaveBeenCalledWith([], false);
+    expect(onApprove).toHaveBeenCalledWith([], false, false);
   });
 
   it('거절은 사유를 고르는 두 걸음이다', async () => {
@@ -266,7 +340,7 @@ describe('EditReviewCard', () => {
      * 자연스러워서 실제로 자주 겹칩니다.
      */
     await approve();
-    expect(onApprove).toHaveBeenCalledWith(['highChair'], false);
+    expect(onApprove).toHaveBeenCalledWith(['highChair'], false, false);
   });
 
   it('보내는 중에는 아무것도 누를 수 없다', () => {

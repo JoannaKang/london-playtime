@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { readAnswer } from '../places/describeAttribute';
+import { distanceKm } from '../shared/distance';
 import { sameValue } from '../shared/placeEdit';
 import type { QueuedEdit } from '../shared/placeEditRow';
 import type { AttributeDefinition, Category } from '../shared/taxonomy';
@@ -58,8 +59,8 @@ export interface EditReviewCardProps {
   categories: Category[];
   attributes: AttributeDefinition[];
   sending?: boolean;
-  /** 반영할 속성 키와, 분류 변경을 함께 반영할지. */
-  onApprove: (applyKeys: string[], applyCategory: boolean) => void;
+  /** 반영할 속성 키와, 분류 변경·핀 이동을 함께 반영할지. */
+  onApprove: (applyKeys: string[], applyCategory: boolean, applyLocation: boolean) => void;
   onReject: (reason: EditRejectNote) => void;
   onSkip: () => void;
 }
@@ -80,6 +81,7 @@ export function EditReviewCard({
   /** 뺀 줄의 키. 기본은 전부 반영입니다. */
   const [dropped, setDropped] = useState<Set<string>>(new Set());
   const [dropCategory, setDropCategory] = useState(false);
+  const [dropLocation, setDropLocation] = useState(false);
 
   const rejectButton = useRef<HTMLButtonElement>(null);
   const reasonGroup = useRef<HTMLDivElement>(null);
@@ -94,6 +96,7 @@ export function EditReviewCard({
    */
   useEffect(() => {
     setRejecting(false);
+    setDropLocation(false);
     setDropped(new Set());
     setDropCategory(false);
   }, [edit.id]);
@@ -124,6 +127,19 @@ export function EditReviewCard({
     .filter((row) => !row.stale && !dropped.has(row.key))
     .map((row) => row.key);
   const applyCategory = edit.newCategorySlug !== undefined && !dropCategory;
+  const applyLocation = edit.location !== undefined && !dropLocation;
+
+  /*
+   * 얼마나 옮기자는 건지.
+   *
+   * 좌표 두 쌍을 나란히 적어봐야 관리자는 그 차이를 못 읽습니다. 거리가
+   * 판단 재료입니다 -- 50m는 입구를 맞추는 정정이고, 3km는 다른 장소이거나
+   * 장난입니다. 지금 자리를 모르면(오래된 조회) 거리도 못 잽니다.
+   */
+  const moveMeters =
+    edit.location && edit.place.location
+      ? Math.round(distanceKm(edit.place.location, edit.location) * 1000)
+      : null;
 
   const categoryStale =
     edit.newCategorySlug !== undefined && edit.newCategorySlug === edit.place.categorySlug;
@@ -166,6 +182,38 @@ export function EditReviewCard({
           <>
             <p className="edit-card__label">보낸 사람 메모</p>
             <p className="edit-card__note">{edit.note}</p>
+          </>
+        )}
+
+        {/*
+          핀 이동.
+          
+          분류 아래에 둡니다. 분류는 자주 오는 제안이고 이건 드물게 오지만
+          훨씬 무겁습니다 -- 승인하면 지도 위 장소가 실제로 자리를 옮깁니다.
+          그래서 거리를 함께 적습니다. 좌표 두 쌍만으로는 이게 입구를 맞추는
+          정정인지 다른 장소로 끌고 가는 것인지 알 수 없습니다.
+        */}
+        {edit.location && (
+          <>
+            <p className="edit-card__label">핀 자리</p>
+            <div className="edit-card__row" data-dropped={dropLocation || undefined}>
+              <div className="edit-card__change">
+                <span className="edit-card__will">
+                  {moveMeters === null
+                    ? '옮기자는 제안이에요'
+                    : `여기서 ${moveMeters.toLocaleString('ko-KR')}m 옮겨요`}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="edit-card__drop"
+                onClick={() => setDropLocation((out) => !out)}
+                aria-pressed={dropLocation}
+                disabled={sending}
+              >
+                {dropLocation ? '다시 넣기' : '이 줄 빼기'}
+              </button>
+            </div>
           </>
         )}
 
@@ -243,11 +291,13 @@ export function EditReviewCard({
           승인을 누르는 순간 무엇이 바뀌는지 확신할 수 없습니다.
         */}
         <p className="edit-card__summary">
-          {applyKeys.length === 0 && !applyCategory
+          {applyKeys.length === 0 && !applyCategory && !applyLocation
             ? // 바꾸는 것이 없어도 승인은 확인한 날짜를 새로 고칩니다.
               // "아무것도 안 바뀐다"고 하면 눌러도 소용없는 줄 압니다.
               '승인하면 확인한 날짜가 오늘로 새로 고쳐져요.'
-            : `승인하면 ${applyKeys.length + (applyCategory ? 1 : 0)}줄이 반영되고, 확인한 날짜도 새로 고쳐져요.`}
+            : `승인하면 ${
+                applyKeys.length + (applyCategory ? 1 : 0) + (applyLocation ? 1 : 0)
+              }줄이 반영되고, 확인한 날짜도 새로 고쳐져요.`}
         </p>
       </div>
 
@@ -315,7 +365,7 @@ export function EditReviewCard({
             <button
               type="button"
               className="review-card__action review-card__approve"
-              onClick={() => onApprove(applyKeys, applyCategory)}
+              onClick={() => onApprove(applyKeys, applyCategory, applyLocation)}
               disabled={sending}
             >
               승인

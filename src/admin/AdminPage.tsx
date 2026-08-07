@@ -295,6 +295,7 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
             decision: 'approve',
             applyKeys: input.applyKeys,
             applyCategory: input.applyCategory,
+            applyLocation: input.applyLocation,
           }
         : {
             id: input.id,

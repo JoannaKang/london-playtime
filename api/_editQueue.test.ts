@@ -50,7 +50,7 @@ describe('handleEditQueue', () => {
      * 제안만으로는 판정할 수 없습니다. "하이체어 있음으로 바꿔주세요"가
      * 맞는 제안인지는 지금 뭐라고 되어 있는지 알아야 갈립니다.
      */
-    expect(d.select.mock.calls[0][0]).toContain('places(name,category_slug,attributes)');
+    expect(d.select.mock.calls[0][0]).toContain('places(name,category_slug,attributes,lat,lng)');
     expect(outcome.body.edits?.[0].place).toEqual({
       name: 'Scenery',
       categorySlug: 'cafe',

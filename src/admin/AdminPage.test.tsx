@@ -334,6 +334,7 @@ describe('AdminPage', () => {
       decision: 'approve',
       applyKeys: ['highChair'],
       applyCategory: false,
+      applyLocation: false,
     });
   });
 

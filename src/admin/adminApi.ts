@@ -46,6 +46,8 @@ export interface EditDecideInput {
   /** 반영할 속성 키. 안 보내면 전부입니다. 빈 배열은 "한 줄도"입니다. */
   applyKeys?: string[];
   applyCategory?: boolean;
+  /** 핀 이동을 함께 반영할지. 좌표 제안이 없으면 서버가 무시합니다. */
+  applyLocation?: boolean;
 }
 
 export interface ReviewDecideInput {

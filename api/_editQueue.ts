@@ -71,7 +71,7 @@ function queryFor(kind: QueueKind): string {
     'created_at',
     'reviewed_at',
     'review_note',
-    'places(name,category_slug,attributes)',
+    'places(name,category_slug,attributes,lat,lng)',
   ].join(',');
 
   if (kind === 'reviewed') {

@@ -54,6 +54,7 @@ describe('EditReviewQueue', () => {
       decision: 'approve',
       applyKeys: ['highChair'],
       applyCategory: true,
+      applyLocation: false,
     });
   });
 
