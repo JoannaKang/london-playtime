@@ -190,10 +190,25 @@ describe('PlaceSheet', () => {
   });
 
   it('채워진 정보가 없으면 시설 정보를 아예 그리지 않는다', () => {
-    setup({ ...museum, attributes: {} });
+    // 카페에는 모른다는 사실 자체가 신호인 속성이 하나도 없습니다.
+    setup({ ...museum, categorySlug: 'cafe', attributes: {} });
 
     expect(screen.queryByRole('term')).not.toBeInTheDocument();
     expect(document.querySelector('.place-sheet__highlight')).toBeNull();
+  });
+
+  it('모른다는 것 자체가 신호인 항목은 비어 있어도 남는다', () => {
+    /*
+     * 뮤지엄의 엘리베이터가 그렇습니다. 유모차를 끄는 사람에게 "없다"와
+     * "아무도 안 봤다"는 둘 다 나쁜 소식이고, 뒤엣것을 안 보여주면
+     * 그 사람은 있다고 여기고 갑니다.
+     */
+    setup({ ...museum, attributes: {} });
+
+    expect(screen.getByText('엘리베이터')).toBeInTheDocument();
+    expect(screen.getByText('아직 몰라요')).toBeInTheDocument();
+    // 나머지 안 채운 칸까지 다 뜨지는 않습니다.
+    expect(screen.queryByText('하이체어')).not.toBeInTheDocument();
   });
 
   it('정보 탭을 먼저 보여준다', () => {

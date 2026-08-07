@@ -29,6 +29,14 @@ export interface AttributeDisplay {
   /** 요약 줄에 올릴 후보인지. 정의에 없으면 보조로 봅니다. */
   importance: 'primary' | 'secondary';
   groupSlug?: string;
+  /**
+   * 아무도 확인하지 않았을 때도 회색 줄로 보여줄지.
+   *
+   * 모른다는 사실 자체가 위험 신호인 항목에만 켭니다. 엘리베이터가 그렇습니다 --
+   * 유모차를 끄는 사람에게 "없다"와 "아무도 안 봤다"는 둘 다 나쁜 소식이고,
+   * 뒤엣것을 안 보여주면 그 사람은 있다고 여기고 갑니다.
+   */
+  showWhenUnknown: boolean;
   /** 상세 격자에서 한 칸을 쓸지 한 줄을 다 쓸지. */
   span: 'half' | 'full';
 }
@@ -39,6 +47,7 @@ export function describeAttribute(place: Place, definition: AttributeDefinition)
     label: definition.label,
     importance: definition.importance ?? ('secondary' as const),
     groupSlug: definition.groupSlug,
+    showWhenUnknown: definition.showWhenUnknown === true,
     span: definition.displaySpan ?? defaultSpan(definition),
   };
 

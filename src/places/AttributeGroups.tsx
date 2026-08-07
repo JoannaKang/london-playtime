@@ -18,16 +18,27 @@ export interface AttributeGroupsProps {
  * 눈이 따라 내려갈 수 있습니다.
  */
 export function AttributeGroups({ displays, groups }: AttributeGroupsProps) {
-  const known = displays.filter((display) => display.state === 'known');
-  if (known.length === 0) return null;
+  /*
+   * 확인된 것과, 모른다는 사실 자체가 신호인 것.
+   *
+   * 두 번째가 오랫동안 화면에 없었습니다. 정의에 showWhenUnknown이 세 곳
+   * 붙어 있었는데 여기서 state === 'known'만 통과시켜서, 그 플래그가 아무
+   * 일도 하지 않았습니다. 엘리베이터가 그중 하나입니다 -- 유모차를 끄는
+   * 사람에게 "없다"와 "아무도 안 봤다"는 둘 다 나쁜 소식인데, 뒤엣것을
+   * 안 보여주면 그 사람은 있다고 여기고 갑니다.
+   */
+  const shown = displays.filter(
+    (display) => display.state === 'known' || display.showWhenUnknown,
+  );
+  if (shown.length === 0) return null;
 
   const sections = groups
-    .map((group) => ({ group, items: itemsOf(known, group.slug) }))
+    .map((group) => ({ group, items: itemsOf(shown, group.slug) }))
     // 빈 묶음의 제목은 정보가 아니라 잡음입니다.
     .filter(({ items }) => items.length > 0);
 
   // 화면이 모르는 묶음에 속한 항목도 사라지지 않게 맨 뒤에 모읍니다.
-  const orphans = known.filter((display) => !groups.some((g) => g.slug === display.groupSlug));
+  const orphans = shown.filter((display) => !groups.some((g) => g.slug === display.groupSlug));
 
   return (
     <div className="attribute-groups">
@@ -67,7 +78,17 @@ function AttributeGrid({ items }: { items: AttributeDisplay[] }) {
           className={`attribute-grid__cell attribute-grid__cell--${item.span}`}
         >
           <dt className="attribute-grid__label">{item.label}</dt>
-          <dd className="attribute-grid__value">{item.value}</dd>
+          {/*
+            모르는 항목은 답 자리에 그렇게 적습니다. 빈칸으로 두면 이름만
+            떠서 "값이 없는 게 답"인지 "아직 아무도 안 봤는지"를 가를 수
+            없습니다. 그 둘을 가르는 것이 이 줄이 존재하는 이유입니다.
+          */}
+          <dd
+            className="attribute-grid__value"
+            data-unknown={item.state === 'unknown' || undefined}
+          >
+            {item.state === 'unknown' ? '아직 몰라요' : item.value}
+          </dd>
         </div>
       ))}
     </dl>

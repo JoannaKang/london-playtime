@@ -8,6 +8,40 @@ const groups: AttributeGroup[] = [
   { slug: 'care', label: '아이 돌보기', order: 2, isActive: true },
 ];
 
+describe('모른다는 사실이 신호인 항목', () => {
+  it('아무도 확인하지 않았어도 회색 줄로 남는다', () => {
+    /*
+     * 정의에 showWhenUnknown이 세 곳 붙어 있었는데 이 화면이 안 봐서
+     * 아무 일도 하지 않았습니다. 엘리베이터가 그중 하나입니다 -- 유모차를
+     * 끄는 사람에게 "없다"와 "아무도 안 봤다"는 둘 다 나쁜 소식인데,
+     * 뒤엣것을 안 보여주면 그 사람은 있다고 여기고 갑니다.
+     */
+    render(
+      <AttributeGroups
+        displays={[
+          display({ key: 'liftAccess', label: '엘리베이터', state: 'unknown', value: '', showWhenUnknown: true, groupSlug: 'access' }),
+        ]}
+        groups={groups}
+      />,
+    );
+
+    expect(screen.getByText('엘리베이터')).toBeInTheDocument();
+    expect(screen.getByText('아직 몰라요')).toBeInTheDocument();
+  });
+
+  it('플래그가 없는 항목은 모르면 그리지 않는다', () => {
+    // 안 채운 칸을 다 보여주면 시트가 "모름"으로 가득 찹니다.
+    render(
+      <AttributeGroups
+        displays={[display({ key: 'highChair', state: 'unknown', value: '', groupSlug: 'care' })]}
+        groups={groups}
+      />,
+    );
+
+    expect(screen.queryByText('아직 몰라요')).not.toBeInTheDocument();
+  });
+});
+
 const display = (overrides: Partial<AttributeDisplay> & { key: string }): AttributeDisplay => ({
   label: overrides.key,
   value: '있음',
@@ -15,6 +49,7 @@ const display = (overrides: Partial<AttributeDisplay> & { key: string }): Attrib
   tone: 'neutral',
   state: 'known',
   importance: 'secondary',
+  showWhenUnknown: false,
   span: 'half',
   ...overrides,
 });

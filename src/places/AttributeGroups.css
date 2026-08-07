@@ -98,3 +98,14 @@
  * tone 자체는 정의에 남습니다. 승인 카드가 계속 쓰고, 나중에 다른
  * 방식으로 다시 그릴 수도 있습니다.
  */
+
+/*
+ * 아무도 확인하지 않은 항목.
+ *
+ * 확인된 답과 같은 무게로 그리면 "몰라요"가 하나의 답처럼 읽힙니다.
+ * 흐리게 두면 훑는 눈이 건너뛰되, 찾으면 거기 있습니다.
+ */
+.attribute-grid__value[data-unknown] {
+  color: var(--text-secondary);
+  font-weight: var(--weight-regular);
+}
