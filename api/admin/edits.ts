@@ -70,7 +70,7 @@ export default async function handler(request: ApiRequest, response: ApiResponse
       loadEdit: async (id) => {
         const found = await selectEdits(
           supabaseConfig,
-          `select=changes,category_slug,closed,confirmed,link&id=eq.${encodeURIComponent(id)}&limit=1`,
+          `select=changes,category_slug,closed,confirmed,link,lat,lng&id=eq.${encodeURIComponent(id)}&limit=1`,
         );
         if (!found.ok) {
           console.error('[정정 승인] 판정 대상 조회 실패', found.detail);
@@ -88,7 +88,7 @@ export default async function handler(request: ApiRequest, response: ApiResponse
       loadPlace: async (id) => {
         const found = await selectPlaces(
           supabaseConfig,
-          `select=category_slug,attributes,links&id=eq.${encodeURIComponent(id)}&limit=1`,
+          `select=category_slug,attributes,links,lat,lng&id=eq.${encodeURIComponent(id)}&limit=1`,
         );
         if (!found.ok) {
           console.error('[정정 승인] 장소 조회 실패', found.detail);
@@ -149,11 +149,20 @@ function readStored(rows: unknown) {
 /** 지금 장소. 분류를 못 읽으면 반영할 기준이 없습니다. */
 function readPlace(rows: unknown) {
   if (!Array.isArray(rows) || rows.length === 0) return null;
-  const { category_slug, attributes, links } = rows[0] as Record<string, unknown>;
+  const { category_slug, attributes, links, lat, lng } = rows[0] as Record<string, unknown>;
   if (typeof category_slug !== 'string' || category_slug.length === 0) return null;
+  /*
+   * 좌표 없는 장소는 지도에 없는 장소입니다.
+   *
+   * places.lat/lng는 not null이라 정상 경로로는 늘 옵니다. 그래도 여기서
+   * 막습니다 -- 핀 이동 제안이 "지금 자리와 다른가"를 이 값으로 판단하는데,
+   * 없는 값을 0으로 메우면 아프리카 앞바다와 비교하게 됩니다.
+   */
+  if (typeof lat !== 'number' || typeof lng !== 'number') return null;
 
   return {
     categorySlug: category_slug,
+    location: { lat, lng },
     attributes:
       typeof attributes === 'object' && attributes !== null && !Array.isArray(attributes)
         ? (attributes as Record<string, never>)

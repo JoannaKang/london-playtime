@@ -1,5 +1,5 @@
 import type { AttributeValue } from '../src/shared/attributeValue.js';
-import type { PlaceStatus } from '../src/shared/place.js';
+import type { Coordinates, PlaceStatus } from '../src/shared/place.js';
 import { applyAttributeChanges, type AttributeChanges } from '../src/shared/placeEdit.js';
 import { readLink, type PlaceLink } from '../src/shared/placeLink.js';
 import { RETIRED } from '../src/shared/reviewNote.js';
@@ -41,6 +41,13 @@ export interface StoredEdit {
   confirmed: boolean;
   /** 이 장소에 더하자는 링크. 없으면 null입니다. */
   link: string | null;
+  /**
+   * 옮기자는 핀 자리. 없으면 null입니다.
+   *
+   * 이름·주소와 달리 좌표는 정정으로 고칠 수 있습니다. 그 자리에 서 본
+   * 사람이 구글맵보다 잘 알고, 이 서비스는 원래 핀을 손으로 찍게 합니다.
+   */
+  location: Coordinates | null;
 }
 
 /** 지금 장소. 판정 직전에 다시 읽은 값입니다. */
@@ -49,6 +56,8 @@ export interface PlaceNow {
   attributes: Record<string, AttributeValue>;
   /** 지금 달려 있는 링크. 더할 때 중복을 피하려면 지금 값을 알아야 합니다. */
   links: PlaceLink[];
+  /** 지금 핀 자리. 제안이 이미 그 자리를 가리키면 아무것도 안 합니다. */
+  location: Coordinates;
 }
 
 export interface EditDecideResponse {
@@ -201,6 +210,27 @@ export async function handleEditDecide(
     edit.newCategorySlug !== null &&
     edit.newCategorySlug !== place.categorySlug;
   if (movingCategory) patch.category_slug = edit.newCategorySlug;
+
+  /*
+   * 핀 이동.
+   *
+   * 분류와 같은 자리입니다 -- 관리자가 그 줄을 고른 경우에만, 그리고 지금
+   * 자리와 실제로 다를 때만 보냅니다. 같은 자리로 보내면 아무 일도 안
+   * 하면서 updated_at만 움직입니다.
+   *
+   * 서비스 지역 검사는 여기서 다시 하지 않습니다. 저장될 때 이미 지났고,
+   * 이 값은 우리 데이터베이스에서 온 것이지 사용자가 방금 보낸 것이
+   * 아닙니다. 여기서 걸러야 할 적대적 입력은 applyLocation 하나뿐인데
+   * 그건 관리자만 지나는 길입니다.
+   */
+  const movingPin =
+    input.applyLocation === true &&
+    edit.location !== null &&
+    (edit.location.lat !== place.location.lat || edit.location.lng !== place.location.lng);
+  if (movingPin && edit.location) {
+    patch.lat = edit.location.lat;
+    patch.lng = edit.location.lng;
+  }
 
   {
     const saved = await deps.updatePlace(placeId, patch);

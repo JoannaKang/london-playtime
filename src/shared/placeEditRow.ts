@@ -1,5 +1,5 @@
 import type { AttributeValue } from './attributeValue';
-import type { PlaceStatus } from './place';
+import type { Coordinates, PlaceStatus } from './place';
 import type { AttributeChange, AttributeChanges } from './placeEdit';
 
 /**
@@ -67,6 +67,8 @@ export interface StoredEdit {
   closed: boolean;
   /** "가봤는데 다 맞아요". 바꾸는 것 없이 확인 시각만 새로 고칩니다. */
   confirmed: boolean;
+  /** 옮기자는 핀 자리. 없으면 null입니다. 위경도는 짝으로만 옵니다. */
+  location: Coordinates | null;
 }
 
 /**
@@ -86,7 +88,21 @@ export function toStoredEdit(raw: unknown): StoredEdit | null {
     newCategorySlug: text(row.category_slug),
     closed: row.closed === true,
     confirmed: row.confirmed === true,
+    location: readLocation(row.lat, row.lng),
   };
+}
+
+/**
+ * 좌표를 읽습니다. 둘 다 숫자일 때만 값입니다.
+ *
+ * 하나만 숫자인 행은 버립니다. 데이터베이스에 짝 검사가 걸려 있어서
+ * 정상 경로로는 생기지 않지만, 여기서 통과시키면 반쪽 좌표가 지도에
+ * 올라갑니다 -- 위도만 바뀐 장소는 정정이 아니라 사고입니다.
+ */
+function readLocation(lat: unknown, lng: unknown): Coordinates | null {
+  if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return { lat, lng };
 }
 
 const STATUSES: PlaceStatus[] = ['pending', 'approved', 'rejected'];

@@ -11,6 +11,7 @@ const stored = (overrides: Partial<StoredEdit> = {}): StoredEdit => ({
   closed: false,
   confirmed: false,
   link: null,
+  location: null,
   ...overrides,
 });
 
@@ -18,6 +19,7 @@ const now = (overrides: Partial<PlaceNow> = {}): PlaceNow => ({
   categorySlug: 'cafe',
   attributes: { highChair: false, kidsMenu: true },
   links: [],
+  location: { lat: 51.5036, lng: -0.0993 },
   ...overrides,
 });
 
@@ -266,6 +268,52 @@ describe('handleEditDecide', () => {
     // 판정한 뒤 뒤로가기로 캐시된 목록이 뜨고 같은 카드를 다시 누르면
     // 여기로 옵니다.
     expect(outcome.status).toBe(409);
+  });
+
+  /*
+   * 핀 이동.
+   *
+   * 분류와 같은 자리입니다 -- 관리자가 그 줄을 골랐을 때만 반영합니다.
+   */
+  it('핀 이동을 고르면 장소의 좌표가 바뀐다', async () => {
+    const d = deps({
+      loadEdit: vi.fn(async () => stored({ changes: {}, location: { lat: 51.52, lng: -0.08 } })),
+    });
+
+    const outcome = await handleEditDecide(
+      { id: 'e1', placeId: 'p1', from: 'pending', decision: 'approve', applyLocation: true },
+      d as unknown as EditDecideDeps,
+    );
+
+    expect(outcome.status).toBe(200);
+    expect(d.updatePlace.mock.calls[0][1]).toMatchObject({ lat: 51.52, lng: -0.08 });
+  });
+
+  it('핀 이동을 안 고르면 좌표를 건드리지 않는다', async () => {
+    const d = deps({
+      loadEdit: vi.fn(async () => stored({ location: { lat: 51.52, lng: -0.08 } })),
+    });
+
+    await handleEditDecide(
+      { id: 'e1', placeId: 'p1', from: 'pending', decision: 'approve' },
+      d as unknown as EditDecideDeps,
+    );
+
+    expect(d.updatePlace.mock.calls[0][1]).not.toHaveProperty('lat');
+  });
+
+  it('지금 자리와 같은 곳으로 옮기자면 좌표를 보내지 않는다', async () => {
+    // 같은 값을 보내면 아무 일도 안 하면서 updated_at만 움직입니다.
+    const d = deps({
+      loadEdit: vi.fn(async () => stored({ location: { lat: 51.5036, lng: -0.0993 } })),
+    });
+
+    await handleEditDecide(
+      { id: 'e1', placeId: 'p1', from: 'pending', decision: 'approve', applyLocation: true },
+      d as unknown as EditDecideDeps,
+    );
+
+    expect(d.updatePlace.mock.calls[0][1]).not.toHaveProperty('lat');
   });
 
   it('거절은 장소를 건드리지 않는다', async () => {

@@ -64,6 +64,9 @@ function queryFor(kind: QueueKind): string {
     // 이 칸을 빠뜨리면 링크만 더하는 제안이 줄에서 통째로 사라집니다.
     // toEdit이 "아무것도 안 바뀌는 제안"으로 보고 버리기 때문입니다.
     'link',
+    // 이 둘도 마찬가지입니다. 빠뜨리면 핀만 옮기자는 제안이 줄에서 사라집니다.
+    'lat',
+    'lng',
     'status',
     'created_at',
     'reviewed_at',
