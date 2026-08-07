@@ -125,17 +125,25 @@ export function PlaceSheet({
   /*
    * 아래로 끌어 닫습니다.
    *
-   * 어디서든 끌 수 있는 것은 아닙니다. 시트는 스크롤되는 상자라, 글을
-   * 읽다가 위로 올리려던 손짓이 시트를 닫아버리면 읽던 자리를 잃습니다.
-   * 손잡이와 머리에서는 언제든, 그 밖에서는 맨 위까지 올라와 있을 때만
-   * 시작합니다.
+   * 카드에서 **글을 읽는 자리만** 스크롤이 먼저입니다. 손잡이, 제목 줄,
+   * 탭 줄, 버튼 줄은 애초에 스크롤하는 자리가 아니라 어디서 잡든 끌립니다.
+   *
+   * 처음에는 손잡이와 제목 줄만 허용했습니다. 그랬더니 카드 위쪽은 끌리고
+   * 아래쪽은 안 끌렸습니다 -- 사용자가 보기에 같은 카드인데 위와 아래가
+   * 다르게 동작하는 것은 규칙이 아니라 고장입니다.
    */
   const drag = useSheetDrag({
     onDismiss: onClose,
     canStart: (event) => {
       const from = event.target as Element | null;
-      if (from?.closest?.('.place-sheet__grabber, .place-sheet__header')) return true;
-      return event.currentTarget.scrollTop <= 0;
+      /*
+       * 글을 읽는 자리에서는 스크롤이 먼저입니다. 맨 위까지 올라와 있을
+       * 때만 끌기로 넘어갑니다 -- 읽다가 위로 올리려던 손짓이 시트를
+       * 닫아버리면 읽던 자리를 잃습니다.
+       */
+      if (from?.closest?.('.place-sheet__panel')) return event.currentTarget.scrollTop <= 0;
+      // 그 밖(손잡이, 머리, 탭 줄, 버튼 줄)은 애초에 스크롤하는 자리가 아닙니다.
+      return true;
     },
   });
 

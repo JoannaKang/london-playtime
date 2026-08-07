@@ -489,6 +489,27 @@ describe('PlaceSheet', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('카드 아래쪽 버튼 줄에서 끌어도 닫힌다', () => {
+    const onClose = setup();
+    const actions = document.querySelector('.place-sheet__actions') as HTMLElement;
+    const send = (type: string, y: number) => {
+      const event = new Event(type, { bubbles: true });
+      Object.assign(event, { isPrimary: true, pointerId: 1, clientX: 100, clientY: y });
+      fireEvent(actions, event);
+    };
+
+    send('pointerdown', 100);
+    send('pointermove', 320);
+    send('pointerup', 320);
+
+    /*
+     * 손잡이와 제목 줄만 허용했더니 카드 위쪽은 끌리고 아래쪽은 안 끌렸습니다.
+     * 사용자가 보기에 같은 카드인데 위와 아래가 다르게 동작하는 것은
+     * 규칙이 아니라 고장입니다.
+     */
+    expect(onClose).toHaveBeenCalled();
+  });
+
   it('위로 끌면 닫지 않는다', () => {
     const onClose = setup();
 
