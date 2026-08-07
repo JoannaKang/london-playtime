@@ -141,6 +141,27 @@
   --category-shopping-solid: #c2477e;
   --category-shopping-ink: #7d1f45;
 
+  /*
+   * 여덟 번째 색은 구분에 거의 기여하지 못합니다.
+   *
+   * 일곱이 색상환을 이미 채워서 남은 자리는 class(민트)와 library(파랑)
+   * 사이 청록뿐입니다. 그 틈이 75°인데 한가운데에 놓아도 양쪽까지 각각
+   * 37°로, 기존 칩 사이 최소 간격(42.6°)보다 좁습니다. 색각 이상에서는
+   * 아예 사라집니다 -- 2형 색각에서 이 tint와 도서관 tint의 차이가
+   * ΔE 0.7, 즉 같은 색입니다.
+   *
+   * 그래서 여기서 지킨 것은 "색으로 구분되게"가 아니라 둘입니다.
+   * 칩이 나란히 놓였을 때 안 헷갈릴 것, ink 대비를 낼 것.
+   * 구분은 이 파일이 아니라 categoryGlyphs.ts가 합니다.
+   *
+   * 채도가 형제들보다 조금 높습니다. 청록은 같은 채도에서 따뜻한 색보다
+   * 흐리게 보여서, 맞춰 낮추면 기존 최악 쌍보다도 가까워집니다.
+   */
+  --category-indoorplay-tint: #afeefb; /* ink 7.24:1 */
+  --category-indoorplay-tint-hi: #d8f6fd;
+  --category-indoorplay-solid: #0091ad;
+  --category-indoorplay-ink: #004f5c;
+
   /* 화면이 모르는 카테고리가 DB에 먼저 들어올 때 씁니다. */
   --category-default-tint: #e9ebf0;
   --category-default-tint-hi: #f4f5f8;

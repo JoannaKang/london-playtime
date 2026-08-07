@@ -307,12 +307,58 @@ export const INITIAL_CATEGORIES: Category[] = [
     reviewExample: '예) 입구에 계단 세 칸 있어요. 유모차는 옆 램프로 돌아가면 돼요.',
     photoHint: '놀이터 자리나 피크닉하기 좋은 자리요. 어느 문으로 들어가면 가까운지도 좋아요.',
   },
+  /*
+   * 지붕 있는 놀거리. 레저센터의 유아풀·소프트플레이와 사설 소프트플레이.
+   *
+   * 공원 바로 뒤에 둡니다. 「공원·야외놀이터」와 「실내놀이터」가 칩 줄에서
+   * 붙어야 지붕의 유무라는 대비가 눈에 보입니다. 비 오는 날과 맑은 날의
+   * 갈림이 이 서비스에서 가장 큰 갈림인데, 그 둘이 멀리 떨어져 있으면
+   * 고르는 사람이 둘을 한 질문으로 못 봅니다.
+   *
+   * 칠드런센터는 여기 넣지 않았습니다. 자치구 등록이 필요하고 동네 주민만
+   * 가는 곳이라 "남이 읽고 움직일 수 있는 추천 이유"가 안 나옵니다.
+   * 그건 지도가 아니라 글이 답할 질문입니다.
+   */
+  {
+    slug: 'indoorplay',
+    label: '실내놀이터',
+    iconKey: 'slide-roof',
+    colorToken: 'category-indoorplay',
+    order: 6,
+    isActive: true,
+    /*
+     * 레저센터와 쇼핑몰 안에 들어 있는 곳이 많습니다. 시설 이름과 건물
+     * 이름이 달라서(마카로니펭귄 배터시 = Battersea Power Station 안의
+     * 한 유닛) 유닛까지 맞추는 것은 GPS 정밀도 밖입니다. 건물 입구가
+     * 실용적인 상한입니다.
+     */
+    pinHint: '레저센터·쇼핑몰 안에 있으면 그 건물에서 유모차로 들어가는 입구에 맞춰주세요.',
+    /*
+     * 요금과 한 타임 길이를 여기서 지목합니다.
+     *
+     * 둘 다 속성으로 두지 않기로 한 것들입니다. 요금은 같은 시설이
+     * 나이·시간대·요일·주민 여부로 네 구간에 다 걸쳐서, 구간 하나를
+     * 고르게 하면 틀린 값이 정의의 권위를 입습니다. 산문은 "아이 하나에"
+     * 같은 조건을 함께 쓸 수 있어서 낡아도 정직합니다.
+     *
+     * 정의에서 뺐는데 산문이 안 받으면 그냥 정보를 잃는 것이라,
+     * 이 한 줄이 그 판단의 마무리입니다.
+     */
+    reviewHint: '아이 한 명에 얼마인지, 한 타임이 몇 분인지',
+    reviewExample: '예) 한 타임 한 시간이고 아이 하나에 £8이었어요. 양말 필수라 없으면 매점에서 사야 해요.',
+    /*
+     * 요금표를 첫째로 둡니다. 나이·시간대별로 갈려서 글로 못 담는 것을
+     * 한 장이 통째로 담고, 요금표는 구글 지도에 안 올라옵니다.
+     * 놀이방 안 사진은 그 시설 인스타가 이미 우리보다 잘 찍습니다.
+     */
+    photoHint: '입구의 요금표요. 수영장이 있으면 탈의실에 아이 앉히는 자리가 있는지도 도움이 돼요.',
+  },
   {
     slug: 'library',
     label: '도서관',
     iconKey: 'book',
     colorToken: 'category-library',
-    order: 6,
+    order: 7,
     isActive: true,
     pinHint: '핀이 도서관 입구에 있나요? 어린이 공간이 다른 층이어도 입구에 맞춰주세요.',
     reviewHint: '어린이 공간이 몇 층인지, 라임타임이 언제인지',
@@ -324,7 +370,7 @@ export const INITIAL_CATEGORIES: Category[] = [
     label: '쇼핑몰·백화점',
     iconKey: 'bag',
     colorToken: 'category-shopping',
-    order: 7,
+    order: 8,
     isActive: true,
     /*
      * 물건을 사러만 가는 곳이 아닙니다. 비 오는 날과 더운 날의 실내
@@ -387,6 +433,19 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     // 엘리베이터가 있는지 모른다는 사실 자체가 유모차를 끄는 사람에겐 위험 신호입니다.
     showWhenUnknown: true,
   },
+  /*
+   * 실내놀이터에는 엘리베이터를 묻지 않습니다.
+   *
+   * 여긴 유모차를 입구에 세우고 신발을 벗고 들어가는 곳이라, 다녀온
+   * 사람도 자기가 안 간 층의 엘리베이터는 대개 못 봅니다. 못 본 것을
+   * 펼쳐 물으면 추측으로 채워지고, 추측으로 채운 "있음"은 유모차를 끌고
+   * 헛걸음하게 만듭니다.
+   *
+   * 여기서 진짜 갈리는 것은 층이 아니라 "유모차를 어디 두느냐"입니다.
+   * 나중에 후기에 그 말이 쌓이면 그때 따로 만드는 편이 맞습니다.
+   * 지금 만들면 그 축이 실제로 갈리는지 모르는 채로 만드는 것이라,
+   * 울타리 속성을 뺐을 때와 같은 실수가 됩니다.
+   */
 
   // ---- 아이 돌봄 ----
   /*
@@ -494,7 +553,7 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     key: 'airConditioning',
     label: '에어컨',
     type: 'boolean',
-    categorySlugs: ['restaurant', 'cafe', 'museum', 'class', 'library', 'shopping'],
+    categorySlugs: ['restaurant', 'cafe', 'museum', 'class', 'library', 'shopping', 'indoorplay'],
     order: 3,
     isActive: true,
     showInFilter: true,
@@ -595,6 +654,82 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
    * 앞으로 당길 이유입니다. 낡기 쉽다는 것은 무게의 문제가 아니라
    * 언제 확인됐는지를 함께 보여줄 이유입니다.
    */
+  {
+    key: 'kidsPool',
+    /*
+     * 이름이 「수영장」이고 답이 「아기 풀 있음」입니다. 거꾸로 두면 안 됩니다.
+     *
+     * 소프트플레이 문맥에서 「풀」은 볼풀입니다. 항목 이름을 「아이 풀」로
+     * 두면 시트에 뜬 「아이 풀 있음」을 읽고 절반은 공을 떠올립니다.
+     *
+     * 예/아니오로 두지 않는 이유는 25m 레인풀과 무릎 높이 풀이 같은 답이
+     * 되기 때문입니다. 그 둘은 아이를 데려갈 수 있느냐가 갈립니다.
+     *
+     * 세 번째가 그냥 「없음」이 아니라 「수영장 없음」인 이유도 같습니다.
+     * 이 카테고리는 수영장이 아예 없는 곳이 다수라, 「없음」이면
+     * "성인 풀만 있고 아이 풀이 없다"로도 읽혀 두 장소가 같은 답을 답니다.
+     */
+    label: '수영장',
+    type: 'select',
+    options: [
+      {
+        value: 'toddlerPool',
+        label: '아기용 얕은 풀 따로 있음',
+        shortLabel: '아기 풀 있음',
+        tone: 'positive',
+      },
+      { value: 'shallowEnd', label: '큰 풀에 얕은 쪽만', shortLabel: '얕은 쪽만', tone: 'caution' },
+      { value: 'none', label: '수영장 없음', shortLabel: '없음', tone: 'neutral' },
+    ],
+    categorySlugs: ['indoorplay'],
+    /*
+     * order 1이고 배열에서 softPlay 바로 앞입니다. 정렬이 안정 정렬이라
+     * 이 배열 순서가 그대로 화면 순서가 됩니다 -- 여기서는 의도적으로
+     * 그 성질에 기댑니다. 두 select가 붙어 있어야 "이 둘 중 뭐가 있나"가
+     * 한 덩어리로 읽히고, 사이에 예/아니오 칸이 끼면 그 연결이 끊깁니다.
+     */
+    order: 1,
+    isActive: true,
+    showInFilter: true,
+    groupSlug: 'play',
+    /*
+     * 나서기 전에 답이 있어야 하는 유일한 질문입니다. 수영복·수건·수영
+     * 기저귀를 챙기느냐가 여기서 갈립니다. 그리고 다녀온 사람은 확실히
+     * 압니다 -- 물에 들어갔거나 안 갔거나입니다.
+     */
+    importance: 'primary',
+  },
+  {
+    key: 'softPlay',
+    label: '소프트플레이',
+    type: 'select',
+    options: [
+      {
+        value: 'separate',
+        label: '어린 아이 자리가 따로 있음',
+        shortLabel: '아기 자리 따로',
+        tone: 'positive',
+      },
+      { value: 'mixed', label: '큰 아이들과 한 공간', shortLabel: '같이 씀', tone: 'caution' },
+      { value: 'none', label: '소프트플레이 없음', shortLabel: '없음', tone: 'neutral' },
+    ],
+    categorySlugs: ['indoorplay'],
+    order: 1,
+    isActive: true,
+    showInFilter: true,
+    groupSlug: 'play',
+    /*
+     * 선택지에 나이를 적지 않습니다. 실제 경계가 곳마다 다릅니다 --
+     * under-2로 나눈 곳, under-5로 나눈 곳, 시설 전체가 under-5인 곳이
+     * 다 있습니다. 「3세 미만」을 박으면 under-5 구역을 본 등록자가
+     * "여긴 3세 미만은 아닌데"에서 멈추고, 시설 전체가 어린이용인 곳은
+     * 어느 선택지에도 안 들어갑니다.
+     *
+     * 「자리가 따로 있음」은 결과를 말하므로 셋 다 담습니다.
+     * 나이 경계는 적합 연령이 받고, 구체적인 숫자는 산문이 말합니다.
+     */
+    importance: 'primary',
+  },
   {
     key: 'waterPlay',
     label: '물놀이',
@@ -726,7 +861,17 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     // "무료 입장 / 없음"은 말이 아닙니다. 이름은 항목, 값은 답이어야 합니다.
     label: '입장료',
     type: 'boolean',
-    categorySlugs: ['museum'],
+    /*
+     * 실내놀이터에도 묻습니다. 여긴 거의 늘 유료라 「유료」쪽 정보량이
+     * 적지만, 드물게 뜨는 「무료」가 그만큼 눈에 띕니다.
+     *
+     * 얼마인지는 묻지 않습니다. 같은 시설이 나이·시간대·요일·자치구 주민
+     * 여부로 네 구간에 다 걸쳐서, 등록자가 지난 토요일에 낸 돈을 적으면
+     * 평일에 돌쟁이를 데려가는 사람에게 틀린 값이 됩니다. 정확한 표는
+     * 공식 페이지 링크가 맡습니다 -- placeLink.ts가 클래스·도서관에 대해
+     * 이미 정해둔 규칙과 같습니다.
+     */
+    categorySlugs: ['museum', 'indoorplay'],
     order: 8,
     isActive: true,
     showInFilter: true,

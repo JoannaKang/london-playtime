@@ -139,6 +139,34 @@ describe('카테고리별 속성 구성', () => {
     expect(INITIAL_ATTRIBUTES.map((attribute) => attribute.key)).not.toContain('fencedPlayground');
   });
 
+  it('실내놀이터에는 수영장과 소프트플레이를 나란히 먼저 묻는다', () => {
+    // 두 select가 붙어 있어야 "이 둘 중 뭐가 있나"가 한 덩어리로 읽힙니다.
+    // 사이에 예/아니오 칸이 끼면 형태가 달라져 그 연결이 끊깁니다.
+    expect(keysFor('indoorplay').slice(0, 2)).toEqual(['kidsPool', 'softPlay']);
+  });
+
+  it('실내놀이터에는 엘리베이터와 예약을 묻지 않는다', () => {
+    /*
+     * 유모차를 입구에 세우고 들어가는 곳이라 다녀온 사람도 층은 대개
+     * 못 봅니다. 예약은 boolean이 위험한 쪽으로 틀립니다 -- 실제 형태는
+     * "주말은 사실상 필수, 평일은 그냥 가도 됨"인데, 평일에 다녀온 사람이
+     * 「필요 없음」을 고르면 그걸 믿은 사람이 토요일에 만석을 만납니다.
+     */
+    for (const key of ['liftAccess', 'bookingRequired']) {
+      expect(keysFor('indoorplay'), `실내놀이터에 ${key}를 묻고 있습니다`).not.toContain(key);
+    }
+  });
+
+  it('실내놀이터 요금은 무료냐 유료냐만 묻는다', () => {
+    /*
+     * 같은 시설이 나이·시간대·요일·자치구 주민 여부로 여러 구간에 걸칩니다.
+     * 구간을 고르게 하면 틀린 값이 정의의 권위를 입습니다. 정확한 표는
+     * 공식 페이지 링크가, 실제로 낸 돈은 조건이 붙은 산문이 맡습니다.
+     */
+    expect(keysFor('indoorplay')).toContain('freeAdmission');
+    expect(INITIAL_ATTRIBUTES.map((attribute) => attribute.key)).not.toContain('entryFee');
+  });
+
   it('도서관에는 어린이 공간을 먼저 묻고 라임타임을 함께 받는다', () => {
     // 어린이 공간이 없으면 들어갈 수 있어도 갈 이유가 없습니다.
     expect(keysFor('library')[0]).toBe('kidsArea');
@@ -275,11 +303,37 @@ describe('요약에 올릴 속성', () => {
      * 다섯을 넘으면 "다 묻지는 않는다"는 약속이 무너지므로 넷에서 끊습니다.
      */
     for (const category of INITIAL_CATEGORIES) {
+      const allowed = OVER_BUDGET.get(category.slug) ?? 4;
       expect(primaryCount(category.slug), `${category.slug}`).toBeGreaterThanOrEqual(3);
-      expect(primaryCount(category.slug), `${category.slug}`).toBeLessThanOrEqual(4);
+      expect(primaryCount(category.slug), `${category.slug}`).toBeLessThanOrEqual(allowed);
     }
   });
 });
+
+/**
+ * 넷을 넘기로 한 카테고리와 그 상한.
+ *
+ * 상한을 통째로 올리지 않고 여기 적는 이유는, 올리면 다음 카테고리가
+ * 조용히 여섯이 되기 때문입니다. 예외는 예외인 채로 눈에 보여야 합니다.
+ *
+ * 실내놀이터가 다섯인 사정: 이 카테고리에서 "무엇을 하는 곳인가"에
+ * 답하는 질문이 하나가 아니라 둘입니다(수영장·소프트플레이). 다른
+ * 카테고리는 그 자리가 하나라, 넷이 실제로는 "정체 하나 + 돌봄 셋"인데
+ * 여기서는 "정체 둘"부터 시작합니다.
+ *
+ * 그 위에 에어컨이 얹혔습니다. 런던은 에어컨이 당연하지 않고, 여름에
+ * 실내에서 아이가 늘어지면 삼십 분 만에 나옵니다. 이 카테고리는 애초에
+ * 실내에 오래 머물려고 가는 곳이라 그 정보가 방문의 성패를 정합니다.
+ *
+ * 실제로 그려서 재봤습니다 -- 402px에서 폼이 964px이 되어 「더 자세히
+ * 알려주기」 버튼이 첫 화면 아래로 갑니다. 대신 마지막 칸이 화면 끝에
+ * 반쯤 걸쳐 잘리는데, 잘린 칸은 스크롤하라는 가장 강한 신호입니다.
+ * 넷이던 때는 861px에서 깔끔하게 끝나서 오히려 "이게 전부"로 읽혔습니다.
+ *
+ * 여섯 번째가 필요해지면 그때는 예외를 늘리지 말고 무엇을 접을지
+ * 정하세요. 이 목록이 길어지는 것 자체가 규칙이 틀렸다는 신호입니다.
+ */
+const OVER_BUDGET = new Map([['indoorplay', 5]]);
 
 describe('값을 사람 말로 바꾸는 규칙', () => {
   const active = INITIAL_ATTRIBUTES.filter((attribute) => attribute.isActive);

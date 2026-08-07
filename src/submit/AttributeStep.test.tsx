@@ -27,6 +27,12 @@ describe('AttributeStep', () => {
   it('어느 카테고리든 처음 보이는 질문은 서너 개다', () => {
     // 속성이 열 개가 넘는데 다 물으면 아무도 끝까지 채우지 않습니다.
     // 넷까지는 허용합니다 — 공원은 모래놀이와 물놀이가 둘 다 앞에 옵니다.
+    //
+    // 실내놀이터만 다섯입니다. 왜 넘겼는지는 taxonomy.test.ts의
+    // OVER_BUDGET 주석에 있습니다. 두 곳에 같은 사정을 적으면 한쪽만
+    // 고쳐질 때 서로 어긋나므로, 이유는 한 곳에만 둡니다.
+    const allowed = new Map([['indoorplay', 5]]);
+
     for (const category of INITIAL_CATEGORIES) {
       const { unmount } = render(
         <AttributeStep
@@ -39,7 +45,7 @@ describe('AttributeStep', () => {
 
       const shown = visibleQuestions().length;
       expect(shown, `${category.label}에서`).toBeGreaterThanOrEqual(3);
-      expect(shown, `${category.label}에서`).toBeLessThanOrEqual(4);
+      expect(shown, `${category.label}에서`).toBeLessThanOrEqual(allowed.get(category.slug) ?? 4);
       unmount();
     }
   });
