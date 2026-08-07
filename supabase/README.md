@@ -24,6 +24,7 @@
 | `08_confirmations.sql` | `place_edits.confirmed`. "가봤는데 다 맞아요"를 받을 자리 |
 | `09_links.sql` | `places.links`. 릴스·공식 페이지 주소를 담을 자리 |
 | `10_edit_link.sql` | `place_edits.link`. 이미 올라온 장소에 링크를 더하는 제안 |
+| `11_edit_location.sql` | `place_edits.lat`·`lng`. 핀이 틀린 장소의 좌표를 고치는 제안 |
 | `verify.sql` | 위가 제대로 적용됐는지 읽어서 보여줍니다. 아무것도 바꾸지 않습니다 |
 | `cleanup.sql` | **시험용.** 넣었던 장소를 지웁니다. 이 파일만 데이터를 진짜로 지웁니다 |
 
