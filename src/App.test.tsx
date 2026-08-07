@@ -22,15 +22,25 @@ const renderWithMap = () => renderApp(() => Promise.resolve());
 /** 핀 클릭 처리기를 붙잡아 두었다가 테스트에서 눌러봅니다. */
 let markerClicks: Array<() => void> = [];
 
-const markerConstructor = vi.fn(() => ({
-  addListener: (event: string, handler: () => void) => {
-    if (event === 'click') markerClicks.push(handler);
-    return { remove: () => {} };
-  },
-  setMap: vi.fn(),
-  setIcon: vi.fn(),
-  setZIndex: vi.fn(),
-}));
+/** 만들어진 핀들. 어느 것이 지도에서 떨어졌는지 보려고 들고 있습니다. */
+let madeMarkers: Array<{ options: { title?: string }; setMap: ReturnType<typeof vi.fn> }> = [];
+
+const markerConstructor = vi.fn((options: { title?: string }) => {
+  const marker = {
+    options,
+    addListener: (event: string, handler: () => void) => {
+      if (event === 'click') markerClicks.push(handler);
+      return { remove: () => {} };
+    },
+    setMap: vi.fn(),
+    setIcon: vi.fn(),
+    setZIndex: vi.fn(),
+    setPosition: vi.fn(),
+    setTitle: vi.fn(),
+  };
+  madeMarkers.push(marker);
+  return marker;
+});
 
 class FakePoint {
   constructor(
@@ -48,6 +58,7 @@ class FakeSize {
 
 beforeEach(() => {
   markerClicks = [];
+  madeMarkers = [];
   markerConstructor.mockClear();
   vi.stubGlobal('google', {
     maps: {
@@ -104,8 +115,22 @@ describe('App', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: '카페' }));
 
-    const cafeCount = IMPORTED_PLACES.filter((place) => place.categorySlug === 'cafe').length;
-    await waitFor(() => expect(markerConstructor).toHaveBeenCalledTimes(cafeCount));
+    const cafes = new Set(
+      IMPORTED_PLACES.filter((place) => place.categorySlug === 'cafe').map((place) => place.name),
+    );
+
+    // 카페가 아닌 핀만 지도에서 떨어집니다.
+    await waitFor(() =>
+      expect(
+        madeMarkers.filter((marker) => marker.setMap.mock.calls.length > 0).map((m) => m.options.title),
+      ).toEqual(IMPORTED_PLACES.filter((p) => !cafes.has(p.name)).map((p) => p.name)),
+    );
+
+    /*
+     * 그리고 아무것도 새로 만들지 않습니다. 예전에는 필터를 누를 때마다
+     * 남는 핀까지 전부 다시 만들어서 지도가 눈에 띄게 깜빡였습니다.
+     */
+    expect(markerConstructor).not.toHaveBeenCalled();
   });
 
   it('핀을 누르면 그 장소의 상세를 보여준다', async () => {

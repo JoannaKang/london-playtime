@@ -13,6 +13,8 @@ class FakeMarker {
   readonly setMap = vi.fn();
   readonly setIcon = vi.fn();
   readonly setZIndex = vi.fn();
+  readonly setPosition = vi.fn();
+  readonly setTitle = vi.fn();
 
   constructor(readonly options: google.maps.MarkerOptions) {
     FakeMarker.instances.push(this);
@@ -173,6 +175,77 @@ describe('PlaceMarkers', () => {
     rerender(markers(places, null, () => {}));
 
     expect(FakeMarker.instances).toHaveLength(1);
+  });
+
+  it('필터로 목록이 바뀌어도 남는 핀은 다시 만들지 않는다', () => {
+    const cafe = place('cafe-1');
+    const museum = place('museum-1', 'museum');
+    const { rerender } = render(markers([cafe, museum]));
+
+    // 카테고리 칩을 누른 상황입니다. 배열은 새것이지만 카페는 그대로 남습니다.
+    rerender(markers([cafe]));
+
+    /*
+     * 예전에는 목록이 바뀔 때마다 전부 지웠다 다시 만들었습니다. 걸러진
+     * 목록은 늘 새 배열이라, 그대로 남아야 할 핀까지 사라졌다 나타났습니다.
+     * 필터를 누를 때마다 지도가 깜빡이던 것이 이것입니다.
+     */
+    expect(FakeMarker.instances).toHaveLength(2);
+    expect(FakeMarker.instances[0].setMap).not.toHaveBeenCalled();
+  });
+
+  it('빠진 장소의 핀만 뗀다', () => {
+    const cafe = place('cafe-1');
+    const museum = place('museum-1', 'museum');
+    const { rerender } = render(markers([cafe, museum]));
+
+    rerender(markers([cafe]));
+
+    // 뮤지엄만 떨어지고 카페는 지도에 그대로 있어야 합니다.
+    expect(FakeMarker.instances[1].setMap).toHaveBeenCalledWith(null);
+    expect(FakeMarker.instances[0].setMap).not.toHaveBeenCalled();
+  });
+
+  it('새로 들어온 장소의 핀만 만든다', () => {
+    const cafe = place('cafe-1');
+    const { rerender } = render(markers([cafe]));
+
+    rerender(markers([cafe, place('museum-1', 'museum')]));
+
+    // 필터를 풀어 하나가 돌아온 상황입니다. 있던 핀은 건드리지 않습니다.
+    expect(FakeMarker.instances).toHaveLength(2);
+  });
+
+  it('장소 정보가 바뀌면 남은 핀도 맞춘다', () => {
+    const before = place('cafe-1');
+    const { rerender } = render(markers([before]));
+
+    const after = { ...before, name: '이름이 바뀐 카페', location: { lat: 51.6, lng: -0.2 } };
+    rerender(markers([after]));
+
+    /*
+     * 정정이 반영되면 이름이나 좌표가 바뀝니다. 핀을 다시 만들지 않으니
+     * 여기서 안 맞추면 옛 값이 그대로 남습니다.
+     */
+    expect(FakeMarker.instances).toHaveLength(1);
+    expect(FakeMarker.instances[0].setTitle).toHaveBeenCalledWith('이름이 바뀐 카페');
+    expect(FakeMarker.instances[0].setPosition).toHaveBeenCalledWith({ lat: 51.6, lng: -0.2 });
+  });
+
+  it('핀을 누르면 지금 값을 넘긴다', () => {
+    const before = place('cafe-1');
+    const onSelect = vi.fn();
+    const { rerender } = render(markers([before], null, onSelect));
+
+    const after = { ...before, name: '이름이 바뀐 카페' };
+    rerender(markers([after], null, onSelect));
+    FakeMarker.instances[0].listeners.get('click')?.();
+
+    /*
+     * 처리기가 만들 때의 place를 붙잡고 있으면, 핀이 오래 살아남는 지금
+     * 구조에서는 정정된 뒤에도 옛 값을 넘깁니다.
+     */
+    expect(onSelect).toHaveBeenCalledWith(after);
   });
 
   it('지도 밖에서 쓰면 분명한 오류를 낸다', () => {

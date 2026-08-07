@@ -54,6 +54,10 @@ export function installMapStub(): void {
 
     setMap() {}
 
+    setPosition() {}
+
+    setTitle() {}
+
     setIcon(icon: unknown) {
       this.options.icon = icon;
     }
