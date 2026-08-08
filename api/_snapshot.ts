@@ -22,6 +22,9 @@
  * 없는 백업은 다른 방법을 찾게 만들지만, 망가진 백업은 찾지도 않게 만듭니다.
  */
 
+/** 스냅샷이 사는 곳. 비공개입니다 -- supabase/12_backups.sql이 만듭니다. */
+export const SNAPSHOT_BUCKET = 'backups';
+
 /** 담을 테이블. purgeOld가 지우는 것과 같은 셋입니다. */
 export const SNAPSHOT_TABLES = ['places', 'place_reviews', 'place_edits'] as const;
 

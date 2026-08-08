@@ -175,3 +175,50 @@ describe('보관 기간', () => {
     expect(sent.status).toBe(502);
   });
 });
+
+describe('스냅샷', () => {
+  const SNAP = '/storage/v1/object/backups/';
+
+  it('지우기 전에 찍는다', async () => {
+    /*
+     * 지우고 나서 찍으면 방금 지운 것이 사본에 없습니다. 백업이 있는데
+     * 정작 잃은 것만 안 담긴 상태가 되고, 그건 백업이 아닙니다.
+     */
+    const fetchMock = world();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await call(asCron());
+
+    const calls = fetchMock.mock.calls;
+    const snapshotAt = calls.findIndex(([url]) => String(url).includes(SNAP));
+    const firstDeleteAt = calls.findIndex(([, init]) => init?.method === 'DELETE');
+
+    expect(snapshotAt).toBeGreaterThanOrEqual(0);
+    expect(snapshotAt).toBeLessThan(firstDeleteAt);
+  });
+
+  it('요일 이름으로 쓰고 결과에 알린다', async () => {
+    vi.stubGlobal('fetch', world());
+
+    const sent = await call(asCron());
+
+    expect(String(sent.payload?.snapshot)).toMatch(/^(mon|tue|wed|thu|fri|sat|sun)\.json$/);
+  });
+
+  it('못 찍으면 성공으로 보고하지 않는다', async () => {
+    // 스냅샷을 못 찍은 날이 곧 되돌릴 수 없는 날입니다.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.includes(SNAP)
+          ? { ok: false, status: 404, json: async () => ({}) }
+          : { ok: true, status: 200, json: async () => [] },
+      ),
+    );
+
+    const sent = await call(asCron());
+
+    expect(sent.status).toBe(502);
+    expect(sent.payload?.snapshot).toBe('실패');
+  });
+});
