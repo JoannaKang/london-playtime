@@ -729,26 +729,39 @@ export async function uploadPublicImage(
   bytes: ArrayBuffer,
   contentType: string,
 ): Promise<{ ok: true } | { ok: false; detail: string }> {
+  return putObject(config, 'place-photos', path, bytes, contentType);
+}
+
+/**
+ * 버킷 하나에 파일 하나를 씁니다. 같은 경로가 있으면 덮어씁니다.
+ *
+ * 덮어쓰기가 기본인 이유가 부르는 두 곳에서 각각 있습니다. 썸네일은 승인을
+ * 두 번 눌러도 버킷에 쓰레기가 안 쌓여야 하고, 스냅샷은 **덮어쓰는 것이
+ * 곧 설계입니다** -- 요일 이름 일곱 개가 돌아가며 덮이므로 지우는 코드가
+ * 필요 없습니다.
+ */
+export async function putObject(
+  config: SupabaseConfig,
+  bucket: string,
+  path: string,
+  body: ArrayBuffer | string,
+  contentType: string,
+): Promise<{ ok: true } | { ok: false; detail: string }> {
   try {
-    const response = await fetch(
-      `${config.url}/storage/v1/object/place-photos/${path}`,
-      {
-        method: 'POST',
-        headers: {
-          apikey: config.secretKey,
-          authorization: `Bearer ${config.secretKey}`,
-          'content-type': contentType,
-          // 같은 경로가 이미 있으면 덮어씁니다. 승인을 두 번 눌러도
-          // 버킷에 쓰레기가 쌓이지 않습니다.
-          'x-upsert': 'true',
-        },
-        body: bytes,
+    const response = await fetch(`${config.url}/storage/v1/object/${bucket}/${path}`, {
+      method: 'POST',
+      headers: {
+        apikey: config.secretKey,
+        authorization: `Bearer ${config.secretKey}`,
+        'content-type': contentType,
+        'x-upsert': 'true',
       },
-    );
+      body,
+    });
 
     if (!response.ok) return { ok: false, detail: await readError(response) };
     return { ok: true };
   } catch (error) {
-    return { ok: false, detail: error instanceof Error ? error.message : String(error) };
+    return { ok: false, detail: `요청 실패: ${describe(error)}` };
   }
 }

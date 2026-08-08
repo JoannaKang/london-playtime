@@ -2,6 +2,7 @@ import {
   insertApprovedPlace,
   deleteExpiredRows,
   insertPlace,
+  putObject,
   readSupabaseConfig,
   removePhotos,
   listPendingPhotos,
@@ -418,5 +419,32 @@ describe('deleteExpiredRows', () => {
     ).resolves.toMatchObject({ ok: false });
 
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('putObject', () => {
+  it('버킷과 경로에 그대로 쓰고 덮어쓰기를 켠다', async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await putObject(config, 'backups', 'mon.json', '{"a":1}', 'application/json');
+
+    expect(result).toEqual({ ok: true });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      { headers: Record<string, string>; body: string },
+    ];
+    expect(url).toBe('https://project.supabase.co/storage/v1/object/backups/mon.json');
+    // 요일 일곱 개가 돌아가며 덮이는 것이 스냅샷의 설계입니다.
+    expect(init.headers['x-upsert']).toBe('true');
+    expect(init.body).toBe('{"a":1}');
+  });
+
+  it('거절당하면 사유를 남긴다', async () => {
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 404, json: async () => ({}) }));
+
+    await expect(putObject(config, '없는버킷', 'a.json', '{}', 'application/json')).resolves.toMatchObject(
+      { ok: false },
+    );
   });
 });
