@@ -74,6 +74,29 @@ export interface PlaceLink {
 export type LinkProblem = 'scheme' | 'long' | 'malformed';
 
 /**
+ * 스킴이 없으면 https를 붙입니다. 사람이 적은 값을 받는 자리에서만 쓰세요.
+ *
+ * `whatmothermade.co.uk`처럼 도메인만 붙여넣는 것은 실수가 아니라 기본값에
+ * 가깝습니다. 주소창도 메신저도 그렇게 받아주고, 사람들은 `https://`를
+ * 주소의 일부로 여기지 않습니다. 실제로 한 사용자가 이것 때문에 등록을
+ * 끝내지 못했습니다.
+ *
+ * 이미 스킴이 있으면 손대지 않습니다. `javascript:`에 https를 덧붙이면
+ * 그것이 무엇이었는지 감춰지고, checkLink가 스킴으로 거르는 자리가
+ * 사라집니다. 걸러야 할 것은 걸러지도록 그대로 넘깁니다.
+ *
+ * 저장된 값에는 쓰지 마세요. 읽는 쪽은 이미 다듬어진 값만 받아야 하고,
+ * 거기서 관대해지면 그리는 자리에 스킴 없는 주소가 들어갑니다.
+ */
+export function withScheme(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed === '') return trimmed;
+
+  // RFC의 스킴 모양입니다. 이 꼴이 앞에 있으면 사용자가 스킴을 적은 것입니다.
+  return /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+/**
  * 걸리는 것이 있으면 무엇에 걸렸는지, 없으면 null.
  *
  * 호스트 허용목록은 만들지 않습니다. 카운슬 사이트, Eventbrite, 클래스
@@ -115,7 +138,8 @@ export function linkKind(raw: string): LinkKind {
  * 때문입니다. 부르는 쪽에서 따로 손질하면 그 사이에서 어긋납니다.
  */
 export function readLink(raw: string): PlaceLink | null {
-  const trimmed = raw.trim();
+  // 사람이 적은 값이 들어오는 자리입니다. 스킴은 여기서 채웁니다.
+  const trimmed = withScheme(raw);
   if (trimmed === '' || checkLink(trimmed)) return null;
 
   const url = new URL(trimmed);

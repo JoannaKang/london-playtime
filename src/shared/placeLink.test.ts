@@ -1,4 +1,4 @@
-import { checkLink, linkKind, readLink, MAX_LINK } from './placeLink';
+import { checkLink, linkKind, readLink, withScheme, MAX_LINK } from './placeLink';
 
 const REEL = 'https://www.instagram.com/reel/Da78aRIR9sN/';
 
@@ -88,5 +88,46 @@ describe('readLink', () => {
   it('통과하지 못하는 것은 저장 모양으로 만들지 않는다', () => {
     expect(readLink('javascript:alert(1)')).toBeNull();
     expect(readLink('그냥 글자')).toBeNull();
+  });
+});
+
+describe('withScheme', () => {
+  it('도메인만 적으면 https를 붙인다', () => {
+    // 실제로 한 사용자가 이 모양 때문에 등록을 끝내지 못했습니다.
+    expect(withScheme('whatmothermade.co.uk')).toBe('https://whatmothermade.co.uk');
+    expect(withScheme('www.instagram.com/reel/abc')).toBe('https://www.instagram.com/reel/abc');
+  });
+
+  it('이미 스킴이 있으면 손대지 않는다', () => {
+    expect(withScheme('https://example.com')).toBe('https://example.com');
+    expect(withScheme('http://example.com')).toBe('http://example.com');
+  });
+
+  it('걸러야 할 스킴을 감추지 않는다', () => {
+    /*
+     * https를 덧붙이면 그것이 무엇이었는지 가려지고, checkLink가 스킴으로
+     * 거르는 자리가 사라집니다. 그대로 넘겨서 걸리게 둡니다.
+     */
+    expect(withScheme('javascript:alert(1)')).toBe('javascript:alert(1)');
+    expect(checkLink(withScheme('javascript:alert(1)'))).toBe('scheme');
+  });
+
+  it('빈 값은 그대로 빈 값이다', () => {
+    // 여기서 https://를 만들어내면 안 적은 사람에게 링크가 생깁니다.
+    expect(withScheme('')).toBe('');
+    expect(withScheme('   ')).toBe('');
+  });
+});
+
+describe('readLink가 스킴을 채운다', () => {
+  it('도메인만 적어도 저장할 값을 만든다', () => {
+    expect(readLink('whatmothermade.co.uk')).toMatchObject({
+      url: 'https://whatmothermade.co.uk/',
+      kind: 'page',
+    });
+  });
+
+  it('여전히 위험한 스킴은 거른다', () => {
+    expect(readLink('javascript:alert(1)')).toBeNull();
   });
 });
