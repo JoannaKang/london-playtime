@@ -1,6 +1,7 @@
 import type { PlaceLink } from '../src/shared/placeLink.js';
 import type { AttributeValue } from '../src/shared/attributeValue';
 import type { EditRow } from './_submitEdit';
+import type { PendingObject } from './_sweepPhotos';
 
 /**
  * 서버에서만 쓰는 Supabase 접근 계층.
@@ -368,6 +369,88 @@ export async function updateReview(
 
     const rows: unknown = await response.json();
     return { ok: true, changed: Array.isArray(rows) ? rows.length : 0 };
+  } catch (error) {
+    return { ok: false, detail: `요청 실패: ${describe(error)}` };
+  }
+}
+
+/**
+ * 대기 버킷의 파일을 전부 훑습니다.
+ *
+ * 저장소의 목록은 한 층씩만 보여줍니다. 우리 경로가 `2026-08/uuid.jpg`라
+ * 뿌리를 물어보면 파일이 아니라 달 폴더가 돌아옵니다. 그래서 두 번 돕니다 --
+ * 뿌리에서 폴더를 얻고, 폴더마다 파일을 얻습니다. 달은 한 해에 열두 개씩만
+ * 느니 바깥 고리는 늘 짧습니다.
+ *
+ * 폴더와 파일은 id로 가립니다. 폴더 자리는 실제 행이 아니라서 id가 없습니다.
+ */
+export async function listPendingPhotos(
+  config: SupabaseConfig,
+  bucket: string,
+): Promise<{ ok: true; objects: PendingObject[] } | { ok: false; detail: string }> {
+  const root = await listOnce(config, bucket, '', 0);
+  if (!root.ok) return root;
+
+  const objects: PendingObject[] = [];
+
+  for (const entry of root.entries) {
+    // 뿌리에 바로 놓인 파일도 담습니다. 우리가 만드는 모양은 아니지만,
+    // 안 담으면 그런 파일은 영영 안 지워집니다.
+    if (entry.id) {
+      objects.push({ path: entry.name, createdAt: entry.created_at });
+      continue;
+    }
+
+    for (let page = 0; page < MAX_PAGES; page += 1) {
+      const listed = await listOnce(config, bucket, entry.name, page * LIST_PAGE);
+      if (!listed.ok) return listed;
+
+      for (const file of listed.entries) {
+        if (file.id) objects.push({ path: `${entry.name}/${file.name}`, createdAt: file.created_at });
+      }
+
+      // 한 쪽을 다 못 채웠으면 마지막입니다.
+      if (listed.entries.length < LIST_PAGE) break;
+    }
+  }
+
+  return { ok: true, objects };
+}
+
+/** 한 쪽에 몇 개까지. 저장소가 받는 최대에 맞춥니다. */
+const LIST_PAGE = 1000;
+
+/** 한 폴더에서 볼 최대 쪽수. 끝없는 고리를 막습니다. */
+const MAX_PAGES = 20;
+
+interface ListEntry {
+  name: string;
+  /** 폴더 자리는 실제 행이 아니라 비어 있습니다. */
+  id?: string | null;
+  created_at?: string | null;
+}
+
+async function listOnce(
+  config: SupabaseConfig,
+  bucket: string,
+  prefix: string,
+  offset: number,
+): Promise<{ ok: true; entries: ListEntry[] } | { ok: false; detail: string }> {
+  try {
+    const response = await fetch(`${config.url}/storage/v1/object/list/${bucket}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        apikey: config.secretKey,
+        authorization: `Bearer ${config.secretKey}`,
+      },
+      body: JSON.stringify({ prefix, limit: LIST_PAGE, offset }),
+    });
+
+    if (!response.ok) return { ok: false, detail: await readError(response) };
+
+    const rows: unknown = await response.json();
+    return { ok: true, entries: Array.isArray(rows) ? (rows as ListEntry[]) : [] };
   } catch (error) {
     return { ok: false, detail: `요청 실패: ${describe(error)}` };
   }

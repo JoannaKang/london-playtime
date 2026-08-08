@@ -2,6 +2,7 @@ import {
   insertApprovedPlace,
   insertPlace,
   readSupabaseConfig,
+  listPendingPhotos,
   selectPlaces,
   updatePlace,
   type PlaceRow,
@@ -276,5 +277,71 @@ describe('updatePlace', () => {
     });
 
     expect(await updatePlace(config, 'a', 'pending', {})).toMatchObject({ ok: false });
+  });
+});
+
+/**
+ * 저장소 목록은 한 층씩만 보여줍니다.
+ *
+ * 요청 본문의 prefix로 어느 층을 묻는지가 정해지므로, 흉내도 그것으로
+ * 갈라 답합니다. 층을 무시하고 늘 같은 것을 돌려주면 두 번 도는 코드가
+ * 한 번만 돌아도 테스트가 통과합니다.
+ */
+const storage = (pages: Record<string, unknown[]>) =>
+  vi.fn(async (_url: string, init: { body: string }) => {
+    const { prefix, offset } = JSON.parse(init.body) as { prefix: string; offset: number };
+    const all = pages[prefix] ?? [];
+    return { ok: true, status: 200, json: async () => all.slice(offset, offset + 1000) };
+  });
+
+const file = (name: string) => ({ name, id: `id-${name}`, created_at: '2026-08-01T00:00:00Z' });
+const folder = (name: string) => ({ name, id: null });
+
+describe('listPendingPhotos', () => {
+  it('폴더를 열어 전체 경로로 조립한다', async () => {
+    vi.stubGlobal(
+      'fetch',
+      storage({ '': [folder('2026-07'), folder('2026-08')], '2026-07': [file('a.jpg')], '2026-08': [file('b.jpg')] }),
+    );
+
+    const result = await listPendingPhotos(config, 'place-photos-pending');
+
+    expect(result).toMatchObject({
+      ok: true,
+      objects: [{ path: '2026-07/a.jpg' }, { path: '2026-08/b.jpg' }],
+    });
+  });
+
+  it('폴더 자리를 파일로 세지 않는다', async () => {
+    // 폴더는 실제 행이 아니라 id가 없습니다. 파일로 세면 지울 목록에
+    // 폴더 이름이 섞여 들어갑니다.
+    vi.stubGlobal('fetch', storage({ '': [folder('2026-08')], '2026-08': [] }));
+
+    await expect(listPendingPhotos(config, 'b')).resolves.toMatchObject({ ok: true, objects: [] });
+  });
+
+  it('뿌리에 놓인 파일도 담는다', async () => {
+    // 우리가 만드는 모양은 아니지만, 안 담으면 그런 파일은 영영 안 지워집니다.
+    vi.stubGlobal('fetch', storage({ '': [file('떠돌이.jpg')] }));
+
+    await expect(listPendingPhotos(config, 'b')).resolves.toMatchObject({
+      objects: [{ path: '떠돌이.jpg' }],
+    });
+  });
+
+  it('한 쪽을 다 채우면 다음 쪽을 더 가져온다', async () => {
+    const many = Array.from({ length: 1500 }, (_, i) => file(`${i}.jpg`));
+    vi.stubGlobal('fetch', storage({ '': [folder('2026-08')], '2026-08': many }));
+
+    const result = await listPendingPhotos(config, 'b');
+
+    // 첫 쪽만 보고 멈추면 오래된 꼬리가 영영 안 지워집니다.
+    expect(result.ok && result.objects).toHaveLength(1500);
+  });
+
+  it('저장소가 거절하면 사유를 남긴다', async () => {
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 404, json: async () => ({}) }));
+
+    await expect(listPendingPhotos(config, 'b')).resolves.toMatchObject({ ok: false });
   });
 });
