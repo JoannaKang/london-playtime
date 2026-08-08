@@ -32,7 +32,20 @@ type StepName = 'basics' | 'attributes' | 'review';
 /** 각 단계에서 다음으로 가기 전에 확인할 것들입니다. */
 const REQUIRED: Record<StepName, DraftField[]> = {
   // 위치가 여기 있는 이유는 아래 ORDER 주석에 적었습니다.
-  basics: ['name', 'categorySlug', 'summary', 'location', 'address'],
+  /*
+   * link가 여기 있어야 하는 이유.
+   *
+   * 빠져 있었습니다. 그런데 validateDraft는 링크를 검사하므로, 모양이 틀린
+   * 주소는 이 관문을 지나 마지막까지 갔다가 거기서 조용히 걸렸습니다.
+   * 링크 칸은 이 단계에 있어서 확인 화면에는 오류가 그려질 자리가 없고,
+   * 그래서 보내기를 눌러도 아무 일도 안 일어났습니다. 몇 번을 눌러도요.
+   *
+   * 실제로 한 사용자가 여기 갇혔습니다. 인스타 주소를 https:// 없이
+   * 붙여넣는 것은 드문 일이 아니라 기본값에 가깝습니다.
+   *
+   * 검사하는 칸은 그 칸이 보이는 단계에서 막아야 합니다.
+   */
+  basics: ['name', 'categorySlug', 'summary', 'location', 'address', 'link'],
   attributes: [],
   review: [],
 };
@@ -240,9 +253,31 @@ export function SubmitFlow({
     const index = ORDER.indexOf(step);
     if (index < ORDER.length - 1) return setStep(ORDER[index + 1]);
 
-    // 마지막 단계입니다. 여기서는 전부를 다시 봅니다. 앞 단계를 지나온 뒤에도
-    // 값이 바뀌었을 수 있고, 속성 오류는 어느 단계에도 속하지 않습니다.
-    if (!result.value) return setErrors(result.fieldErrors);
+    /*
+     * 마지막 단계입니다. 여기서는 전부를 다시 봅니다. 앞 단계를 지나온 뒤에도
+     * 값이 바뀌었을 수 있고, 속성 오류는 어느 단계에도 속하지 않습니다.
+     *
+     * 걸린 칸이 다른 단계에 있으면 그 단계로 데려갑니다.
+     *
+     * 전에는 오류만 적어두고 끝냈습니다. 그 칸이 이 화면에 없으면 오류가
+     * 그려질 자리도 없어서, 누른 사람에게는 버튼이 죽은 것으로 보였습니다.
+     * 아무 일도 안 일어나는 버튼은 고장보다 나쁩니다 -- 고장은 눈에 보이고
+     * 이것은 자기가 뭘 잘못했는지 영영 알 수 없습니다.
+     *
+     * link를 REQUIRED에 넣어 이 경우는 앞에서 막히지만, 여기를 고치는 것은
+     * 다음에 또 생길 칸을 위한 것입니다. 검사하는 칸과 막는 칸의 목록이
+     * 갈라지는 일은 반드시 다시 일어납니다.
+     */
+    if (!result.value) {
+      setErrors(result.fieldErrors);
+      const stuck = Object.keys(result.fieldErrors)[0] as DraftField | undefined;
+      const owner = stuck && ORDER.find((name) => REQUIRED[name].includes(stuck));
+      if (owner && owner !== step) setStep(owner);
+      // 단계가 바뀌면 그쪽 효과가 맨 위로 올리고 제목에 포커스를 줍니다.
+      // 그 뒤에 옮겨야 해서 한 프레임 더 기다립니다.
+      requestAnimationFrame(() => requestAnimationFrame(showFirstError));
+      return;
+    }
 
     setSubmitState({ phase: 'sending' });
     const outcome = await onSubmit(result.value);

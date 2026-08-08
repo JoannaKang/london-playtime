@@ -618,3 +618,18 @@ describe('주소와 핀이 어긋난 채로 못 넘어간다', () => {
     expect(screen.queryByRole('heading', { name: '어떤 곳이에요?' })).toBeNull();
   });
 });
+
+describe('보내기가 조용히 죽지 않는다', () => {
+  /** 사람들이 실제로 붙여넣는 모양입니다. https:// 를 떼고 옵니다. */
+  const BARE_LINK = 'instagram.com/reel/abc123';
+
+  it('모양이 틀린 링크는 그 칸이 보이는 단계에서 막는다', async () => {
+    setup(seed({ ...NAMED, ...PLACED, link: BARE_LINK }));
+
+    await next();
+
+    expect(screen.getByText(/https:\/\/ 로 시작하는 주소/)).toBeInTheDocument();
+    // 넘어가지 못했습니다. 링크 칸이 보이는 단계에 그대로 있습니다.
+    expect(screen.getByRole('heading', { name: '어떤 곳이에요?' })).toBeInTheDocument();
+  });
+});
