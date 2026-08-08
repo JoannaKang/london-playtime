@@ -357,6 +357,7 @@ export function SubmitFlow({
                   onAddress={(address, fromSearch) =>
                     patch({ address, addressFromSearch: fromSearch === true })
                   }
+                  addressFromSearch={draft.addressFromSearch}
                   errors={errors}
                   places={places}
                   placeName={draft.name}

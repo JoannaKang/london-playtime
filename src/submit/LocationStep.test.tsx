@@ -534,3 +534,59 @@ describe('LocationStep', () => {
     expect(input).toHaveAccessibleDescription(/주소나 우편번호를 적어주세요/);
   });
 });
+
+describe('주소로 다시 찾기', () => {
+  const found = (name: string) =>
+    vi.fn(async () => ({
+      ok: true as const,
+      place: { name, address: 'Middle Temple Ln, London EC4Y 9BT', location: YOUNG_VA },
+    }));
+
+  it('사람이 적은 주소가 있으면 그 주소로 찾는 문이 열린다', async () => {
+    /*
+     * 이름으로 찾은 곳이 틀렸을 때 빠져나오는 유일한 길입니다. 이게 없으면
+     * 주소를 아무리 고쳐도 질의는 이름이라 같은 답만 돌아옵니다.
+     */
+    const findPlace = found('The Lanesborough');
+    setup({ placeName: 'The garden room', address: 'EC4Y 9BT', findPlace });
+
+    await userEvent.click(screen.getByRole('button', { name: '이 주소로 찾기' }));
+
+    expect(findPlace).toHaveBeenCalledWith('EC4Y 9BT');
+  });
+
+  it('검색이 써넣은 주소로는 열리지 않는다', () => {
+    // 구글이 준 주소로 다시 물으면 구조적으로 같은 답이 옵니다.
+    setup({
+      placeName: 'The garden room',
+      address: 'EC4Y 9BT',
+      addressFromSearch: true,
+      findPlace: vi.fn(),
+    });
+
+    expect(screen.queryByRole('button', { name: '이 주소로 찾기' })).toBeNull();
+  });
+
+  it('이름이 비어 있으면 열리지 않는다', () => {
+    // 그때는 이름으로 찾기 버튼이 이미 주소를 씁니다. 같은 일을 하는 버튼이 둘이 됩니다.
+    setup({ placeName: '', address: 'EC4Y 9BT', findPlace: vi.fn() });
+
+    expect(screen.queryByRole('button', { name: '이 주소로 찾기' })).toBeNull();
+  });
+
+  it('주소가 비어 있으면 열리지 않는다', () => {
+    setup({ placeName: 'The garden room', address: '   ', findPlace: vi.fn() });
+
+    expect(screen.queryByRole('button', { name: '이 주소로 찾기' })).toBeNull();
+  });
+
+  it('이름으로 찾기는 여전히 이름만 던진다', async () => {
+    // 둘을 합치면 구글이 준 주소가 다음 질의에 다시 들어가 같은 답이 옵니다.
+    const findPlace = found('The Lanesborough');
+    setup({ placeName: 'The garden room', address: 'EC4Y 9BT', findPlace });
+
+    await userEvent.click(screen.getByRole('button', { name: '장소 이름으로 구글에서 찾기' }));
+
+    expect(findPlace).toHaveBeenCalledWith('The garden room');
+  });
+});

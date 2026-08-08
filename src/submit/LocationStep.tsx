@@ -37,6 +37,13 @@ export interface LocationStepProps {
    * 주소」와 「직접 적은 주소」는 사람이 대조할 재료가 다릅니다.
    */
   onAddress: (address: string, fromSearch?: boolean) => void;
+  /**
+   * 지금 주소 칸의 값을 검색이 써넣었는지.
+   *
+   * 사람이 적은 주소일 때만 「이 주소로 찾기」를 냅니다. 초안이 이 값을
+   * 이미 들고 있어서(addressFromSearch) 여기서 다시 짐작하지 않습니다.
+   */
+  addressFromSearch?: boolean;
   /** 지도 자리. 없으면 지도를 못 불러온 상황으로 보고 안내합니다. */
   children?: ReactNode;
   errors?: Partial<Record<DraftField, string>>;
@@ -59,6 +66,7 @@ export interface LocationStepProps {
 export function LocationStep({
   location,
   address,
+  addressFromSearch,
   onLocation,
   onAddress,
   children,
@@ -154,13 +162,22 @@ export function LocationStep({
    */
   const query = placeName.trim() || address.trim();
 
-  const search = async () => {
-    if (!findPlace || finding || query === '') return;
+  /*
+   * 주소로 찾는 문을 언제 여는가.
+   *
+   * 이름이 비어 있으면 위 query가 이미 주소를 씁니다. 그때 버튼을 하나 더
+   * 내면 같은 일을 하는 버튼이 둘이 됩니다.
+   */
+  const showAddressSearch =
+    !addressFromSearch && address.trim() !== '' && placeName.trim() !== '';
+
+  const search = async (term: string = query) => {
+    if (!findPlace || finding || term === '') return;
 
     setFinding(true);
     setFindError(null);
     setFoundAt(null);
-    const result = await findPlace(query);
+    const result = await findPlace(term);
     setFinding(false);
 
     if (!result.ok) return setFindError({ message: result.message, detail: result.detail });
@@ -233,13 +250,39 @@ export function LocationStep({
           <button
             type="button"
             className="location-step__find"
-            onClick={search}
+            // 그냥 넘기면 클릭 이벤트가 질의 자리로 들어갑니다.
+            onClick={() => search()}
             // 이름이 없으면 찾을 것이 없습니다. 부르면 그대로 요금이 나가므로
             // 결과가 뻔한 요청은 보내지 않습니다.
             disabled={finding || query === ''}
           >
             {finding ? '찾는 중…' : '장소 이름으로 구글에서 찾기'}
           </button>
+          {/*
+            이름으로 찾은 곳이 틀렸을 때 빠져나오는 문입니다.
+
+            질의는 이름 아니면 주소입니다(위 query). 그래서 이름이 차 있으면
+            주소를 아무리 고쳐도 같은 질의가 나가고, 같은 답이 옵니다. 이름
+            칸을 비우면 주소가 쓰이지만 그걸 알 방법이 화면에 없었습니다 --
+            실제로 한 사용자가 여기서 막혀 핀이 엉뚱한 자리에 남았습니다.
+
+            사람이 주소를 고쳤을 때만 나옵니다. 검색이 써넣은 주소로 다시
+            찾으면 구조적으로 같은 답이 돌아오니 낼 이유가 없습니다.
+
+            버튼을 처음부터 둘로 나누지 않은 이유(구글이 이 이름을 아는지는
+            눌러보기 전에 모른다)는 그대로입니다. 이건 틀린 답을 이미 본
+            뒤에만 나타납니다.
+          */}
+          {showAddressSearch && (
+            <button
+              type="button"
+              className="location-step__find location-step__find--address"
+              onClick={() => search(address.trim())}
+              disabled={finding}
+            >
+              이 주소로 찾기
+            </button>
+          )}
         </div>
       )}
 
