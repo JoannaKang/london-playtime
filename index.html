@@ -31,6 +31,44 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <!-- 홈 화면 아래 표시되는 이름. 길면 아이폰이 잘라냅니다. -->
     <meta name="apple-mobile-web-app-title" content="나들이" />
+    <!--
+      메신저에 링크를 붙여넣었을 때 뜨는 카드입니다.
+
+      이 태그들이 없으면 미리보기 없이 주소 한 줄만 남습니다. 링크가
+      오가는 자리가 대부분 채팅방이라, 여기가 사실상 첫인상입니다.
+
+      ---- 자바스크립트로는 못 넣습니다 ----
+
+      카카오톡·슬랙 같은 크롤러는 HTML만 받아 가고 자바스크립트를 돌리지
+      않습니다. 화면이 리액트로 그려지는 것과 무관하게, 이 줄들은 반드시
+      index.html 안에 글자 그대로 있어야 합니다.
+
+      ---- 주소는 전부 절대 경로입니다 ----
+
+      `/og.png`처럼 쓰면 어떤 메신저는 채워 읽고 어떤 메신저는 그냥
+      못 찾습니다. 카드가 뜨는 곳과 안 뜨는 곳이 갈리고, 내 폰에서만
+      확인하면 안 뜨는 쪽을 영영 못 봅니다.
+
+      ---- 크기를 미리 알려줍니다 ----
+
+      width/height가 없으면 메신저가 그림을 받아본 뒤에야 큰 카드로 그릴지
+      정합니다. 그 사이에 처음 공유한 사람은 작은 섬네일 카드를 봅니다.
+    -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="런던 나들이" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:url" content="https://londonnadeuri.com/" />
+    <meta property="og:title" content="런던 나들이" />
+    <meta
+      property="og:description"
+      content="런던에서 아이와 함께 갈 만한 장소를 지도에서 찾아보세요."
+    />
+    <meta property="og:image" content="https://londonnadeuri.com/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="런던 나들이 — 아이와 함께 갈 만한 곳" />
+    <!-- 엑스와 몇몇 앱은 og를 안 보고 이쪽만 봅니다. 없으면 작은 카드가 됩니다. -->
+    <meta name="twitter:card" content="summary_large_image" />
     <title>런던 나들이</title>
   </head>
   <body>
