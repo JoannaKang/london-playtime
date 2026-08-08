@@ -1,3 +1,5 @@
+import { RETENTION_DAYS } from '../src/shared/retention.js';
+
 /**
  * 보관 기간이 지난 제출을 지웁니다.
  *
@@ -5,6 +7,9 @@
  * 있습니다.
  *
  *   승인되지 않은 제출 — 90일 뒤 삭제
+ *
+ * 그 90이라는 숫자는 src/shared/retention.ts에 한 번만 적혀 있고, 방침과
+ * 이 코드가 같은 것을 읽습니다. 숫자가 한 개면 어긋날 자리가 없습니다.
  *
  * **저 문장이 이 파일의 명세입니다.** 숫자나 대상을 바꾸려면 방침을 먼저
  * 고치세요. 반대 방향으로 어긋나면 대외로 한 약속을 코드가 어기는 상태가
@@ -24,8 +29,7 @@
  * 판정 시각이 아예 없습니다. 갈래를 만들면 그 갈래마다 다른 날 지워집니다.
  */
 
-/** 방침에 적힌 숫자입니다. 고치려면 /privacy를 먼저 고치세요. */
-export const RETENTION_DAYS = 90;
+export { RETENTION_DAYS } from '../src/shared/retention.js';
 
 /**
  * 지울 대상 테이블.

@@ -1,3 +1,4 @@
+import { UNUSED_PHOTO_DAYS } from '../src/shared/retention.js';
 import { collectReferenced, pickExpired, type PendingObject } from './_sweepPhotos.js';
 
 /**
@@ -11,8 +12,13 @@ import { collectReferenced, pickExpired, type PendingObject } from './_sweepPhot
  * 기울입니다. 아래 두 군데가 그렇습니다.
  */
 
-/** 이만큼 지나고도 아무도 안 가리키면 버려진 것으로 봅니다. */
-export const AGE_DAYS = 7;
+/**
+ * 이만큼 지나고도 아무도 안 가리키면 버려진 것으로 봅니다.
+ *
+ * 방침(/privacy)이 인쇄하는 값과 같은 것입니다. 숫자가 한 개면 문서와
+ * 코드가 어긋날 자리가 없습니다.
+ */
+export const AGE_DAYS = UNUSED_PHOTO_DAYS;
 
 export interface CleanupDeps {
   list: () => Promise<{ ok: true; objects: PendingObject[] } | { ok: false; detail: string }>;
