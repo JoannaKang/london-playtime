@@ -590,3 +590,31 @@ describe('주소로 다시 찾기', () => {
     expect(findPlace).toHaveBeenCalledWith('The garden room');
   });
 });
+
+describe('주소와 핀 대조 안내', () => {
+  it('막힌 뒤에는 대조하라고 말한다', () => {
+    setup({ address: 'EC4Y 9BT', pinMismatch: true });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('주소와 지도 상 핀 위치가 일치하는지');
+  });
+
+  it('평소에는 나오지 않는다', () => {
+    // 주소를 고치는 동안 계속 빨간 줄이 떠 있으면 고치는 일을 방해합니다.
+    setup({ address: 'EC4Y 9BT' });
+
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('무엇이 틀렸다고 말하지 않는다', () => {
+    /*
+     * 우리는 둘이 어긋났는지 모릅니다. 주소를 나중에 고쳤다는 것만 알 뿐,
+     * 고친 주소가 핀 자리와 맞을 수도 있습니다. 아는 것보다 더 말하면
+     * 맞게 적은 사람에게 틀렸다고 하는 셈입니다.
+     */
+    setup({ address: 'EC4Y 9BT', pinMismatch: true });
+
+    const text = screen.getByRole('alert').textContent ?? '';
+    expect(text).toContain('확인해주세요');
+    expect(text).not.toContain('틀렸');
+  });
+});

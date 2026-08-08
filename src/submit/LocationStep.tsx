@@ -44,6 +44,13 @@ export interface LocationStepProps {
    * 이미 들고 있어서(addressFromSearch) 여기서 다시 짐작하지 않습니다.
    */
   addressFromSearch?: boolean;
+  /**
+   * 주소를 고친 뒤 핀을 안 맞춘 채로 넘어가려 했는지.
+   *
+   * 참이면 대조하라는 한 줄을 냅니다. 언제 참인지는 SubmitFlow가 정합니다 --
+   * 이 화면은 자기가 막혔다는 사실을 모르기 때문입니다.
+   */
+  pinMismatch?: boolean;
   /** 지도 자리. 없으면 지도를 못 불러온 상황으로 보고 안내합니다. */
   children?: ReactNode;
   errors?: Partial<Record<DraftField, string>>;
@@ -67,6 +74,7 @@ export function LocationStep({
   location,
   address,
   addressFromSearch,
+  pinMismatch,
   onLocation,
   onAddress,
   children,
@@ -340,6 +348,20 @@ export function LocationStep({
         {errors.address && (
           <p className="location-step__error" id="place-address-error">
             {errors.address}
+          </p>
+        )}
+        {/*
+          주소 칸과 지도 사이에 둡니다. 이 문구가 대조하라는 두 가지가
+          바로 위와 바로 아래에 있어야 눈이 오갑니다.
+
+          무엇이 틀렸다고 말하지 않습니다. 우리는 둘이 어긋났는지 모릅니다 --
+          주소를 나중에 고쳤다는 것만 알 뿐, 고친 주소가 핀 자리와 맞을
+          수도 있습니다. 아는 것보다 더 말하면 맞게 적은 사람에게 틀렸다고
+          하는 셈입니다.
+        */}
+        {pinMismatch && (
+          <p className="location-step__error" role="alert">
+            주소와 지도 상 핀 위치가 일치하는지 다시 한번 확인해주세요.
           </p>
         )}
       </div>
