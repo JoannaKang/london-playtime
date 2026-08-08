@@ -1,13 +1,24 @@
 import { cleanupPhotos } from '../_cleanupPhotos.js';
 import { PENDING_BUCKET } from '../_photoUpload.js';
-import { listPendingPhotos, readSupabaseConfig, removePhotos, selectReviews } from '../_supabase.js';
+import { purgeOld } from '../_purgeOld.js';
+import {
+  deleteExpiredRows,
+  listPendingPhotos,
+  readSupabaseConfig,
+  removePhotos,
+  selectReviews,
+} from '../_supabase.js';
 
 /**
- * GET /api/cron/cleanup — 버려진 대기 사진을 하루 한 번 쓸어냅니다.
+ * GET /api/cron/cleanup — 하루 한 번 치웁니다.
+ *
+ * 두 가지를 합니다. 보관 기간이 지난 제출을 지우고(_purgeOld.ts), 버려진
+ * 대기 사진을 쓸어냅니다(_cleanupPhotos.ts). 이유는 서로 다릅니다 --
+ * 앞은 개인정보처리방침이 한 약속이고 뒤는 저장소를 지키는 일입니다.
+ * 도는 시계가 하나뿐이라 한자리에 있을 뿐입니다.
  *
  * 껍데기입니다. 문을 지키고 배선을 꽂는 일만 하고, 무엇을 지울지는 전부
- * _cleanupPhotos.ts와 _sweepPhotos.ts가 정합니다. 그쪽은 서버 없이
- * 테스트됩니다.
+ * 저 두 파일이 정합니다. 그쪽은 서버 없이 테스트됩니다.
  *
  * Vercel의 크론이 부릅니다(vercel.json). Hobby에서는 하루 한 번이 최대라
  * 그 이상으로 잡으면 배포가 거절됩니다. 부르는 시각은 지정한 시간 안에서
@@ -64,6 +75,22 @@ export default async function handler(request: ApiRequest, response: ApiResponse
       return send(response, 503, '지금은 돌릴 수 없어요.');
     }
 
+    /*
+     * 순서가 있습니다. 행을 먼저 지우고 사진을 씁니다.
+     *
+     * 보관 기간이 지난 후기를 지우면 그 후기의 사진은 그 순간 아무도
+     * 가리키지 않는 파일이 됩니다. 이미 90일이 지났으니 나이 조건도 이미
+     * 넘겼고, 그래서 같은 실행에서 함께 사라집니다. 반대로 하면 사진은
+     * 한 번 더 도는 내일까지 남습니다.
+     */
+    const now = new Date();
+
+    const purged = await purgeOld({
+      remove: (table, query) => deleteExpiredRows(config, table, query),
+      now,
+      log: (detail) => console.error('[청소]', detail),
+    });
+
     const outcome = await cleanupPhotos({
       list: () => listPendingPhotos(config, PENDING_BUCKET),
       loadReferenced: async () => {
@@ -75,16 +102,20 @@ export default async function handler(request: ApiRequest, response: ApiResponse
         return { ok: true, rows, truncated: count >= REVIEW_LIMIT };
       },
       remove: (paths) => removePhotos(config, PENDING_BUCKET, paths),
-      now: new Date(),
+      now,
       // 사유는 서버 로그에만 남깁니다. 버킷 이름과 키 설정이 들어 있습니다.
       log: (detail) => console.error('[청소]', detail),
     });
 
+    const body = { ...outcome.body, purged: purged.removed };
+
     // 몇 개를 봤고 몇 개를 지웠는지는 남깁니다. 이 함수는 아무도 안 보는
     // 시각에 도는데, 로그가 없으면 돌았는지조차 알 수 없습니다.
-    console.log('[청소]', JSON.stringify(outcome.body));
+    console.log('[청소]', JSON.stringify(body));
 
-    response.status(outcome.status).json(outcome.body);
+    // 사진 쪽이 멀쩡해도 보관 기간 삭제가 막혔으면 성공이 아닙니다.
+    // 대외로 한 약속이 그날 안 지켜진 것이라 그렇게 보고합니다.
+    response.status(outcome.status === 200 && !purged.ok ? 502 : outcome.status).json(body);
   } catch (error) {
     console.error('[청소] 처리 중 예외', error);
     send(response, 500, '문제가 생겼어요.');

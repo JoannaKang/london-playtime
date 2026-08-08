@@ -10,7 +10,11 @@ import handler from './cleanup';
 
 /** 저장소는 빈 목록으로, 후기도 빈 목록으로 답하는 세상. */
 const world = () =>
-  vi.fn(async () => ({ ok: true, status: 200, json: async () => [] }));
+  vi.fn(async (_url: string, _init?: { method?: string }) => ({
+    ok: true,
+    status: 200,
+    json: async () => [] as unknown[],
+  }));
 
 const call = async (request: object) => {
   const sent: { status?: number; payload?: Record<string, unknown> } = {};
@@ -116,5 +120,58 @@ describe('크론 청소', () => {
     const sent = await call(asCron());
 
     expect(sent.payload).toMatchObject({ removed: 0, message: '건너뛰었어요.' });
+  });
+});
+
+describe('보관 기간', () => {
+  /** DELETE로 나간 주소만 모읍니다. */
+  const deletes = (calls: [string, ({ method?: string } | undefined)?][]) =>
+    calls.filter(([, init]) => init?.method === 'DELETE').map(([url]) => url);
+
+  it('90일 지난 제출을 세 테이블에서 지운다', async () => {
+    const fetchMock = world();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await call(asCron());
+
+    const sent = deletes(fetchMock.mock.calls);
+    expect(sent.some((url) => url.includes('/rest/v1/places?'))).toBe(true);
+    expect(sent.some((url) => url.includes('/rest/v1/place_reviews?'))).toBe(true);
+    expect(sent.some((url) => url.includes('/rest/v1/place_edits?'))).toBe(true);
+
+    // 승인된 것은 지도에 있는 동안 남습니다.
+    for (const url of sent) {
+      expect(url).toContain('status=neq.approved');
+      expect(url).toContain('created_at=lt.');
+    }
+  });
+
+  it('행을 먼저 지우고 사진을 쓴다', async () => {
+    // 지운 후기의 사진은 그 순간 고아가 되어 같은 실행에서 함께 사라집니다.
+    const fetchMock = world();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await call(asCron());
+
+    const order = fetchMock.mock.calls.map((c) => String(c[0]));
+    expect(order.findIndex((url) => url.includes('/rest/v1/places?'))).toBeLessThan(
+      order.findIndex((url) => url.includes('/storage/v1/object/list/')),
+    );
+  });
+
+  it('보관 기간 삭제가 막히면 성공으로 보고하지 않는다', async () => {
+    // 사진 쪽이 멀쩡해도 대외로 한 약속이 그날 안 지켜진 것입니다.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: { method?: string }) =>
+        init?.method === 'DELETE' && url.includes('/rest/v1/')
+          ? { ok: false, status: 403, json: async () => ({}) }
+          : { ok: true, status: 200, json: async () => [] },
+      ),
+    );
+
+    const sent = await call(asCron());
+
+    expect(sent.status).toBe(502);
   });
 });
