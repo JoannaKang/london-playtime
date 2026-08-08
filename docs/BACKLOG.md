@@ -323,3 +323,43 @@ Vercel·Supabase 모두 표준 DPA를 제공합니다. 대시보드에서 **수�
 
 `/privacy`에 이미 네 곳(Supabase·Vercel·Google Maps·Google Forms)을 처리자로
 밝혀두었으니, 문서와 실제를 맞추는 일입니다.
+
+---
+
+## H. 보안 (2026-08-08 점검에서 나온 것)
+
+전체 점검 결과는 `HANDOVER.md`에 있습니다. 여기 남은 것은 **비용을 발생시키지
+않아 뒤로 미룬** 항목들입니다. 속도 제한·청소·SSRF·링크 스킴·기본 헤더는
+끝났습니다.
+
+### H-1. CSP의 스크립트 출처를 좁히기
+
+지금 `Content-Security-Policy`에는 `frame-ancestors`밖에 없습니다. 스크립트가
+어디서 오는지는 **아직 아무 제한이 없습니다.**
+
+일부러 남겨뒀습니다. 지도가 `maps.googleapis.com`·`maps.gstatic.com`에서
+스크립트를 받고 blob 워커를 만드는데, 확인 없이 조이면 **지도가 통째로 안
+뜹니다.** 그리고 그 확인은 배포된 실물에서만 됩니다 — jsdom에는 CSP가 없어서
+단위 테스트가 못 잡습니다.
+
+붙일 때 필요한 것들:
+
+- `script-src 'self' https://maps.googleapis.com https://maps.gstatic.com`
+- `img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.supabase.co`
+- `style-src 'self' 'unsafe-inline'` (지도가 인라인 스타일을 넣습니다)
+- `connect-src 'self' https://*.supabase.co https://maps.googleapis.com`
+- `worker-src blob:`
+
+**우리 번들에는 인라인 스크립트가 없습니다**(`dist/index.html` 확인함). 그래서
+`script-src`에 `'unsafe-inline'`은 안 넣어도 됩니다 — 넣으면 CSP를 붙이는
+의미가 거의 사라집니다.
+
+배포 뒤 **지도·장소등록·사진올리기·관리자 로그인을 전부** 눌러보고, 콘솔에
+`Refused to ...`가 없는지 봐야 끝입니다.
+
+### H-2. 사진 `url`도 스킴을 보는지
+
+`toPlaceLinks`는 이제 스킴을 다시 봅니다(H 점검에서 고침). `photos`의 `url`은
+아직 안 봅니다. `img src`는 `javascript:`가 실행되지 않아 위험이 훨씬 낮고,
+지금 그 칸을 채우는 경로도 없어서 뒤로 뒀습니다. `places.photos`를 실제로
+쓰기 시작하면 그때 같은 검사를 붙이세요.
