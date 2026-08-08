@@ -79,7 +79,9 @@ export async function postJson(
     // 끼어들었거나, 죽은 경우입니다. 사용자 문구만으로는 구분이 안 됩니다.
     return {
       ok: false,
-      message: '보내지 못했어요. 적은 내용은 그대로 있어요.',
+      message: blocked(response.status)
+        ? '너무 빠르게 여러 번 보냈어요. 잠시 뒤 다시 보내주세요. 적은 내용은 그대로 있어요.'
+        : '보내지 못했어요. 적은 내용은 그대로 있어요.',
       status: response.status,
       detail: `HTTP ${response.status}`,
     };
@@ -91,6 +93,25 @@ export async function postJson(
       detail: error instanceof Error ? error.message : String(error),
     };
   }
+}
+
+/**
+ * 문 앞에서 막힌 것인지.
+ *
+ * 여기까지 왔다는 것은 답에 우리 `{message}`가 없었다는 뜻입니다. 우리
+ * 서버는 403을 공개 제출 경로에서 보내지 않으므로(그 자리는 `/api/admin/*`의
+ * 관리자 확인 한 곳뿐입니다), 여기서 보는 403은 우리 코드에 닿기도 전에
+ * 잘린 것입니다 -- 방화벽 속도 제한, 회사·공용 와이파이 필터, 통신사.
+ *
+ * 이 구분이 필요한 이유는 할 일이 다르기 때문입니다. 「보내지 못했어요」만
+ * 보면 사람은 곧바로 다시 누르고, 그러면 같은 문에 또 막힙니다. 기다리면
+ * 열린다는 것을 알아야 기다립니다.
+ *
+ * 429도 함께 봅니다. 우리 방화벽은 403으로 거절하도록 잡혀 있지만, 중간에
+ * 낀 다른 것들은 429로 답하는 쪽이 표준입니다.
+ */
+function blocked(status: number): boolean {
+  return status === 403 || status === 429;
 }
 
 async function readMessage(response: Response): Promise<string | null> {

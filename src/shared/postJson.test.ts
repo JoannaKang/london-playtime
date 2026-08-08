@@ -52,6 +52,45 @@ describe('postJson', () => {
     expect(result).toMatchObject({ ok: false, status: 404, detail: 'HTTP 404' });
   });
 
+  it.each([403, 429])('%d로 막히면 기다렸다 다시 하라고 말한다', async (status) => {
+    /*
+     * 방화벽 속도 제한에 걸린 경우입니다. 우리 코드에 닿기도 전에 잘려서
+     * 답에 우리 문구가 없습니다.
+     *
+     * 「보내지 못했어요」만 보면 사람은 곧바로 다시 누르고, 그러면 같은
+     * 문에 또 막힙니다. 기다리면 열린다는 것을 알아야 기다립니다.
+     */
+    vi.stubGlobal('fetch', answers(status, '<html>Forbidden</html>'));
+
+    const result = await postJson('/api/places', {});
+
+    expect(result).toMatchObject({ ok: false, status });
+    expect((result as { message: string }).message).toContain('잠시 뒤');
+    // 어느 경우든 적은 것은 지키고, 그렇다고 말해줍니다.
+    expect((result as { message: string }).message).toContain('그대로 있어요');
+  });
+
+  it('막힌 것이 아닌 실패는 기다리라고 하지 않는다', async () => {
+    // 함수가 없거나 죽은 것은 기다린다고 열리지 않습니다.
+    vi.stubGlobal('fetch', answers(500, '<html>Error</html>'));
+
+    const result = await postJson('/api/places', {});
+
+    expect((result as { message: string }).message).not.toContain('잠시 뒤');
+  });
+
+  it('서버가 우리 문구를 보냈으면 403이어도 그것을 쓴다', async () => {
+    /*
+     * `/api/admin/*`의 관리자 확인이 403을 보냅니다. 그건 기다린다고
+     * 열리는 문이 아니라 애초에 권한이 없는 것이라, 서버가 하는 말이 맞습니다.
+     */
+    vi.stubGlobal('fetch', answers(403, { message: '권한이 없어요.' }));
+
+    const result = await postJson('/api/admin/places', {});
+
+    expect(result).toMatchObject({ ok: false, status: 403, message: '권한이 없어요.' });
+  });
+
   it('연결이 끊기면 상태 코드가 없다', async () => {
     vi.stubGlobal('fetch', async () => {
       throw new Error('Failed to fetch');
