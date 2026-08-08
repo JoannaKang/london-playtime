@@ -15,6 +15,7 @@
     "groups": "tsx scripts/groupCoverage.ts",
     "glyphs": "tsx scripts/glyphContrast.ts",
     "icons": "tsx scripts/appIcons.ts",
+    "og": "tsx scripts/ogImage.ts",
     "shot": "tsx scripts/screenshot.ts",
     "shot:preview": "tsx scripts/shotPreview.ts"
   },
