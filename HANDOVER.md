@@ -119,6 +119,7 @@ DNS도 Cloudflare, 배포는 그대로 Vercel입니다. 지도·로그인까지 
 npm run typecheck      # tsc --noEmit
 npm test               # vitest run
 npm run shot           # 실제 브라우저로 그려서 screenshots/에 저장
+npm run og             # 메신저 카드 그림(public/og.png) 다시 만들기
 npx vitest run <파일>   # 한 파일만
 ```
 
