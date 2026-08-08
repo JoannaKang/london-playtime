@@ -418,6 +418,48 @@ export async function listPendingPhotos(
 }
 
 /**
+ * 보관 기간이 지난 행을 지웁니다. 되돌릴 수 없습니다.
+ *
+ * 이름에 목적을 박아둡니다. 아무 행이나 지우는 일반 함수가 아니라 보관
+ * 기간을 지키는 한 가지 일만 하는 함수라, 아래 빗장이 그 이름에 어울립니다.
+ *
+ * ---- 왜 조건을 다시 보는가 ----
+ *
+ * 조건 없는 DELETE는 테이블을 통째로 비웁니다. PostgREST는 그것을 막아주지
+ * 않고, 그 순간 사용자가 쓴 글이 전부 사라집니다. 조건은 purgeQuery가
+ * 만들지만, 만드는 쪽이 한 번 틀리면 그것으로 끝인 일에는 받는 쪽도
+ * 확인하는 편이 낫습니다. 두 곳이 동시에 틀려야 사고가 납니다.
+ */
+export async function deleteExpiredRows(
+  config: SupabaseConfig,
+  table: string,
+  query: string,
+): Promise<{ ok: true; removed: number } | { ok: false; detail: string }> {
+  if (!query.includes('status=neq.') || !query.includes('created_at=lt.')) {
+    return { ok: false, detail: `조건이 빠진 삭제는 보내지 않습니다: ${query}` };
+  }
+
+  try {
+    const response = await fetch(`${config.url}/rest/v1/${table}?${query}`, {
+      method: 'DELETE',
+      headers: {
+        apikey: config.secretKey,
+        authorization: `Bearer ${config.secretKey}`,
+        // 지운 행을 돌려받아야 몇 줄이 지워졌는지 셀 수 있습니다.
+        prefer: 'return=representation',
+      },
+    });
+
+    if (!response.ok) return { ok: false, detail: await readError(response) };
+
+    const rows: unknown = await response.json();
+    return { ok: true, removed: Array.isArray(rows) ? rows.length : 0 };
+  } catch (error) {
+    return { ok: false, detail: `요청 실패: ${describe(error)}` };
+  }
+}
+
+/**
  * 파일을 지웁니다. 되돌릴 수 없습니다.
  *
  * 무엇을 지울지는 여기서 정하지 않습니다. 부르는 쪽이 pickExpired로 고른

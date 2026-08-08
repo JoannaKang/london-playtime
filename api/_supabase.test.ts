@@ -1,5 +1,6 @@
 import {
   insertApprovedPlace,
+  deleteExpiredRows,
   insertPlace,
   readSupabaseConfig,
   removePhotos,
@@ -379,5 +380,43 @@ describe('removePhotos', () => {
     vi.stubGlobal('fetch', async () => ({ ok: false, status: 403, json: async () => ({}) }));
 
     await expect(removePhotos(config, 'b', ['a.jpg'])).resolves.toMatchObject({ ok: false });
+  });
+});
+
+describe('deleteExpiredRows', () => {
+  const query = 'status=neq.approved&created_at=lt.2026-05-10T12%3A00%3A00.000Z';
+
+  it('조건을 실어 보내고 지워진 줄을 센다', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => [{ id: 'a' }, { id: 'b' }],
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await deleteExpiredRows(config, 'places', query);
+
+    expect(result).toEqual({ ok: true, removed: 2 });
+    const [url] = fetchMock.mock.calls[0] as unknown as [string];
+    expect(url).toBe(`https://project.supabase.co/rest/v1/places?${query}`);
+  });
+
+  it('조건이 빠지면 요청 자체를 안 보낸다', async () => {
+    /*
+     * 조건 없는 DELETE는 테이블을 통째로 비웁니다. 만드는 쪽이 한 번
+     * 틀리면 그것으로 끝인 일이라 받는 쪽도 확인합니다.
+     */
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(deleteExpiredRows(config, 'places', '')).resolves.toMatchObject({ ok: false });
+    await expect(
+      deleteExpiredRows(config, 'places', 'status=neq.approved'),
+    ).resolves.toMatchObject({ ok: false });
+    await expect(
+      deleteExpiredRows(config, 'places', 'created_at=lt.2026-05-10'),
+    ).resolves.toMatchObject({ ok: false });
+
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
