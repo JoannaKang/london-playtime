@@ -1,3 +1,4 @@
+import { RETENTION_DAYS, UNUSED_PHOTO_DAYS } from '../shared/retention';
 import './PrivacyPage.css';
 
 /**
@@ -16,12 +17,13 @@ import './PrivacyPage.css';
  *   사진 처리      reviews/shrinkPhoto.ts (EXIF 제거가 여기서 일어납니다)
  *   현재 위치      maps/useGeolocation.ts (서버로 안 보냅니다)
  *   기기 저장소    submit/draftStorage.ts · admin/adminSession.ts
- *   보관 기간      아래 90일은 아직 사람이 지웁니다. 자동 삭제를 붙이면
- *                  이 문장이 그 코드의 명세가 됩니다.
+ *   보관 기간      shared/retention.ts. 아래 목록이 그 값을 읽어 그리므로
+ *                  숫자를 여기서 고치지 마세요 -- 고쳐야 할 곳은 그 파일이고,
+ *                  거기를 고치면 실제로 지우는 크론도 함께 바뀝니다.
  */
 
 /** 이 문서가 마지막으로 바뀐 날. 내용을 고치면 반드시 함께 올리세요. */
-const UPDATED = '2026년 8월 7일';
+const UPDATED = '2026년 8월 8일';
 
 /** 삭제 요청과 문의가 도착하는 곳. 방침에 적힌 유일한 연락처입니다. */
 const CONTACT = 'londonnadeuri@gmail.com';
@@ -163,8 +165,8 @@ export function PrivacyPage() {
       <h2>얼마나 보관하나요</h2>
       <ul className="privacy__bullets">
         <li>승인되어 지도에 올라간 장소와 후기 — 지도에 있는 동안</li>
-        <li>승인되지 않은 제출 — 90일 뒤 삭제</li>
-        <li>올렸지만 쓰이지 않은 사진 — 90일 뒤 삭제</li>
+        <li>승인되지 않은 제출 — {RETENTION_DAYS}일 뒤 삭제</li>
+        <li>올렸지만 쓰이지 않은 사진 — {UNUSED_PHOTO_DAYS}일 뒤 삭제</li>
         <li>접속 기록 — 서비스 제공자의 보관 기간에 따름</li>
       </ul>
 
