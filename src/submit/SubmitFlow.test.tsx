@@ -542,3 +542,79 @@ describe('SubmitFlow', () => {
     expect(screen.getByText(/조금만 더 적어주세요/)).toBeInTheDocument();
   });
 });
+
+describe('주소와 핀이 어긋난 채로 못 넘어간다', () => {
+  /** 핀을 옮기는 버튼이 달린 지도. 기본 스텁은 좌표를 올릴 방법이 없습니다. */
+  const withMovablePin = (storage: Storage) =>
+    render(
+      <SubmitFlow
+        categories={INITIAL_CATEGORIES}
+        definitions={INITIAL_ATTRIBUTES}
+        onSubmit={succeeds}
+        onCancel={vi.fn()}
+        storage={storage}
+        renderMap={({ onChange }) => (
+          <button type="button" onClick={() => onChange({ lat: 51.5074, lng: -0.1278 })}>
+            핀 옮기기
+          </button>
+        )}
+      />,
+    );
+
+  const editAddress = async () => {
+    const field = screen.getByLabelText('주소 또는 우편번호');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'EC4Y 9BT');
+  };
+
+  it('핀을 놓은 뒤 주소를 고치면 막는다', async () => {
+    /*
+     * 실제로 있었던 일입니다. 주소는 Middle Temple Ln인데 핀은 Hyde Park
+     * Corner에 있는 채로 다음 단계로 넘어갔습니다. 그대로 등록됐다면
+     * 길찾기가 엉뚱한 곳을 열었을 것입니다.
+     */
+    withMovablePin(seed({ ...NAMED, ...PLACED }));
+
+    await editAddress();
+    await next();
+
+    expect(screen.getByRole('alert')).toHaveTextContent('주소와 지도 상 핀 위치가 일치하는지');
+    // 아직 첫 단계입니다. 넘어가지 못했습니다.
+    expect(screen.getByRole('heading', { name: '어떤 곳이에요?' })).toBeInTheDocument();
+  });
+
+  it('핀을 다시 맞추면 그 자리에서 안내가 사라지고 넘어간다', async () => {
+    // 고쳤는데 남은 경고는 다음 경고를 못 믿게 만듭니다.
+    withMovablePin(seed({ ...NAMED, ...PLACED }));
+
+    await editAddress();
+    await next();
+    await userEvent.click(screen.getByRole('button', { name: '핀 옮기기' }));
+
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    await next();
+    expect(screen.queryByRole('heading', { name: '어떤 곳이에요?' })).toBeNull();
+  });
+
+  it('찾기가 주소와 핀을 함께 채운 초안은 막지 않는다', async () => {
+    // 검색은 둘을 한 번에 씁니다. 서로 어긋날 수가 없습니다.
+    withMovablePin(seed({ ...NAMED, ...PLACED, addressFromSearch: true, pinSetAfterAddress: true }));
+
+    await next();
+
+    expect(screen.queryByRole('heading', { name: '어떤 곳이에요?' })).toBeNull();
+  });
+
+  it('표시가 없는 옛 초안은 막지 않는다', async () => {
+    /*
+     * 이 장치가 생기기 전에 저장된 초안입니다. 없는 표시를 어긋남으로 읽으면
+     * 어제 적다 만 사람이 오늘 이유 없이 막힙니다.
+     */
+    withMovablePin(seed({ ...NAMED, ...PLACED }));
+
+    await next();
+
+    expect(screen.queryByRole('heading', { name: '어떤 곳이에요?' })).toBeNull();
+  });
+});

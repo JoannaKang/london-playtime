@@ -180,6 +180,35 @@ export function SubmitFlow({
 
   const result = validateDraft(draft, categories, definitions);
 
+  /*
+   * 주소를 고친 뒤 핀을 안 맞춘 상태.
+   *
+   * validateDraft에 넣지 않습니다. 그쪽은 서버도 함께 쓰는데, 이 판단의
+   * 재료가 보내는 쪽이 정하는 값이라 서버가 믿을 이유가 없습니다. 믿는
+   * 척하면 적대적인 제출은 그냥 참으로 적어 보내고, 정직한 옛 초안만
+   * 거절당합니다. 화면이 사고를 막는 장치로 화면에 둡니다.
+   *
+   * 없는 표시를 어긋남으로 읽지 않습니다.
+   *
+   * 거짓일 때만 막습니다. 없는 것(undefined)은 이 장치가 생기기 전에
+   * 저장된 초안이거나 아직 아무것도 안 한 상태인데, 그걸 어긋남으로 보면
+   * 어제 적다 만 사람이 오늘 이유 없이 막힙니다.
+   *
+   * 그래도 새는 곳이 없습니다. 주소만 적고 핀을 한 번도 안 놓은 사람은
+   * 좌표가 없어서 location 오류에 이미 걸립니다. 핀이 있다는 것은 누군가
+   * 놓았다는 뜻이고, 놓은 뒤에 주소를 고쳤다면 그 순간 거짓이 적힙니다.
+   */
+  const pinUnchecked = draft.location !== null && draft.pinSetAfterAddress === false;
+
+  /*
+   * 한 번 막힌 뒤부터 보여줍니다.
+   *
+   * 주소를 고치는 순간부터 띄우면 글자를 치는 내내 빨간 줄이 서 있습니다.
+   * 그건 고치는 일을 방해합니다. 대신 한 번 막히고 나면, 고칠 때까지
+   * 계속 보입니다 -- 그리고 핀을 맞추는 순간 저절로 사라집니다.
+   */
+  const [pinBlocked, setPinBlocked] = useState(false);
+
   const goNext = async () => {
     // 이미 보내는 중입니다. 아무 반응이 없는 버튼은 반드시 다시 눌리는데,
     // 그러면 같은 장소가 승인 대기 줄에 두 번 쌓입니다. 근처 중복 안내로도
@@ -191,6 +220,19 @@ export function SubmitFlow({
       setErrors(Object.fromEntries(blocking.map((field) => [field, result.fieldErrors[field]!])));
       // 오류가 화면 밖에 뜨면 버튼을 눌러도 아무 일이 없는 것으로 보입니다.
       // 다음 그림에 오류가 붙은 뒤에 옮겨야 하므로 한 프레임 기다립니다.
+      requestAnimationFrame(showFirstError);
+      return;
+    }
+
+    /*
+     * 어긋난 채로는 이 단계를 못 지납니다.
+     *
+     * 여기서 막으면 제출도 함께 막힙니다 -- 주소와 지도가 이 단계에 있어서
+     * 여길 지나지 않고 보내는 길이 없습니다. 마지막에 막는 것보다 낫습니다.
+     * 다 채운 뒤에 되돌려 보내면, 고치는 데 드는 품이 그만큼 커집니다.
+     */
+    if (REQUIRED[step].includes('address') && pinUnchecked) {
+      setPinBlocked(true);
       requestAnimationFrame(showFirstError);
       return;
     }
@@ -353,11 +395,22 @@ export function SubmitFlow({
                 <LocationStep
                   location={draft.location}
                   address={draft.address}
-                  onLocation={(location) => patch({ location })}
+                  // 핀을 지금 놓는 일입니다. 지도를 밀었거나, 찾았거나, 「내 위치」거나.
+                  onLocation={(location) => patch({ location, pinSetAfterAddress: true })}
                   onAddress={(address, fromSearch) =>
-                    patch({ address, addressFromSearch: fromSearch === true })
+                    patch({
+                      address,
+                      addressFromSearch: fromSearch === true,
+                      /*
+                       * 검색은 주소와 핀을 함께 씁니다. 사람이 고친 주소만
+                       * 핀을 옛 자리에 남깁니다.
+                       */
+                      pinSetAfterAddress: fromSearch === true,
+                    })
                   }
                   addressFromSearch={draft.addressFromSearch}
+                  // 막힌 뒤부터, 어긋난 동안만. 핀을 맞추면 그 자리에서 사라집니다.
+                  pinMismatch={pinBlocked && pinUnchecked}
                   errors={errors}
                   places={places}
                   placeName={draft.name}
@@ -370,7 +423,9 @@ export function SubmitFlow({
                 >
                       {renderMap?.({
                         center: draft.location,
-                        onChange: (location) => patch({ location }),
+                        // 지도를 미는 것도 핀을 지금 놓는 일입니다. 어긋남을
+                        // 고치는 가장 흔한 방법이라 여기가 빠지면 안 풀립니다.
+                        onChange: (location) => patch({ location, pinSetAfterAddress: true }),
                       })}
                 </LocationStep>
               }
