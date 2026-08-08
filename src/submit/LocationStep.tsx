@@ -266,31 +266,6 @@ export function LocationStep({
           >
             {finding ? '찾는 중…' : '장소 이름으로 구글에서 찾기'}
           </button>
-          {/*
-            이름으로 찾은 곳이 틀렸을 때 빠져나오는 문입니다.
-
-            질의는 이름 아니면 주소입니다(위 query). 그래서 이름이 차 있으면
-            주소를 아무리 고쳐도 같은 질의가 나가고, 같은 답이 옵니다. 이름
-            칸을 비우면 주소가 쓰이지만 그걸 알 방법이 화면에 없었습니다 --
-            실제로 한 사용자가 여기서 막혀 핀이 엉뚱한 자리에 남았습니다.
-
-            사람이 주소를 고쳤을 때만 나옵니다. 검색이 써넣은 주소로 다시
-            찾으면 구조적으로 같은 답이 돌아오니 낼 이유가 없습니다.
-
-            버튼을 처음부터 둘로 나누지 않은 이유(구글이 이 이름을 아는지는
-            눌러보기 전에 모른다)는 그대로입니다. 이건 틀린 답을 이미 본
-            뒤에만 나타납니다.
-          */}
-          {showAddressSearch && (
-            <button
-              type="button"
-              className="location-step__find location-step__find--address"
-              onClick={() => search(address.trim())}
-              disabled={finding}
-            >
-              이 주소로 찾기
-            </button>
-          )}
         </div>
       )}
 
@@ -349,6 +324,32 @@ export function LocationStep({
           <p className="location-step__error" id="place-address-error">
             {errors.address}
           </p>
+        )}
+        {/*
+          이름으로 찾은 곳이 틀렸을 때 빠져나오는 문입니다.
+
+          질의는 이름 아니면 주소입니다(위 query). 이름이 차 있으면 주소를
+          아무리 고쳐도 같은 질의가 나가고 같은 답이 옵니다. 이름 칸을
+          비우면 주소가 쓰이지만 그걸 알 방법이 화면에 없었습니다 --
+          실제로 한 사용자가 여기서 막혀 핀이 엉뚱한 자리에 남았습니다.
+
+          주소 칸 바로 아래입니다. 이 파일 위쪽에 적어둔 그대로, 버튼이
+          무엇 바로 위/아래에 있는지가 곧 그 버튼의 목적어입니다. 처음에는
+          이름으로 찾기 옆에 붙여뒀는데, 「이 주소로」라고 적혀 있어도 눈에
+          들어오는 것은 그 위의 이름 칸이었습니다.
+
+          사람이 주소를 고쳤을 때만 나옵니다. 검색이 써넣은 주소로 다시
+          찾으면 구조적으로 같은 답이 돌아오니 낼 이유가 없습니다.
+        */}
+        {showAddressSearch && (
+          <button
+            type="button"
+            className="location-step__find location-step__find--address"
+            onClick={() => search(address.trim())}
+            disabled={finding}
+          >
+            이 주소로 찾기
+          </button>
         )}
         {/*
           주소 칸과 지도 사이에 둡니다. 이 문구가 대조하라는 두 가지가

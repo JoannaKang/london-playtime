@@ -618,3 +618,19 @@ describe('주소와 핀 대조 안내', () => {
     expect(text).not.toContain('틀렸');
   });
 });
+
+describe('주소 버튼의 자리', () => {
+  it('주소 칸 아래에 있다', () => {
+    /*
+     * 버튼이 무엇 바로 위/아래에 있는지가 곧 그 버튼의 목적어입니다.
+     * 처음에는 이름으로 찾기 옆에 붙어 있었는데, 「이 주소로」라고 적혀
+     * 있어도 눈에 들어오는 것은 그 위의 이름 칸이었습니다.
+     */
+    setup({ placeName: 'Dishoom', address: 'WC2H 9FB', findPlace: vi.fn() });
+
+    const field = screen.getByLabelText('주소 또는 우편번호');
+    const button = screen.getByRole('button', { name: '이 주소로 찾기' });
+
+    expect(field.compareDocumentPosition(button)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+});
