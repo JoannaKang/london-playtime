@@ -115,7 +115,7 @@ export function createAdminApi({ config, session, onSession }: AdminApiDeps): Ad
           `/api/admin/queue?status=${kind}${debugEnabled() ? '&debug=1' : ''}`,
         );
         if (!response) return expired();
-        if (response.status === 401 || response.status === 403) return expired();
+        if (response.status === 401 || response.status === 403) return refused(response);
         if (!response.ok) return { ok: false, message: await readMessage(response) };
 
         /*
@@ -144,7 +144,7 @@ export function createAdminApi({ config, session, onSession }: AdminApiDeps): Ad
       try {
         const response = await send(`/api/admin/edits?status=${kind}`);
         if (!response) return expired();
-        if (response.status === 401 || response.status === 403) return expired();
+        if (response.status === 401 || response.status === 403) return refused(response);
         if (!response.ok) return { ok: false, message: await readMessage(response) };
 
         // 서버가 이미 화면이 쓰는 모양으로 바꿔서 보냅니다. 여기서 다시
@@ -167,7 +167,7 @@ export function createAdminApi({ config, session, onSession }: AdminApiDeps): Ad
           body: JSON.stringify(input),
         });
         if (!response) return expired();
-        if (response.status === 401 || response.status === 403) return expired();
+        if (response.status === 401 || response.status === 403) return refused(response);
         // 409는 "이미 처리했어요" 또는 "그 장소가 지금 지도에 없어요"입니다.
         // 서버가 준 문구를 그대로 씁니다.
         if (!response.ok) return { ok: false, message: await readMessage(response) };
@@ -182,7 +182,7 @@ export function createAdminApi({ config, session, onSession }: AdminApiDeps): Ad
       try {
         const response = await send(`/api/admin/reviews?status=${kind}`);
         if (!response) return expired();
-        if (response.status === 401 || response.status === 403) return expired();
+        if (response.status === 401 || response.status === 403) return refused(response);
         if (!response.ok) return { ok: false, message: await readMessage(response) };
 
         /*
@@ -207,7 +207,7 @@ export function createAdminApi({ config, session, onSession }: AdminApiDeps): Ad
           body: JSON.stringify(input),
         });
         if (!response) return expired();
-        if (response.status === 401 || response.status === 403) return expired();
+        if (response.status === 401 || response.status === 403) return refused(response);
         // 409는 "이 건은 이미 처리했어요"입니다. 서버가 준 문구를 그대로 씁니다.
         if (!response.ok) return { ok: false, message: await readMessage(response) };
 
@@ -225,7 +225,7 @@ export function createAdminApi({ config, session, onSession }: AdminApiDeps): Ad
           body: JSON.stringify(input),
         });
         if (!response) return expired();
-        if (response.status === 401 || response.status === 403) return expired();
+        if (response.status === 401 || response.status === 403) return refused(response);
         // 409는 "이 건은 이미 처리했어요"입니다. 서버가 준 문구를 그대로 씁니다.
         if (!response.ok) return { ok: false, message: await readMessage(response) };
 
@@ -245,14 +245,42 @@ function expired(): ApiResult<never> {
   return { ok: false, message: '다시 로그인해 주세요.', expired: true };
 }
 
+/**
+ * 막혔을 때 무엇이라고 답할지 정합니다.
+ *
+ * 403이 두 곳에서 옵니다. 우리 서버가 "관리자가 아니다"라고 답하는 것과,
+ * Vercel 방화벽이 속도 제한에 걸린 요청을 잘라내는 것입니다. 방화벽 쪽까지
+ * 만료로 읽으면 승인 화면을 빠르게 넘기던 관리자가 예고 없이 로그인 화면으로
+ * 튕기고, 다시 로그인해도 같은 일이 반복됩니다. 원인이 속도 제한인 줄은
+ * 짐작할 길이 없습니다.
+ *
+ * 본문이 둘을 가릅니다. 우리 서버는 어느 경로로 거절하든 {message}를 담은
+ * JSON을 보내는데, 방화벽은 우리 코드에 닿기 전에 자르므로 그 모양일 수가
+ * 없습니다.
+ *
+ * 401은 우리 서버만 보냅니다. 방화벽은 403으로 막습니다.
+ */
+async function refused(response: Response): Promise<ApiResult<never>> {
+  if (response.status === 401) return expired();
+
+  return (await ourMessage(response)) === null
+    ? { ok: false, message: '너무 빠르게 여러 번 눌렀어요. 잠시 뒤 다시 해주세요.' }
+    : expired();
+}
+
 /** 서버가 무엇이 문제인지 한국어로 알려주면 그대로 전합니다. */
 async function readMessage(response: Response): Promise<string> {
+  return (await ourMessage(response)) ?? '문제가 생겼어요. 잠시 뒤 다시 시도해주세요.';
+}
+
+/** 우리 서버가 만든 응답이면 그 문구, 아니면 null. */
+async function ourMessage(response: Response): Promise<string | null> {
   try {
     const body: unknown = await response.json();
     const message = (body as { message?: unknown })?.message;
-    if (typeof message === 'string' && message.length > 0) return message;
+    return typeof message === 'string' && message.length > 0 ? message : null;
   } catch {
     // 본문이 JSON이 아닙니다. 우리 서버가 만든 응답이 아닙니다.
+    return null;
   }
-  return '문제가 생겼어요. 잠시 뒤 다시 시도해주세요.';
 }

@@ -160,6 +160,43 @@ describe('토큰이 만료되면', () => {
   });
 });
 
+/**
+ * 방화벽도 403으로 막습니다.
+ *
+ * 우리 서버의 "관리자가 아니다"와 상태 번호가 같아서, 본문으로 가릅니다.
+ * 방화벽은 우리 코드에 닿기 전에 자르므로 {message}를 담은 JSON일 수가
+ * 없습니다.
+ */
+const blocked = () => ({
+  ok: false,
+  status: 403,
+  json: async () => {
+    throw new Error('JSON이 아닙니다');
+  },
+});
+
+describe('속도 제한에 걸리면', () => {
+  it('로그인 만료로 다루지 않는다', async () => {
+    const { api } = setup(server(blocked()));
+
+    const result = await api.fetchQueue('pending');
+
+    // 만료로 읽으면 승인 화면을 넘기던 관리자가 예고 없이 로그인 화면으로
+    // 튕기고, 다시 로그인해도 같은 일이 반복됩니다.
+    expect(result).not.toHaveProperty('expired');
+    expect(result).toMatchObject({ ok: false, message: expect.stringContaining('잠시 뒤') });
+  });
+
+  it('판정에서도 마찬가지다', async () => {
+    const { api } = setup(server(blocked()));
+
+    const result = await api.decide({ id: '37eb2ee8', from: 'pending', decision: 'approve' });
+
+    expect(result).not.toHaveProperty('expired');
+    expect(result).toMatchObject({ ok: false, message: expect.stringContaining('잠시 뒤') });
+  });
+});
+
 describe('decide', () => {
   it('내가 본 상태를 함께 보낸다', async () => {
     const fetchMock = server(json(200, { message: '처리했어요.' }));
