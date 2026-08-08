@@ -26,10 +26,13 @@ import { GLYPH_TRANSFORM, PIN_BODY_PATH, PIN_CONTACT, PIN_VIEWBOX } from '../src
  * ink 안쪽 선, 발밑 그림자. 비슷하게 새로 그리면 카드의 핀과 앱을 열었을 때의
  * 핀이 미묘하게 달라지고, 그 어긋남은 설명할 수 없는 값싼 느낌으로 남습니다.
  *
- * ---- 가운데를 비워둡니다 ----
+ * ---- 그림에 글자를 넣지 않습니다 ----
  *
- * 어떤 메신저는 카드를 가로로 자릅니다. 이름을 한가운데 두고 핀을 바깥으로
- * 돌리면, 잘려도 이름이 남습니다.
+ * 이름과 설명은 카드에 글자로 따로 붙습니다. 그림에까지 얹으면 같은 말이
+ * 두 번 나오고, 그러자고 판을 깔면 그 판이 정작 보여줘야 할 지도를 덮습니다.
+ *
+ * 글자가 없으니 어디를 잘라도 잃을 것이 없습니다. 대신 핀을 한쪽에 몰지
+ * 않고 고르게 흩습니다 -- 가운데만 남겨도, 한쪽만 남겨도 지도로 보입니다.
  */
 
 const WIDTH = 1200;
@@ -39,7 +42,6 @@ const HEIGHT = 630;
  * src/index.css의 값입니다. CSS 변수는 이 밖에서 안 읽혀서 옮겨 적습니다.
  * appIcons.ts가 --brand를 옮겨 적는 것과 같은 이유입니다.
  */
-const BRAND = '#d62b6e';
 const SURFACE_MAP = '#f8f8f8';
 const PARK = '#d8efc9';
 const WATER = '#cfe4fb';
@@ -53,27 +55,23 @@ const CATEGORIES = [
   { glyph: 'bag', tint: '#f6d9e6', hi: '#fbecf2', ink: '#7d1f45' },
 ] as const;
 
-/** 핀이 놓이는 자리와 크기. 가운데 이름 판을 피해 바깥으로 돌립니다. */
-const PLACED = [
-  { at: 0, x: 96, y: 96, h: 132 },
-  { at: 1, x: 396, y: 44, h: 116 },
-  { at: 2, x: 800, y: 52, h: 124 },
-  { at: 3, x: 1032, y: 176, h: 112 },
-  { at: 4, x: 152, y: 452, h: 124 },
-  { at: 1, x: 604, y: 500, h: 108 },
-  { at: 0, x: 966, y: 466, h: 128 },
-];
-
-const TITLE = '런던 나들이';
-
 /**
- * 짧게 씁니다. description을 그대로 옮기지 않습니다.
+ * 핀이 놓이는 자리와 크기.
  *
- * 카드에는 og:title과 og:description이 글자로 따로 붙습니다. 그림에까지 같은
- * 문장을 넣으면 한 카드에서 같은 말을 세 번 읽게 됩니다. 카드가 폭 300px로
- * 줄면 긴 문장은 어중간한 데서 접히기도 합니다.
+ * 줄을 맞추지 않습니다. 격자로 두면 지도가 아니라 표로 보입니다. 크기도
+ * 조금씩 다릅니다 -- 같으면 무늬가 되고, 다르면 멀고 가까운 것이 됩니다.
  */
-const TAGLINE = '아이와 함께 갈 만한 곳';
+const PLACED = [
+  { at: 1, x: 232, y: 74, h: 122 },
+  { at: 3, x: 622, y: 52, h: 132 },
+  { at: 2, x: 978, y: 96, h: 116 },
+  { at: 0, x: 62, y: 254, h: 136 },
+  { at: 4, x: 442, y: 232, h: 152 },
+  { at: 1, x: 828, y: 268, h: 126 },
+  { at: 3, x: 254, y: 438, h: 124 },
+  { at: 0, x: 618, y: 462, h: 118 },
+  { at: 2, x: 962, y: 434, h: 130 },
+];
 
 /** 길이 지나는 자리. 겹을 두 번 그리므로 한 곳에 적어둡니다. */
 const ROADS = [
@@ -130,35 +128,11 @@ function marker({ at, x, y, h }: (typeof PLACED)[number]): string {
   </svg>`;
 }
 
-const html = `<style>
-  html, body { margin: 0; }
-  body {
-    width: ${WIDTH}px; height: ${HEIGHT}px; position: relative; overflow: hidden;
-    font-family: system-ui, sans-serif;
-  }
-  svg.map { position: absolute; inset: 0; }
-  .plate {
-    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    background: ${BRAND}; color: #fff; border-radius: 34px;
-    padding: 42px 72px 48px; text-align: center;
-    /* 지도 위에 얹힌 것으로 보이게 합니다. 그림자가 없으면 구멍처럼 보입니다. */
-    box-shadow: 0 18px 44px rgba(58, 40, 64, 0.28);
-    /* 한국어는 낱자 사이 아무 데서나 접힙니다. 없으면 어절 한가운데가 끊깁니다. */
-    word-break: keep-all;
-  }
-  /*
-   * 이름은 한 줄로 둡니다. 접히면 판이 세로로 커져 지도를 그만큼 덮고,
-   * 카드가 작아졌을 때 두 줄이 뭉쳐 한 덩어리로 보입니다.
-   */
-  h1 { margin: 0; font-size: 84px; font-weight: 700; letter-spacing: -0.03em; white-space: nowrap; }
-  /* 부제는 흐리게 둡니다. 같은 흰색이면 제목과 무게가 같아져 둘 다 안 읽힙니다. */
-  p { margin: 14px 0 0; font-size: 36px; font-weight: 500; opacity: 0.9; }
-</style>
-<svg class="map" xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}">
+const html = `<style>html, body { margin: 0; }</style>
+<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}">
   ${mapLayer()}
   ${PLACED.map(marker).join('')}
-</svg>
-<div class="plate"><h1>${TITLE}</h1><p>${TAGLINE}</p></div>`;
+</svg>`;
 
 /** appIcons.ts와 같은 이유로 있는 브라우저를 직접 가리킵니다. */
 const CHROMIUM_PATH = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
