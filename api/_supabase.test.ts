@@ -2,6 +2,7 @@ import {
   insertApprovedPlace,
   insertPlace,
   readSupabaseConfig,
+  removePhotos,
   listPendingPhotos,
   selectPlaces,
   updatePlace,
@@ -343,5 +344,40 @@ describe('listPendingPhotos', () => {
     vi.stubGlobal('fetch', async () => ({ ok: false, status: 404, json: async () => ({}) }));
 
     await expect(listPendingPhotos(config, 'b')).resolves.toMatchObject({ ok: false });
+  });
+});
+
+describe('removePhotos', () => {
+  it('보낸 경로를 지우고 지워진 수를 돌려준다', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => [{ name: 'a.jpg' }, { name: 'b.jpg' }],
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await removePhotos(config, 'place-photos-pending', ['a.jpg', 'b.jpg']);
+
+    expect(result).toEqual({ ok: true, removed: 2 });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { method: string; body: string }];
+    expect(url).toBe('https://project.supabase.co/storage/v1/object/place-photos-pending');
+    expect(init.method).toBe('DELETE');
+    expect(JSON.parse(init.body)).toEqual({ prefixes: ['a.jpg', 'b.jpg'] });
+  });
+
+  it('지울 것이 없으면 아예 부르지 않는다', async () => {
+    // 저장소가 "아무것도 안 지정한 삭제"를 어떻게 읽는지에 안전을 맡기지
+    // 않습니다.
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(removePhotos(config, 'b', [])).resolves.toEqual({ ok: true, removed: 0 });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('거절당하면 사유를 남긴다', async () => {
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 403, json: async () => ({}) }));
+
+    await expect(removePhotos(config, 'b', ['a.jpg'])).resolves.toMatchObject({ ok: false });
   });
 });

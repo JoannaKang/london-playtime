@@ -417,6 +417,45 @@ export async function listPendingPhotos(
   return { ok: true, objects };
 }
 
+/**
+ * 파일을 지웁니다. 되돌릴 수 없습니다.
+ *
+ * 무엇을 지울지는 여기서 정하지 않습니다. 부르는 쪽이 pickExpired로 고른
+ * 목록을 그대로 넘깁니다 -- 판단과 실행을 붙여두면 판단을 시험해 볼 방법이
+ * 없어지고, 시험하지 못한 채로 도는 삭제 코드는 언젠가 한 번 크게 틀립니다.
+ *
+ * 빈 목록이면 부르지 않습니다. 저장소가 "아무것도 안 지정한 삭제"를 어떻게
+ * 읽는지에 우리 안전을 맡길 이유가 없습니다.
+ */
+export async function removePhotos(
+  config: SupabaseConfig,
+  bucket: string,
+  paths: string[],
+): Promise<{ ok: true; removed: number } | { ok: false; detail: string }> {
+  if (paths.length === 0) return { ok: true, removed: 0 };
+
+  try {
+    const response = await fetch(`${config.url}/storage/v1/object/${bucket}`, {
+      method: 'DELETE',
+      headers: {
+        'content-type': 'application/json',
+        apikey: config.secretKey,
+        authorization: `Bearer ${config.secretKey}`,
+      },
+      body: JSON.stringify({ prefixes: paths }),
+    });
+
+    if (!response.ok) return { ok: false, detail: await readError(response) };
+
+    // 실제로 지워진 것을 돌려줍니다. 보낸 수와 다를 수 있습니다 -- 그새
+    // 다른 경로로 옮겨졌거나 이미 없는 것이 섞이면 그렇습니다.
+    const rows: unknown = await response.json();
+    return { ok: true, removed: Array.isArray(rows) ? rows.length : 0 };
+  } catch (error) {
+    return { ok: false, detail: `요청 실패: ${describe(error)}` };
+  }
+}
+
 /** 한 쪽에 몇 개까지. 저장소가 받는 최대에 맞춥니다. */
 const LIST_PAGE = 1000;
 
