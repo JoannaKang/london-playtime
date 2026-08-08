@@ -188,3 +188,22 @@ describe('validateDraft', () => {
     expect(result.value).not.toHaveProperty('id');
   });
 });
+
+describe('링크 스킴', () => {
+  it('도메인만 적어도 통과한다', () => {
+    /*
+     * 이걸 거절하면 보내기가 조용히 죽습니다. 실제로 한 사용자가 여기
+     * 갇혔습니다 -- 확인 화면에는 링크 칸이 없어서 오류가 보이지도 않았습니다.
+     */
+    const result = check({ link: 'whatmothermade.co.uk' });
+
+    expect(result.fieldErrors.link).toBeUndefined();
+  });
+
+  it('위험한 스킴은 여전히 거절한다', () => {
+    // withScheme이 스킴 있는 값에 손대지 않아서 그 모양 그대로 걸립니다.
+    const result = check({ link: 'javascript:alert(1)' });
+
+    expect(result.fieldErrors.link).toBeTruthy();
+  });
+});

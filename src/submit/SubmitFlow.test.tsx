@@ -620,11 +620,14 @@ describe('주소와 핀이 어긋난 채로 못 넘어간다', () => {
 });
 
 describe('보내기가 조용히 죽지 않는다', () => {
-  /** 사람들이 실제로 붙여넣는 모양입니다. https:// 를 떼고 옵니다. */
-  const BARE_LINK = 'instagram.com/reel/abc123';
+  /*
+   * 스킴만 빠진 주소는 이제 통과합니다(withScheme). 여기서 쓸 것은 채워도
+   * 안 되는 것이라야 해서, 눌리면 코드가 도는 쪽을 씁니다.
+   */
+  const BAD_LINK = 'javascript:alert(1)';
 
   it('모양이 틀린 링크는 그 칸이 보이는 단계에서 막는다', async () => {
-    setup(seed({ ...NAMED, ...PLACED, link: BARE_LINK }));
+    setup(seed({ ...NAMED, ...PLACED, link: BAD_LINK }));
 
     await next();
 

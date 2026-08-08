@@ -1,7 +1,7 @@
 import type { AttributeValue } from './attributeValue';
 import type { Coordinates } from './place';
 import type { PlaceDraft } from './placeDraft';
-import { checkLink, MAX_LINK } from './placeLink.js';
+import { checkLink, withScheme, MAX_LINK } from './placeLink.js';
 import { checkProse, MAX_PROSE } from './proseText.js';
 import { isInsideServiceArea, SERVICE_RADIUS_KM } from './serviceArea.js';
 import type { AttributeDefinition, Category } from './taxonomy';
@@ -102,7 +102,18 @@ export function validateDraft(
    * 적었는데 모양이 틀렸을 때만 말합니다. 안 적은 것과 잘못 적은 것을
    * 같이 다루면, 대다수인 "안 적은 사람"이 오류를 보게 됩니다.
    */
-  const linkProblem = link === '' ? null : checkLink(link);
+  /*
+   * 스킴을 채워서 봅니다.
+   *
+   * 사람들은 `whatmothermade.co.uk`처럼 도메인만 붙여넣습니다. 주소창도
+   * 메신저도 그렇게 받아주니 실수가 아니라 기본값에 가깝습니다. 저장할 때
+   * readLink가 어차피 같은 방식으로 채우므로, 여기서만 엄격하면 저장할 수
+   * 있는 값을 폼이 거절하는 꼴이 됩니다.
+   *
+   * 위험한 스킴은 그대로 걸립니다. withScheme은 스킴이 있는 값에 손대지
+   * 않아서 `javascript:`는 여기까지 그 모양으로 옵니다.
+   */
+  const linkProblem = link === '' ? null : checkLink(withScheme(link));
   if (linkProblem === 'long') fieldErrors.link = `주소가 너무 길어요. ${MAX_LINK}자까지 돼요.`;
   else if (linkProblem)
     fieldErrors.link = 'https:// 로 시작하는 주소를 넣어주세요. 인스타 릴스나 홈페이지요.';
