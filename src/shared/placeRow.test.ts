@@ -1,4 +1,4 @@
-import { toPlaceRecord, toPlaceRecords } from './placeRow';
+import { toPlaceLinks, toPlaceRecord, toPlaceRecords } from './placeRow';
 
 /** Supabase가 돌려주는 모양 그대로입니다. */
 const row = {
@@ -176,5 +176,39 @@ describe('toPlaceRecord 링크', () => {
 
     // undefined를 값으로 넣지 않습니다. 없는 것과 빈 것은 다릅니다.
     expect('thumbPath' in (record?.links?.[0] ?? {})).toBe(false);
+  });
+});
+
+describe('toPlaceLinks', () => {
+  const link = (url: string) => toPlaceLinks([{ url, kind: 'page' }]);
+
+  it('평범한 주소는 그대로 통과한다', () => {
+    expect(link('https://www.instagram.com/reel/abc/')).toHaveLength(1);
+  });
+
+  it('실행되는 스킴을 버린다', () => {
+    /*
+     * 이 값은 곧장 시트의 a 태그 href로 들어갑니다. 저장할 때 이미
+     * 걸렀지만, 여기가 읽는 것은 사용자가 보낸 값이 아니라 데이터베이스에
+     * 있는 값입니다 -- 대시보드에서 한 줄 고치는 길이 늘 열려 있습니다.
+     */
+    expect(link('javascript:alert(1)')).toEqual([]);
+    expect(link('data:text/html,<script>alert(1)</script>')).toEqual([]);
+    expect(link('vbscript:msgbox(1)')).toEqual([]);
+  });
+
+  it('주소 모양이 아닌 것도 버린다', () => {
+    expect(link('그냥 글자')).toEqual([]);
+    expect(link('https://')).toEqual([]);
+  });
+
+  it('성한 것과 이상한 것이 섞여 오면 성한 것만 남긴다', () => {
+    const links = toPlaceLinks([
+      { url: 'javascript:alert(1)' },
+      { url: 'https://www.hackney.gov.uk/libraries' },
+    ]);
+
+    expect(links).toHaveLength(1);
+    expect(links[0].url).toBe('https://www.hackney.gov.uk/libraries');
   });
 });

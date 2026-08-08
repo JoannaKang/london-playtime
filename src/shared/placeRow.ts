@@ -1,5 +1,5 @@
 import type { AttributeValue } from './attributeValue';
-import { linkKind, type PlaceLink } from './placeLink.js';
+import { checkLink, linkKind, type PlaceLink } from './placeLink.js';
 import {
   CURRENT_PLACE_SCHEMA_VERSION,
   type Place,
@@ -130,6 +130,17 @@ function photos(raw: unknown): PlacePhoto[] {
  * 하나 서 있게 됩니다. kind는 저장할 때 정해두지만, 못 믿을 값이 오면
  * 호스트로 다시 판단합니다 -- 화면이 'video'를 믿고 재생 표시를 얹는데
  * 그게 카운슬 사이트면 눌러도 영상이 없습니다.
+ *
+ * ---- 주소를 여기서 한 번 더 봅니다 ----
+ *
+ * 저장할 때 이미 readLink가 걸렀습니다. 그런데 이 함수가 읽는 것은 사용자가
+ * 보낸 값이 아니라 **데이터베이스에 있는 값**이고, 그 사이에 쓰기 경로를
+ * 안 지나는 길이 여럿 있습니다 -- 대시보드에서 한 줄 고치는 것, 가져오기
+ * 스크립트, 앞으로 생길 다른 경로.
+ *
+ * 그리고 여기서 나온 값은 곧장 시트의 a 태그 href로 들어갑니다.
+ * `javascript:`가 한 번이라도 들어오면 누르는 사람의 브라우저에서 실행됩니다.
+ * 방어선이 쓰기 경로 하나뿐이면 그 하나가 뚫린 날이 곧 사고 난 날입니다.
  */
 export function toPlaceLinks(raw: unknown): PlaceLink[] {
   if (!Array.isArray(raw)) return [];
@@ -139,7 +150,9 @@ export function toPlaceLinks(raw: unknown): PlaceLink[] {
     const { url, kind, thumbPath, title } = item as Record<string, unknown>;
 
     const source = text(url);
-    if (!source) return [];
+    // 그릴 수 없는 것보다 안 그리는 편이 낫습니다. 카드 하나가 비는 것과
+    // 누르면 코드가 도는 것 중에는 비교할 것이 없습니다.
+    if (!source || checkLink(source)) return [];
 
     const path = text(thumbPath);
     const caption = text(title);
