@@ -481,6 +481,21 @@ async function captureSubmitFlow(context: BrowserContext, page: Page) {
   await shoot(page, '05-submit-basics');
 
   /*
+   * 주소를 손으로 적은 뒤 핀을 안 맞춘 채 넘어가려는 순간.
+   *
+   * 위에서 주소 칸을 직접 채웠으므로 지금이 정확히 그 상태입니다. 실제
+   * 사용자가 여기 있었습니다 -- 주소는 Middle Temple Ln인데 핀은 Hyde Park
+   * Corner에 있었고, 그대로 넘어갔습니다.
+   *
+   * 이 화면에는 그 대조 안내와 「이 주소로 찾기」가 함께 서 있습니다. 둘 다
+   * 주소 칸 아래에 얹히는 것이라, 눌리지 않는 자리로 밀려나거나 지도를
+   * 화면 밖으로 밀어내지 않는지가 여기서만 보입니다.
+   */
+  await page.getByRole('button', { name: '다음' }).click();
+  await page.waitForSelector('text=주소와 지도 상 핀 위치가');
+  await shoot(page, '05a-submit-pin-mismatch');
+
+  /*
    * 「장소 이름으로 구글에서 찾기」를 실제로 눌러봅니다.
    *
    * 이 화면의 분기 중 그림이 있는 것이 하나도 없었습니다. 그래서 결과 줄이
