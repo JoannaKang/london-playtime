@@ -436,6 +436,45 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     groupSlug: 'access',
     importance: 'primary',
   },
+  /*
+   * 유모차 반입 바로 뒤입니다. 둘 다 "내 유모차가 저 안에 있을 수 있나"를
+   * 묻는데, 답이 대수가 하나일 때와 여럿일 때 갈립니다. 붙여둬야 그 대비가
+   * 한 덩어리로 읽힙니다.
+   *
+   * 「그룹 모임」이라고 하지 않는 이유는 그 말이 인원수를 묻는 것처럼
+   * 들리기 때문입니다. 실제로 갈리는 것은 사람 수가 아니라 유모차가
+   * 차지하는 자리라, 선택지가 전부 유모차 대수로 적혀 있습니다.
+   *
+   * 예약 여부는 선택지에 넣지 않았습니다. 「미리 얘기하면 된다」는 다녀온
+   * 사람이 대개 모르는 값이고(그냥 갔으면 확인할 일이 없습니다), 모르는
+   * 것을 고르게 하면 추측이 정의의 권위를 입습니다. 그건 산문이 받습니다.
+   */
+  {
+    key: 'groupTable',
+    label: '여럿이 모이기',
+    type: 'select',
+    options: [
+      {
+        value: 'roomy',
+        label: '유모차 여러 대 세우고 앉을 수 있음',
+        shortLabel: '여럿 가능',
+        tone: 'positive',
+      },
+      { value: 'some', label: '두어 대까지는 괜찮음', shortLabel: '두어 대까지', tone: 'caution' },
+      { value: 'tight', label: '여럿이 앉기는 어려움', shortLabel: '여럿은 어려움', tone: 'negative' },
+    ],
+    categorySlugs: ['restaurant', 'cafe'],
+    order: 2,
+    isActive: true,
+    showInFilter: true,
+    groupSlug: 'access',
+    /*
+     * 접지 않습니다. 다녀온 사람은 자리를 눈으로 봤으니 확실히 알지만,
+     * 접어두면 적을 일 자체가 없습니다. 그러면 정작 여럿이 만날 곳을
+     * 찾을 때 필터에 값이 하나도 안 걸립니다.
+     */
+    importance: 'primary',
+  },
   {
     key: 'liftAccess',
     label: '엘리베이터',
