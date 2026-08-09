@@ -241,7 +241,15 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
-  margin: 0;
+  /*
+   * 버튼과 띄웁니다.
+   *
+   * 0으로 뒀더니 상자 아래 선과 버튼이 붙어서, 상자가 버튼의 머리처럼
+   * 보였습니다. 안내문(__note)의 8px보다 넓은 것은 이쪽이 글이 아니라
+   * 면이기 때문입니다 -- 면과 면 사이는 글줄 사이보다 넓어야 둘이
+   * 따로 읽힙니다.
+   */
+  margin: 0 0 var(--space-3);
   padding: var(--space-3);
   border-radius: var(--radius-md);
   /* 위험색을 아주 옅게 깐 바닥. 글자와 6:1 위로 유지됩니다. */
