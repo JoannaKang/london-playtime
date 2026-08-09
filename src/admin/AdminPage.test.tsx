@@ -65,6 +65,7 @@ const quietReviews = {
   decideReview: async () => ({ ok: true as const, value: undefined }),
   fetchEdits: async () => ({ ok: true as const, value: [] }),
   decideEdit: async () => ({ ok: true as const, value: undefined }),
+  revise: async () => ({ ok: true as const, value: undefined }),
 };
 
 const correction: QueuedEdit = {
@@ -244,6 +245,7 @@ describe('AdminPage', () => {
         decideReview: async () => ({ ok: true, value: undefined }),
         fetchEdits: async () => ({ ok: true, value: [] }),
         decideEdit: async () => ({ ok: true, value: undefined }),
+        revise: async () => ({ ok: true as const, value: undefined }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -268,6 +270,7 @@ describe('AdminPage', () => {
         decideReview: async () => ({ ok: true, value: undefined }),
         fetchEdits: async () => ({ ok: true, value: [] }),
         decideEdit: async () => ({ ok: true, value: undefined }),
+        revise: async () => ({ ok: true as const, value: undefined }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -293,6 +296,7 @@ describe('AdminPage', () => {
         decideReview: async () => ({ ok: true, value: undefined }),
         fetchEdits,
         decideEdit: async () => ({ ok: true, value: undefined }),
+        revise: async () => ({ ok: true as const, value: undefined }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -315,6 +319,7 @@ describe('AdminPage', () => {
         decideReview: async () => ({ ok: true, value: undefined }),
         fetchEdits: async () => ({ ok: true, value: [correction] }),
         decideEdit,
+        revise: async () => ({ ok: true as const, value: undefined }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -349,6 +354,7 @@ describe('AdminPage', () => {
         decideReview: async () => ({ ok: true, value: undefined }),
         fetchEdits,
         decideEdit: async () => ({ ok: true, value: undefined }),
+        revise: async () => ({ ok: true as const, value: undefined }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -376,6 +382,7 @@ describe('AdminPage', () => {
         decideReview: async () => ({ ok: true, value: undefined }),
         fetchEdits: async () => ({ ok: true, value: [correction] }),
         decideEdit: async () => ({ ok: false, message: '그 장소가 지금 지도에 없어요.' }),
+        revise: async () => ({ ok: true as const, value: undefined }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });
@@ -400,6 +407,7 @@ describe('AdminPage', () => {
         decideReview,
         fetchEdits: async () => ({ ok: true, value: [] }),
         decideEdit: async () => ({ ok: true, value: undefined }),
+        revise: async () => ({ ok: true as const, value: undefined }),
       }),
     });
     await screen.findByRole('heading', { name: 'Scenery' });

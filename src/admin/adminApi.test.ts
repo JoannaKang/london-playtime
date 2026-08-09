@@ -376,3 +376,67 @@ describe('decideReview', () => {
     expect(result).toMatchObject({ ok: false, message: expect.stringContaining('연결이 끊겼어요') });
   });
 });
+
+describe('revise', () => {
+  const fix = {
+    id: '37eb2ee8',
+    name: 'Scenery Cafe',
+    address: '171 Union St, London SE1 0LN, UK',
+    summary: '스페셜티 커피 종류가 다양하고 테이블 간격이 넓어요.',
+    lat: 51.50366,
+    lng: -0.0993,
+  };
+
+  it('고친 값만 보낸다', async () => {
+    const fetchMock = server(json(200, { message: '고쳤어요.' }));
+    const { api } = setup(fetchMock);
+
+    await api.revise(fix);
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/admin/revise');
+    // 판정과 섞이지 않습니다. 여기로 승인이 새면 "고쳤으니 맞겠지"로
+    // 넘어가는 길이 생깁니다.
+    expect(JSON.parse(init.body as string)).toEqual(fix);
+  });
+
+  it('검사에 걸린 이유를 그대로 전한다', async () => {
+    // 여기 오는 400은 등록 폼과 같은 검사에 걸린 것이라 이미 사용자에게
+    // 할 말로 쓰여 있습니다. 우리 문구로 덮으면 무엇을 고쳐야 하는지가
+    // 사라집니다.
+    const { api } = setup(server(json(400, { message: '장소 이름이 필요해요.' })));
+
+    await expect(api.revise({ ...fix, name: '' })).resolves.toMatchObject({
+      ok: false,
+      message: '장소 이름이 필요해요.',
+    });
+  });
+
+  it('그새 판정이 끝났으면 서버 문구를 그대로 전한다', async () => {
+    const { api } = setup(server(json(409, { message: '이 건은 이미 처리했어요.' })));
+
+    await expect(api.revise(fix)).resolves.toMatchObject({
+      ok: false,
+      message: '이 건은 이미 처리했어요.',
+    });
+  });
+
+  it('속도 제한을 로그인 만료로 다루지 않는다', async () => {
+    // 방화벽이 자른 403입니다. 만료로 읽으면 빠르게 훑던 관리자가 예고
+    // 없이 로그인 화면으로 튕깁니다.
+    const { api } = setup(
+      server({
+        ok: false,
+        status: 403,
+        json: async () => {
+          throw new Error('JSON이 아닙니다');
+        },
+      }),
+    );
+
+    const result = await api.revise(fix);
+
+    expect(result).toMatchObject({ ok: false, message: expect.stringContaining('잠시 뒤') });
+    expect(result).not.toHaveProperty('expired');
+  });
+});

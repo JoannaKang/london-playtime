@@ -65,6 +65,25 @@ export interface ReviewDecideInput {
   keepPhotos?: string[];
 }
 
+/**
+ * 승인 화면에서 고쳐 보내는 값.
+ *
+ * from이 없습니다. 판정과 달리 "내가 보고 있던 상태"를 고를 여지가 없어서
+ * 서버가 pending으로 못 박고 있습니다 -- 승인된 장소를 고치는 길은 정정
+ * 줄 하나입니다.
+ *
+ * status도 없습니다. 고치기와 승인은 다른 동작이고, 보낼 수 있게 두면
+ * 언젠가 보냅니다.
+ */
+export interface ReviseInput {
+  id: string;
+  name: string;
+  address: string;
+  summary: string;
+  lat: number;
+  lng: number;
+}
+
 export type ApiResult<T> =
   | { ok: true; value: T; /** ?debug일 때만. 서버가 무엇을 받았는지. */ debug?: unknown }
   | { ok: false; message: string; /** 다시 로그인해야 하는 상황인지. */ expired?: boolean };
@@ -72,6 +91,7 @@ export type ApiResult<T> =
 export interface AdminApi {
   fetchQueue: (kind: 'pending' | 'reviewed') => Promise<ApiResult<PlaceRecord[]>>;
   decide: (input: DecideInput) => Promise<ApiResult<void>>;
+  revise: (input: ReviseInput) => Promise<ApiResult<void>>;
   fetchReviews: (kind: 'pending' | 'reviewed') => Promise<ApiResult<QueuedReview[]>>;
   decideReview: (input: ReviewDecideInput) => Promise<ApiResult<void>>;
   fetchEdits: (kind: 'pending' | 'reviewed') => Promise<ApiResult<QueuedEdit[]>>;
@@ -227,6 +247,30 @@ export function createAdminApi({ config, session, onSession }: AdminApiDeps): Ad
         if (!response) return expired();
         if (response.status === 401 || response.status === 403) return refused(response);
         // 409는 "이 건은 이미 처리했어요"입니다. 서버가 준 문구를 그대로 씁니다.
+        if (!response.ok) return { ok: false, message: await readMessage(response) };
+
+        return { ok: true, value: undefined };
+      } catch {
+        return { ok: false, message: '연결이 끊겼어요. 다시 시도해주세요.' };
+      }
+    },
+
+    async revise(input) {
+      try {
+        const response = await send('/api/admin/revise', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(input),
+        });
+        if (!response) return expired();
+        if (response.status === 401 || response.status === 403) return refused(response);
+        /*
+         * 400도 서버가 준 문구를 그대로 씁니다.
+         *
+         * 여기 오는 400은 등록 폼과 같은 검사에 걸린 것이라, 이미 사용자에게
+         * 할 말로 쓰여 있습니다. 「문제가 생겼어요」로 덮으면 무엇을 고쳐야
+         * 하는지가 사라집니다.
+         */
         if (!response.ok) return { ok: false, message: await readMessage(response) };
 
         return { ok: true, value: undefined };
