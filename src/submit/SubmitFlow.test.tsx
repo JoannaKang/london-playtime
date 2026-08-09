@@ -636,3 +636,75 @@ describe('보내기가 조용히 죽지 않는다', () => {
     expect(screen.getByRole('heading', { name: '어떤 곳이에요?' })).toBeInTheDocument();
   });
 });
+
+describe('SubmitFlow 분류를 바꿨을 때', () => {
+  /** 카페로 「유모차 반입」을 답해둔 초안. 카페에만 있는 속성입니다. */
+  const answeredAsCafe = () =>
+    seed({
+      ...PLACED,
+      name: 'Scenery Cafe',
+      categorySlug: 'cafe',
+      summary: '테이블 사이가 넓어서 유모차를 옆에 세워둘 수 있어요.',
+      attributes: { strollerIndoor: 'welcome', changingTable: true },
+      pinSetAfterAddress: true,
+      addressFromSearch: true,
+    });
+
+  it('앞 분류에서만 묻던 답을 버린다', async () => {
+    const storage = answeredAsCafe();
+    setup(storage);
+
+    await userEvent.click(screen.getByRole('radio', { name: /공원/ }));
+
+    // 공원 폼에는 유모차 반입 칸이 없습니다. 남겨두면 어디에도 안 보이는
+    // 값이 검증에만 걸려서, 고칠 칸이 없는 채로 보내기가 막힙니다.
+    expect(readDraft(storage).attributes).toEqual({ changingTable: true });
+  });
+
+  it('버리고 나면 보낼 수 있다', async () => {
+    const { onSubmit } = setup(answeredAsCafe());
+
+    await userEvent.click(screen.getByRole('radio', { name: /공원/ }));
+    await goToLastStep();
+    await next();
+
+    // 이 자리에서 「유모차 반입은(는) 이 카테고리에 쓸 수 없습니다」로
+    // 막혔습니다. 그 칸은 어느 단계에도 없어서 빠져나올 수 없었습니다.
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0].attributes).toEqual({ changingTable: true });
+  });
+
+  it('공통 속성의 답은 분류를 바꿔도 남는다', async () => {
+    const storage = answeredAsCafe();
+    setup(storage);
+
+    // 기저귀 갈이대는 어느 분류에서나 묻습니다. 버릴 이유가 없습니다.
+    for (const label of [/도서관/, /실내놀이터/, /레스토랑/]) {
+      await userEvent.click(screen.getByRole('radio', { name: label }));
+      expect(readDraft(storage).attributes.changingTable).toBe(true);
+    }
+  });
+
+  it('되살린 초안에 정의가 없어진 키가 있어도 막히지 않는다', async () => {
+    /*
+     * 두 번째 문입니다. 속성 이름을 바꾸거나 지우고 배포하면, 어제 적다
+     * 만 사람의 초안에 그 키가 그대로 남아 있습니다. 그 사람은 분류를
+     * 안 바꿔도 같은 막다른 길에 들어섭니다 -- 위쪽 갈래(분류 바꾸기)를
+     * 지나지 않으니까요.
+     */
+    const storage = seed({
+      ...PLACED,
+      ...NAMED,
+      pinSetAfterAddress: true,
+      addressFromSearch: true,
+      attributes: { 사라진속성: true, changingTable: false },
+    });
+    const { onSubmit } = setup(storage);
+
+    await goToLastStep();
+    await next();
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0][0].attributes).toEqual({ changingTable: false });
+  });
+});

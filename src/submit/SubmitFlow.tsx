@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Coordinates, Place } from '../shared/place';
 import { emptyDraft, type PlaceDraft } from '../shared/placeDraft';
+import { keepUsableAttributes } from '../shared/attributesForCategory';
 import type { AttributeDefinition, Category } from '../shared/taxonomy';
 import { validateDraft, type DraftField, type ValidatedDraft } from '../shared/validateDraft';
 import type { PlaceFinder } from './findPlaceByName';
@@ -181,7 +182,26 @@ export function SubmitFlow({
   }, [closable]);
 
   const patch = (changes: Partial<PlaceDraft>) => {
-    setDraft((current) => ({ ...current, ...changes }));
+    setDraft((current) => {
+      const next = { ...current, ...changes };
+      if (changes.categorySlug === undefined) return next;
+
+      /*
+       * 분류가 바뀌면 그 분류에서 답할 수 없게 된 값을 버립니다.
+       *
+       * 안 버리면 그 값이 초안에 남는데, 화면은 새 분류의 칸만 그리니
+       * 어디에도 안 보입니다. 그런데 검증은 봅니다 -- 보내기가 막히고
+       * 막은 이유로 지목된 칸이 어느 단계에도 없는 상태가 됩니다.
+       * 초안이 저장소에 남아 폼을 닫았다 열어도 그대로입니다.
+       *
+       * 묻지 않고 버리는 이유는 이것이 사용자가 적은 값이 틀린 것이
+       * 아니라 우리가 만든 상태이기 때문입니다.
+       */
+      return {
+        ...next,
+        attributes: keepUsableAttributes(next.attributes, definitions, next.categorySlug),
+      };
+    });
     // 고치는 중인 칸의 오류는 즉시 거둡니다. 이미 고쳤는데도 빨간 글씨가
     // 남아 있으면 무엇이 문제인지 알 수 없습니다.
     setErrors((current) => {
@@ -191,7 +211,24 @@ export function SubmitFlow({
     });
   };
 
-  const result = validateDraft(draft, categories, definitions);
+  /*
+   * 검증도 정리한 값으로 합니다.
+   *
+   * 위에서 이미 버리는데 여기서 또 거릅니다. 들어오는 문이 둘이라서입니다 --
+   * 분류를 바꾸는 것 말고, **저장소에서 되살린 초안**이 있습니다. 속성
+   * 이름을 바꾸거나 지우고 배포하면 어제 적다 만 사람의 초안에 그 키가
+   * 그대로 남아 있는데, 그 사람은 분류를 안 바꿔도 같은 막다른 길에
+   * 들어섭니다. 위쪽 갈래는 그 길을 지나지 않습니다.
+   *
+   * 두 곳이 동시에 틀려야 사고가 나도록 둔 것이니 어느 한쪽도 걷어내지
+   * 마세요. 여기만 두면 AttributeStep이 값을 고칠 때마다 버린 키를 다시
+   * 초안에 넣고, 위만 두면 되살린 초안이 안 걸러집니다.
+   */
+  const result = validateDraft(
+    { ...draft, attributes: keepUsableAttributes(draft.attributes, definitions, draft.categorySlug) },
+    categories,
+    definitions,
+  );
 
   /*
    * 주소를 고친 뒤 핀을 안 맞춘 상태.
