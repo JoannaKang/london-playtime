@@ -369,8 +369,160 @@ async function capture() {
   await capturePins(page);
   await captureSubmitFlow(context, page);
   await capturePrivacy(context);
+  await captureAdminQueue(context);
 
   await browser.close();
+}
+
+/*
+ * 승인 줄에 서 있는 제출 둘.
+ *
+ * 우편번호 대조 결과가 서로 다릅니다. 이 화면의 분기가 거기 있는데,
+ * 어긋난 쪽만 그림으로 두면 통과한 쪽이 실제로 조용한지 아무도 못 봅니다 --
+ * 관리자는 그 침묵을 "기계가 확인했다"로 읽으므로, 침묵의 모양이 곧
+ * 이 화면의 약속입니다.
+ *
+ * 서버가 이미 화면이 쓰는 모양으로 바꿔서 보냅니다. 그래서 여기만
+ * camelCase입니다 -- PLACE_ROWS와 달리 이건 데이터베이스 행이 아닙니다.
+ *
+ * 등록 시각을 지금에서 빼서 만듭니다. 고정 시각으로 적으면 "3시간 전"이
+ * 실행할 때마다 자라서, 어제 그림과 오늘 그림을 나란히 놓고 비교할 수가
+ * 없습니다.
+ */
+const QUEUE_RECORDS = [
+  {
+    id: 'garden-room',
+    schemaVersion: 1,
+    name: 'The Garden Room at Middle Temple',
+    address: 'Middle Temple Ln, Temple, London EC4Y 9BT, UK',
+    location: { lat: 51.5008, lng: -0.1109 },
+    /*
+     * 핀은 램버스(SE1)에 찍혔는데 적은 주소는 템플(EC4Y)입니다.
+     *
+     * 실제로 있었던 어긋남입니다. 강 하나 차이라 지도만 봐서는 그럴듯해
+     * 보이고, 우편번호 앞자리를 나란히 놓아야 드러납니다.
+     */
+    geocodedAddress: 'Belvedere Rd, London SE1 7GQ, UK',
+    categorySlug: 'cafe',
+    summary:
+      '카페 내부에 에어컨이 있고 테이블 공간이 넓어요. 야외 정원이 있어서 아이들이 돌아다녀도 괜찮아요.',
+    attributes: {
+      strollerIndoor: 'welcome',
+      groupTable: 'roomy',
+      changingTable: true,
+      airConditioning: true,
+      kidsMenu: false,
+      noiseTolerance: 'moderate',
+    },
+    tags: [],
+    photos: [],
+    status: 'pending',
+    createdAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+    updatedAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+  },
+  {
+    /*
+     * 대조가 통과하고 채운 것도 적은 제출.
+     *
+     * 시설 정보를 일부러 둘만 채웠습니다. "8개 중 2개"가 화면에서 어떻게
+     * 읽히는지가 이 카드의 확인 대상입니다 -- 거절 사유 중 하나가 「정보가
+     * 부족함」이라, 분모와 분자가 판단의 재료입니다.
+     */
+    id: 'toconoco',
+    schemaVersion: 1,
+    name: 'Toconoco',
+    address: '28 Hertford Rd, London N1 5QT, UK',
+    location: { lat: 51.5391, lng: -0.0778 },
+    geocodedAddress: '28 Hertford Rd, London N1 5QT, UK',
+    categorySlug: 'cafe',
+    summary: '일본식 가정식 카페인데 아이 그릇을 따로 줘요. 안쪽에 앉으면 유모차를 세워둘 수 있어요.',
+    attributes: { strollerIndoor: 'folded', changingTable: false },
+    tags: [],
+    photos: [],
+    status: 'pending',
+    createdAt: new Date(Date.now() - 26 * 3_600_000).toISOString(),
+    updatedAt: new Date(Date.now() - 26 * 3_600_000).toISOString(),
+  },
+];
+
+/**
+ * 승인 화면. 지금까지 그림이 한 장도 없던 자리입니다.
+ *
+ * 이 화면은 소파에서 한 손으로 훑는 것을 전제로 만들어졌는데, 그 전제가
+ * 지켜지는지 — 판정 버튼이 엄지에 닿는 자리에 있고 그 위 내용이 잘리지
+ * 않는지 — 는 실제로 그려봐야 압니다. jsdom에는 높이가 없습니다.
+ *
+ * 새 탭에서 엽니다. 앞 촬영들이 지도 화면에 상태를 잔뜩 쌓아둔 채 끝나서,
+ * 여기서 주소를 옮기면 그게 전부 날아가 순서에 묶입니다.
+ */
+async function captureAdminQueue(context: BrowserContext) {
+  const page = await context.newPage();
+
+  /*
+   * 로그인을 통과시킵니다.
+   *
+   * 저장된 갱신용 토큰이 있으면 화면이 그것으로 다시 들어갑니다. 그 요청을
+   * 가로채 세션을 하나 만들어 줍니다 -- 확인하려는 것은 로그인이 아니라
+   * 그 뒤의 판정 화면입니다.
+   */
+  await page.addInitScript(() =>
+    localStorage.setItem('london-playtime.admin-refresh', 'screenshot-stub'),
+  );
+  await page.route('**/auth/v1/token*', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        access_token: 'screenshot-stub',
+        refresh_token: 'screenshot-stub',
+        user: { email: 'admin@example.com' },
+      }),
+    }),
+  );
+
+  // 다른 줄은 비워 둡니다. 여기서 보는 것은 장소 줄입니다.
+  await page.route('**/api/admin/reviews*', (route) => json(route, { reviews: [] }));
+  await page.route('**/api/admin/edits*', (route) => json(route, { edits: [] }));
+  await page.route('**/api/admin/queue*', (route) =>
+    json(route, {
+      places: new URL(route.request().url()).searchParams.get('status') === 'pending'
+        ? QUEUE_RECORDS
+        : [],
+    }),
+  );
+
+  await page.goto(`${BASE_URL}/admin`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.review-card');
+  await shoot(page, '20-admin-queue-mismatch');
+
+  /*
+   * 「나중에」로 다음 카드를 봅니다.
+   *
+   * 이 버튼은 데이터베이스를 건드리지 않고 줄 뒤로 보냅니다. 승인이나
+   * 거절로 넘기면 이 그림을 찍을 때마다 판정 요청이 나가고, 그러면
+   * 촬영 순서가 목의 응답에 묶입니다.
+   */
+  await page.getByRole('button', { name: '나중에' }).click();
+  await page.waitForSelector('text=Toconoco');
+  await shoot(page, '20a-admin-queue-match');
+
+  /*
+   * 거절 사유를 고르는 화면.
+   *
+   * 되돌릴 수 없는 쪽으로 가는 유일한 길인데 그림이 없었습니다. 여기서
+   * 보는 것은 알약 셋이 402px에서 한 줄에 들어가는지, 그리고 「취소」가
+   * 바로 앞 화면의 「승인」과 같은 자리에 오는지입니다 -- 위치 기억으로
+   * 누르는 상황에서 그 겹침이 이 화면의 안전장치입니다.
+   */
+  await page.getByRole('button', { name: '거절' }).click();
+  await page.waitForSelector('.review-card__reasons');
+  await shoot(page, '20b-admin-reject');
+
+  await page.close();
+}
+
+function json(route: { fulfill: (options: Record<string, unknown>) => void }, body: unknown) {
+  route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 }
 
 /**
