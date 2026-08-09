@@ -1,3 +1,4 @@
+import { unitLabel } from '../shared/validateAttributes';
 import type { AttributeDefinition, NumberFormat } from '../shared/taxonomy';
 import './AttributeTypedField.css';
 
@@ -12,15 +13,6 @@ import './AttributeTypedField.css';
  * "머무는 시간(분)"이 아닙니다. 단위는 값을 적을 때 붙는 것이지 이름의 일부가
  * 아니고, 나중에 표현 방식을 바꿔도 이름은 그대로여야 합니다.
  */
-
-/**
- * 화면이 아는 단위. 모르는 단위가 오면 suffix로 내려앉고, 그것도 없으면
- * 단위 없이 그립니다. 정의가 코드보다 먼저 늘어날 수 있어야 합니다.
- */
-const UNIT_LABEL: Record<string, string> = {
-  minute: '분',
-  gbp: '£',
-};
 
 export interface AttributeNumberFieldProps {
   definition: AttributeDefinition;
@@ -67,7 +59,7 @@ export function AttributeNumberField({
           onChange={(event) => handle(event.target.value)}
           aria-describedby={describedBy(definition, format)}
         />
-        {unitOf(format) && <span className="typed-field__unit">{unitOf(format)}</span>}
+        {unitLabel(format) && <span className="typed-field__unit">{unitLabel(format)}</span>}
       </div>
       {format?.approximate && (
         <p className="typed-field__hint" id={`${definition.key}-hint`}>
@@ -76,11 +68,6 @@ export function AttributeNumberField({
       )}
     </div>
   );
-}
-
-function unitOf(format: NumberFormat | undefined): string {
-  if (!format) return '';
-  return UNIT_LABEL[format.storedUnit] ?? format.suffix ?? '';
 }
 
 /** 힌트를 안 그렸는데 가리키면 스크린 리더가 빈 곳을 읽습니다. */
