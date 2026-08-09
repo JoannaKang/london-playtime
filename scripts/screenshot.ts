@@ -179,6 +179,42 @@ const PLACE_ROWS = [
     created_at: '2026-07-28T09:00:00.000Z',
     updated_at: '2026-07-28T09:00:00.000Z',
   },
+  /*
+   * 아이 극장. 「클래스·공연」이 공연도 받기로 한 뒤 처음 그려보는 시트입니다.
+   *
+   * 이 카테고리의 시트는 여태 클래스만 들어 있었고, 극장은 세 가지가 다릅니다.
+   * 영문 이름이 길어서 시트 머리가 두 줄이 되고, 「놀거리」 묶음이 통째로 비고,
+   * 「예약」이 맨 위에 옵니다. 셋 다 계산으로는 안 보이는 것들입니다.
+   *
+   * liftAccess를 stairsOnly로 둔 것은 일부러입니다 -- 런던 소극장은 실제로
+   * 계단만 있는 곳이 흔하고, 가장 좋은 답만 넣어두면 caution 색조가 이
+   * 카테고리에서 어떻게 보이는지 아무도 확인하지 못합니다.
+   */
+  {
+    id: 'little-angel',
+    schema_version: 1,
+    name: 'Little Angel Theatre',
+    address: '14 Dagmar Passage, London N1 2DN, UK',
+    lat: 51.5387,
+    lng: -0.0987,
+    category_slug: 'class',
+    summary:
+      '인형극이라 대사가 적어서 영어를 몰라도 따라가요. 55분이고 중간 쉬는 시간 없이 한 번에 끝나요.',
+    attributes: {
+      bookingRequired: true,
+      durationMinutes: 55,
+      liftAccess: 'stairsOnly',
+      changingTable: true,
+      airConditioning: true,
+      nursingRoom: false,
+      ageBands: ['toddler', 'preschool'],
+    },
+    tags: [],
+    photos: [],
+    status: 'approved',
+    created_at: '2026-08-02T09:00:00.000Z',
+    updated_at: '2026-08-02T09:00:00.000Z',
+  },
 ];
 
 /**
@@ -304,7 +340,7 @@ async function capture() {
   await shoot(page, '01b-map-filter-empty');
   await page.getByRole('button', { name: '도서관' }).click();
 
-  await openSheet(page, 0);
+  await openSheet(page, 'Scenery Cafe');
   await shoot(page, '02-sheet');
 
   /*
@@ -332,7 +368,7 @@ async function capture() {
    * 공원에는 '들어가는 길'이 없습니다. 한 장만 찍으면 그 카테고리에서
    * 안 그려지는 묶음은 아무도 눈으로 못 봅니다.
    */
-  await openSheet(page, 1);
+  await openSheet(page, 'London Fields Playground');
   await shoot(page, '04-sheet-park');
 
   /*
@@ -341,8 +377,30 @@ async function capture() {
    * 선택지가 긴 편이라(「아기용 얕은 풀 따로 있음」) 짧은 말로 줄여
    * 그리는데, 그 줄임이 실제로 칸 안에 맞는지는 여기서만 보입니다.
    */
-  await openSheet(page, 2);
+  await openSheet(page, 'Britannia Leisure Centre');
   await shoot(page, '04b-sheet-indoorplay');
+
+  /*
+   * 아이 극장 시트. 「클래스·공연」이 공연을 받은 첫 그림입니다.
+   *
+   * 보려는 것이 셋입니다. 긴 영문 이름(`Little Angel Theatre`)에서 머리가
+   * 몇 줄이 되는지, 「놀거리」가 통째로 빠진 자리가 허전해 보이는지,
+   * 「예약 필수」가 맨 위에서 실제로 눈에 걸리는지.
+   */
+  await openSheet(page, 'Little Angel Theatre');
+  await shoot(page, '04c-sheet-class');
+
+  /*
+   * 같은 시트를 끝까지 내려서 한 장 더.
+   *
+   * 첫 화면은 「알아둘 점」 제목에서 잘립니다. 「예약 필수」가 거기 들어
+   * 있는데, 그 한 줄이 이 카테고리에서 「핀은 있는데 오늘은 못 간다」를
+   * 막는 장치라 실제로 몇 번째 줄에 있는지가 확인 대상입니다.
+   */
+  await page.evaluate(() => {
+    document.querySelector('.place-sheet')?.scrollTo(0, 99_999);
+  });
+  await shoot(page, '04d-sheet-class-plan');
 
   /*
    * 후기 탭도 찍습니다.
@@ -356,7 +414,7 @@ async function capture() {
 
   // 카페에는 후기를 달지 않았습니다. 빈 자리와 카테고리별 안내 문구는
   // 그쪽에서만 볼 수 있습니다.
-  await openSheet(page, 0);
+  await openSheet(page, 'Scenery Cafe');
   await page.getByRole('tab', { name: /방문 후기/ }).click();
   await shoot(page, '09-sheet-reviews-empty');
 
@@ -663,7 +721,7 @@ async function captureReviewsLoading(page: Page) {
    * 빈 자리 화면이 찍혔습니다. 장소가 바뀌어야 새로 받고, 그 요청이
    * 위에서 붙잡혀 있습니다.
    */
-  await openSheet(page, 1);
+  await openSheet(page, 'London Fields Playground');
   await page.getByRole('tab', { name: /방문 후기/ }).click();
   await page.waitForSelector('.reviews--loading');
   await shoot(page, '09b-sheet-reviews-loading');
@@ -673,7 +731,7 @@ async function captureReviewsLoading(page: Page) {
    * 그 버튼은 후기가 도착해야 나타납니다.
    */
   await page.unroute('**/rest/v1/place_reviews*', hold);
-  await openSheet(page, 0);
+  await openSheet(page, 'Scenery Cafe');
   await page.getByRole('tab', { name: /방문 후기/ }).click();
   await page.waitForSelector('.reviews__empty-cta');
 }
@@ -834,7 +892,10 @@ async function captureAttributeError(page: Page) {
 }
 
 interface MarkerStub {
-  options: { icon?: { url?: string; scaledSize?: { width: number; height: number } } };
+  options: {
+    title?: string;
+    icon?: { url?: string; scaledSize?: { width: number; height: number } };
+  };
   listeners: Record<string, () => void>;
 }
 
@@ -949,18 +1010,35 @@ async function capturePins(page: Page) {
   await shoot(page, '03-pins', false);
 }
 
-/** 핀을 눌러 상세 시트를 엽니다. 이미 열려 있으면 닫고 다시 엽니다. */
-async function openSheet(page: Page, index: number) {
+/**
+ * 핀을 눌러 상세 시트를 엽니다. 이미 열려 있으면 닫고 다시 엽니다.
+ *
+ * **시트에 그 장소가 들어온 것까지 기다립니다.** `.place-sheet`만 기다리면
+ * 껍데기가 붙는 순간 통과해서, 내용이 차기 전에 찍힌 빈 그림이 남습니다.
+ * 픽스처에 장소를 하나 더했더니 실내놀이터 그림이 통째로 빈 화면이 됐고,
+ * 그림은 실패로 안 보여서 파일만 보면 아무 일도 없어 보입니다.
+ *
+ * 고르는 것도 번호가 아니라 **이름**입니다. 스텁은 만들어진 마커를 전부
+ * 쌓아두고 PlaceMarkers는 살아 있는 핀을 다시 쓰기 때문에, 몇 번째가 어느
+ * 장소인지는 그때까지의 필터 조작과 장소 개수에 따라 달라집니다. 못 찾으면
+ * 조용히 넘어가지 말고 멈춥니다.
+ */
+async function openSheet(page: Page, name: string) {
   const close = page.getByRole('button', { name: '닫기' });
   if (await close.isVisible().catch(() => false)) {
     await close.click();
     await page.waitForSelector('.place-sheet', { state: 'detached' });
   }
 
-  await page.evaluate((which: number) => {
+  const found = await page.evaluate((which: string) => {
     const markers = (window as unknown as Record<string, MarkerStub[]>).__mapStubMarkers;
-    markers[which]?.listeners.click?.();
-  }, index);
+    const marker = markers.find((candidate) => candidate.options.title === which);
+    marker?.listeners.click?.();
+    return !!marker;
+  }, name);
+  if (!found) throw new Error(`핀을 못 찾았습니다: ${name}`);
+  // 시트가 뜬 것만으로는 부족합니다. 그 안에 이 장소가 들어와야 찍습니다.
+  await page.getByRole('heading', { name }).waitFor();
   // 시트는 role="dialog"가 아닙니다. 모달이 아니라서 뗐고, 대신 클래스로 찾습니다.
   await page.waitForSelector('.place-sheet');
 }
