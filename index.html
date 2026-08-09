@@ -53,6 +53,13 @@
 
       width/height가 없으면 메신저가 그림을 받아본 뒤에야 큰 카드로 그릴지
       정합니다. 그 사이에 처음 공유한 사람은 작은 섬네일 카드를 봅니다.
+
+      ---- 그림을 고치면 파일명을 올립니다 ----
+
+      카카오톡은 스크랩 결과를 **주소 단위로** 캐시합니다. og.png의 내용만
+      바꾸면 배포해도 옛 카드가 계속 뜨고, 그게 언제 풀리는지는 우리가
+      정하지 못합니다. 그래서 그림이 바뀌면 og-2, og-3으로 이름을 올립니다.
+      숫자가 촌스럽지만, 캐시를 지워달라고 부탁하는 것보다 확실합니다.
     -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="런던 나들이" />
@@ -72,12 +79,19 @@
       먼저 와야 눌립니다.
     -->
     <meta property="og:description" content="육아동지들이 모아둔 생존 꿀팁 아카이브" />
-    <meta property="og:image" content="https://londonnadeuri.com/og.png" />
+    <meta property="og:image" content="https://londonnadeuri.com/og-2.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="런던 지도 위에 공원·카페·도서관 핀이 찍혀 있는 그림" />
+    <!--
+      핀을 하나씩 세지 않습니다. 그림에 있는 카테고리를 나열하면 카드를
+      고칠 때마다 이 문장이 조용히 틀려집니다. 실제로 다섯 개가 그려져
+      있는데 셋만 적혀 있던 적이 있습니다.
+    -->
+    <meta property="og:image:alt" content="런던 지도 위에 카테고리별 장소 핀이 흩어져 찍혀 있는 그림" />
     <!-- 엑스와 몇몇 앱은 og를 안 보고 이쪽만 봅니다. 없으면 작은 카드가 됩니다. -->
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- 엑스는 og:image:alt를 안 읽습니다. 이 줄이 없으면 대체 텍스트가 빕니다. -->
+    <meta name="twitter:image:alt" content="런던 지도 위에 카테고리별 장소 핀이 흩어져 찍혀 있는 그림" />
     <title>런던 나들이</title>
   </head>
   <body>

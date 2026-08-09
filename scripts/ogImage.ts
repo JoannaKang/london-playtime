@@ -198,7 +198,11 @@ const html = `<style>html, body { margin: 0; }</style>
 
 /** appIcons.ts와 같은 이유로 있는 브라우저를 직접 가리킵니다. */
 const CHROMIUM_PATH = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
-const OUT = 'public/og.png';
+/*
+ * 그림을 고치면 여기 숫자를 올리고 index.html의 og:image도 함께 바꿉니다.
+ * 이유는 그쪽 주석에 적었습니다 -- 카카오가 주소 단위로 캐시합니다.
+ */
+const OUT = 'public/og-2.png';
 
 mkdirSync('public', { recursive: true });
 
