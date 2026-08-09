@@ -43,34 +43,69 @@ const HEIGHT = 630;
  * appIcons.ts가 --brand를 옮겨 적는 것과 같은 이유입니다.
  */
 const SURFACE_MAP = '#f8f8f8';
-const PARK = '#d8efc9';
-const WATER = '#cfe4fb';
 
-/** 카테고리마다 tint / tint-hi / ink 셋. markerIcon.ts가 CSS에서 읽는 것과 같은 값입니다. */
-const CATEGORIES = [
-  { glyph: 'tree', tint: '#d8efc9', hi: '#ebf7e3', ink: '#2b5c15' },
-  { glyph: 'cup', tint: '#fff0c7', hi: '#fff8e2', ink: '#7a4708' },
-  { glyph: 'utensils', tint: '#ffddd2', hi: '#ffede7', ink: '#8e2b12' },
-  { glyph: 'book', tint: '#cfe4fb', hi: '#e7f1fd', ink: '#12456f' },
-  { glyph: 'bag', tint: '#f6d9e6', hi: '#fbecf2', ink: '#7d1f45' },
-] as const;
+/*
+ * 공원과 강은 **일부러 카테고리 색과 다르게** 둡니다.
+ *
+ * 전에는 공원이 #d8efc9로 park tint와 글자 하나까지 같았습니다. 그래서 공원
+ * 위에 놓인 tree 핀이 배경에 녹아 없어졌습니다 -- 남는 구분선이 ink 1.6유닛
+ * 뿐인데 300px로 줄면 0.91px이라 안티에일리어싱이 절반을 먹습니다. 강(#cfe4fb)
+ * 과 library tint도 같은 값이었고, book 핀을 강 위로 옮기는 순간 같은 일이
+ * 벌어질 자리였습니다.
+ *
+ * 바탕은 핀보다 한 단계 진하게 갑니다. 핀이 주인공이므로 바탕이 밝기에서
+ * 이기면 안 되고, 같아도 안 됩니다.
+ */
+const PARK = '#c8e7b0';
+const WATER = '#bdd9f8';
+
+/**
+ * 카테고리마다 tint / tint-hi / ink 셋. markerIcon.ts가 CSS에서 읽는 것과 같은 값입니다.
+ *
+ * **여덟 개를 다 씁니다.** 다섯 개만 쓰던 때는 따뜻한 색만 남아서 카드가
+ * 「음식점 지도」로 읽혔습니다. 빠졌던 셋 -- 뮤지엄·베이비클래스·실내놀이터 --
+ * 이 하필 이 지도를 일반 맛집 지도와 구별해 주는 것들입니다.
+ *
+ * 이름으로 씁니다. `at: 3`으로 두면 그게 무엇인지 알려고 위로 올라가야 합니다.
+ */
+const CATEGORIES = {
+  park: { glyph: 'tree', tint: '#d8efc9', hi: '#ebf7e3', ink: '#2b5c15' },
+  cafe: { glyph: 'cup', tint: '#fff0c7', hi: '#fff8e2', ink: '#7a4708' },
+  restaurant: { glyph: 'utensils', tint: '#ffddd2', hi: '#ffede7', ink: '#8e2b12' },
+  library: { glyph: 'book', tint: '#cfe4fb', hi: '#e7f1fd', ink: '#12456f' },
+  shopping: { glyph: 'bag', tint: '#f6d9e6', hi: '#fbecf2', ink: '#7d1f45' },
+  museum: { glyph: 'building-columns', tint: '#ddd5fb', hi: '#ede9fd', ink: '#422c97' },
+  class: { glyph: 'music-notes', tint: '#c6efe3', hi: '#e0f7f1', ink: '#0a5b4f' },
+  indoorplay: { glyph: 'slide-rungs', tint: '#afeefb', hi: '#d8f6fd', ink: '#004f5c' },
+} as const;
 
 /**
  * 핀이 놓이는 자리와 크기.
  *
  * 줄을 맞추지 않습니다. 격자로 두면 지도가 아니라 표로 보입니다. 크기도
  * 조금씩 다릅니다 -- 같으면 무늬가 되고, 다르면 멀고 가까운 것이 됩니다.
+ *
+ * 「맞추지 않는다」고 적어두고 실제로는 맞춰져 있던 적이 있습니다. y가
+ * 103/121/141, 290/306/316, 484/486/507이라 행 안쪽 편차가 행 간격의 1/5,
+ * 즉 지터를 준 격자였습니다. 가로 띠 세 개로 보입니다. **값을 바꾸면 눈으로
+ * 확인하세요.** 주석은 의도를 적을 뿐 좌표를 검사하지 않습니다.
+ *
+ * **h는 146 아래로 내리지 마세요.** 300px 카드에서의 글리프 크기가
+ * `0.0865 x h`입니다. categoryGlyphs.ts가 구분 가능 여부를 판정한 기준이
+ * 13px인데, h가 146이면 12.6px으로 겨우 그 근방입니다. 전에 116~152로
+ * 두었을 때는 아홉 중 여덟이 기준선 아래였고, utensils는 포크와 나이프가
+ * 붙어 「TT」 한 덩어리가 됐습니다.
  */
-const PLACED = [
-  { at: 1, x: 232, y: 74, h: 122 },
-  { at: 3, x: 622, y: 52, h: 132 },
-  { at: 2, x: 978, y: 96, h: 116 },
-  { at: 0, x: 62, y: 254, h: 136 },
-  { at: 4, x: 442, y: 232, h: 152 },
-  { at: 1, x: 828, y: 268, h: 126 },
-  { at: 3, x: 254, y: 438, h: 124 },
-  { at: 0, x: 618, y: 462, h: 118 },
-  { at: 2, x: 962, y: 434, h: 130 },
+const PLACED: { at: keyof typeof CATEGORIES; x: number; y: number; h: number }[] = [
+  { at: 'cafe', x: 103, y: 60, h: 150 },
+  { at: 'restaurant', x: 332, y: 24, h: 156 },
+  { at: 'library', x: 591, y: 89, h: 148 },
+  { at: 'class', x: 890, y: 40, h: 146 },
+  { at: 'shopping', x: 447, y: 237, h: 164 },
+  { at: 'indoorplay', x: 47, y: 291, h: 158 },
+  { at: 'museum', x: 760, y: 242, h: 152 },
+  { at: 'restaurant', x: 237, y: 446, h: 150 },
+  { at: 'park', x: 985, y: 427, h: 154 },
 ];
 
 /** 길이 지나는 자리. 겹을 두 번 그리므로 한 곳에 적어둡니다. */
@@ -97,17 +132,36 @@ function mapLayer(): string {
     <!--
       길을 두 겹으로 깝니다. 바탕(#f8f8f8)이 거의 흰색이라 흰 선만 그으면
       길이 안 보입니다. 실제 지도가 회색 바탕에 흰 길인 것도 같은 이유입니다.
+
+      두 폭의 차이가 케이싱이 실제로 보이는 폭입니다. 23이었을 때는 변당
+      3.5px이라 300px로 줄면 0.875px -- 서브픽셀이라 렌더된 색이 #e6e2ea가
+      아니라 #ebe8ee로 희석됐고, 150px에서는 길이 아예 사라졌습니다. 폭을
+      27로 벌려 변당 5.5px을 확보합니다. 색만 진하게 해서는 안 됩니다.
     -->
-    <g stroke="#e6e2ea" stroke-width="23">${ROADS}</g>
+    <g stroke="#dad4de" stroke-width="27">${ROADS}</g>
     <g stroke="#ffffff" stroke-width="16">${ROADS}</g>
   </g>`;
 }
 
+/**
+ * markerIcon.ts의 SHADOW_RGB와 같은 값입니다.
+ *
+ * 한동안 rgb(58,40,64)로 적혀 있었습니다. 합성 후 차이가 3/255라 눈으로는
+ * 못 잡지만, 그림자 색이 둘로 갈려 있다는 사실 자체가 다음 사람을 헷갈리게
+ * 합니다. markerIcon.ts를 고치면 여기도 고쳐야 합니다.
+ */
+const SHADOW_RGB = '42,31,48';
+
 /** markerIcon.ts의 buildSvg와 같은 층을 쌓습니다. */
-function marker({ at, x, y, h }: (typeof PLACED)[number]): string {
+function marker({ at, x, y, h }: (typeof PLACED)[number], i: number): string {
   const c = CATEGORIES[at];
   const w = (PIN_VIEWBOX.width / PIN_VIEWBOX.height) * h;
-  const id = `${c.glyph}${x}`;
+  /*
+   * 자리 번호입니다. 전에는 `글리프 + x`로 만들었는데, 같은 글리프가 같은 x에
+   * 두 번 놓이면 id가 겹치고 SVG는 먼저 정의된 것을 **조용히** 씁니다.
+   * 그라디언트가 엉뚱한 핀에 붙고 오류는 안 납니다.
+   */
+  const id = `p${i}`;
 
   return `
   <svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${PIN_VIEWBOX.width} ${PIN_VIEWBOX.height}" overflow="visible">
@@ -116,10 +170,18 @@ function marker({ at, x, y, h }: (typeof PLACED)[number]): string {
         <stop offset="0" stop-color="${c.hi}"/><stop offset="0.62" stop-color="${c.tint}"/>
       </linearGradient>
       <filter id="d${id}" x="-40%" y="-40%" width="180%" height="180%">
-        <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="rgb(58,40,64)" flood-opacity="0.34"/>
+        <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="rgb(${SHADOW_RGB})" flood-opacity="0.34"/>
+      </filter>
+      <!--
+        접지 타원을 흐립니다. 이게 빠져 있어서 발밑에 경계가 딱 떨어지는
+        회색 타원이 놓였고, 그림자가 아니라 별개의 물체로 읽혔습니다.
+        markerIcon.ts의 #contact와 같은 값입니다.
+      -->
+      <filter id="c${id}" x="-60%" y="-200%" width="220%" height="500%">
+        <feGaussianBlur stdDeviation="1.1"/>
       </filter>
     </defs>
-    <ellipse cx="${PIN_CONTACT.cx}" cy="${PIN_CONTACT.cy}" rx="${PIN_CONTACT.rx}" ry="${PIN_CONTACT.ry}" fill="rgb(58,40,64)" opacity="0.22"/>
+    <ellipse cx="${PIN_CONTACT.cx}" cy="${PIN_CONTACT.cy}" rx="${PIN_CONTACT.rx}" ry="${PIN_CONTACT.ry}" fill="rgb(${SHADOW_RGB})" opacity="0.22" filter="url(#c${id})"/>
     <g filter="url(#d${id})">
       <path d="${PIN_BODY_PATH}" fill="url(#g${id})" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
     </g>
@@ -131,7 +193,7 @@ function marker({ at, x, y, h }: (typeof PLACED)[number]): string {
 const html = `<style>html, body { margin: 0; }</style>
 <svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}">
   ${mapLayer()}
-  ${PLACED.map(marker).join('')}
+  ${PLACED.map((p, i) => marker(p, i)).join('')}
 </svg>`;
 
 /** appIcons.ts와 같은 이유로 있는 브라우저를 직접 가리킵니다. */
