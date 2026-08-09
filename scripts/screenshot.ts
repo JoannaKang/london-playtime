@@ -87,6 +87,10 @@ const PLACE_ROWS = [
       '스페셜티 커피 종류가 다양하고 테이블 간격이 넓어서 유모차 진입이 쉬워요. 안쪽에 아이들 책이 몇 권 있습니다.',
     attributes: {
       strollerIndoor: 'welcome',
+      // 유모차 반입 바로 옆자리입니다. 둘이 나란히 서야 「유모차 여러 대」가
+      // 왜 「들어가는 길」에 있는지가 그림에서 보입니다 -- 이 이름은 시트가
+      // 묶음의 질문을 안 그린다는 사실을 메우려고 고른 것입니다.
+      groupTable: 'roomy',
       changingTable: false,
       highChair: true,
       noiseTolerance: 'relaxed',
@@ -302,6 +306,24 @@ async function capture() {
 
   await openSheet(page, 0);
   await shoot(page, '02-sheet');
+
+  /*
+   * 시트를 속성 격자까지 내려서 한 장 더.
+   *
+   * 첫 화면은 링크 카드에서 끝나 묶음이 하나도 안 보입니다. 그런데 이
+   * 화면에서 실제로 읽히는 정보는 대부분 그 아래에 있습니다 -- 항목
+   * 이름과 짧은 답이 두 칸 격자에서 어떻게 줄바꿈되는지, 묶음 제목이
+   * 어디서 갈리는지가 여기서만 보입니다.
+   *
+   * 「유모차 반입」과 「유모차 여러 대」가 나란히 서는 자리이기도 합니다.
+   * 뒤엣것의 이름은 시트가 묶음의 질문을 안 그린다는 사실을 메우려고
+   * 고른 것이라, 둘이 붙어 있는 모습이 그 판단의 근거입니다.
+   */
+  await page.evaluate(() => {
+    // 스크롤 상자는 시트 자신입니다. 안쪽에 따로 있지 않습니다.
+    document.querySelector('.place-sheet')?.scrollTo(0, 99_999);
+  });
+  await shoot(page, '02a-sheet-attributes');
 
   /*
    * 두 번째 장소도 엽니다.

@@ -231,6 +231,18 @@ describe('카테고리별 속성 구성', () => {
       expect(keysFor(slug).slice(0, 2), `${slug}`).toEqual(['strollerIndoor', 'groupTable']);
     }
 
+    /*
+     * 이름이 유모차를 말해야 합니다.
+     *
+     * 「여럿이 모이기」였을 때, 이 항목이 왜 「들어가는 길」에 있는지가
+     * 사용자에게 안 보였습니다. 묶음의 질문(「유모차를 끌고 들어갈 수
+     * 있나요?」)이 답을 갖고 있는데 시트가 그 질문을 안 그리기 때문입니다.
+     * 이름이 그 침묵을 메웁니다.
+     */
+    const groupTable = INITIAL_ATTRIBUTES.find((attribute) => attribute.key === 'groupTable');
+    expect(groupTable?.label).toContain('유모차');
+    expect(groupTable?.groupSlug).toBe('access');
+
     // 공원에는 묻지 않습니다. 야외라 자리가 문제가 되지 않습니다.
     for (const slug of ['park', 'library', 'museum']) {
       expect(keysFor(slug), `${slug}에 groupTable을 묻고 있습니다`).not.toContain('groupTable');
@@ -362,7 +374,7 @@ describe('요약에 올릴 속성', () => {
  * 반쯤 걸쳐 잘리는데, 잘린 칸은 스크롤하라는 가장 강한 신호입니다.
  * 넷이던 때는 861px에서 깔끔하게 끝나서 오히려 "이게 전부"로 읽혔습니다.
  *
- * 식당·카페가 다섯인 사정: 「여럿이 모이기」가 얹혔습니다. 나머지 넷은
+ * 식당·카페가 다섯인 사정: 「유모차 여러 대」가 얹혔습니다. 나머지 넷은
  * 혼자 아이를 데리고 갈 때의 질문이고(들어갈 수 있나, 갈아 눕힐 데 있나,
  * 앉힐 의자 있나, 더위를 피할 수 있나) 이건 여럿이 만날 때의 질문이라,
  * 접으면 그 용도로는 값이 하나도 안 걸립니다. 다녀온 사람이 자리를 눈으로
