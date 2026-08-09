@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { describeAttribute } from '../places/describeAttribute';
 import { attributesForCategory } from '../shared/attributesForCategory';
-import type { Place } from '../shared/place';
+import type { Coordinates, Place } from '../shared/place';
+import type { FoundPlace, PlaceFinder } from '../submit/findPlaceByName';
 import { REJECT_REASONS, type ReviewNote } from '../shared/reviewNote';
 import type { AttributeDefinition, Category } from '../shared/taxonomy';
 import { validateCore, type CoreField } from '../shared/validateDraft';
@@ -47,7 +48,19 @@ export interface ReviewCardProps {
     name: string;
     address: string;
     summary: string;
+    lat: number;
+    lng: number;
   }) => Promise<{ ok: boolean; message?: string }>;
+  /**
+   * 이름과 주소로 구글에서 장소를 찾습니다. 없으면 「핀 다시 찾기」가
+   * 그려지지 않습니다.
+   *
+   * 지도를 넣지 않는 이유가 있습니다. 이 화면에서 핀이 틀리는 경우는
+   * 대개 「주소는 맞는데 핀이 딴 동네」이고, 그건 지도를 밀어 맞추는
+   * 문제가 아니라 주소를 다시 물어보면 되는 문제입니다. 정문이 아니라
+   * 유모차 들어가는 문에 맞추는 일까지 하려면 그때 지도를 답니다.
+   */
+  findPlace?: PlaceFinder;
   /**
    * 앞선 판정을 아직 보내는 중인지.
    *
@@ -68,6 +81,7 @@ export function ReviewCard({
   onReject,
   onSkip,
   onRevise,
+  findPlace,
   sending = false,
   now = new Date(),
 }: ReviewCardProps) {
@@ -93,6 +107,19 @@ export function ReviewCard({
   const leavingEdit = useRef(false);
 
   /*
+   * 핀을 옮기기로 했으면 그 자리, 아니면 null.
+   *
+   * null이 "안 건드림"입니다. 처음부터 place.location을 담아두면 옮긴
+   * 것과 그대로인 것이 값으로 구분되지 않고, 화면이 「여기로 옮겨요」를
+   * 언제 보여줄지 정할 수 없습니다.
+   */
+  const [pin, setPin] = useState<Coordinates | null>(null);
+  /** 구글이 찾아준 것. 옮길지는 사람이 정합니다. */
+  const [found, setFound] = useState<FoundPlace | null>(null);
+  const [finding, setFinding] = useState(false);
+  const [findError, setFindError] = useState<string | null>(null);
+
+  /*
    * 다음 제출로 넘어가면 사유 화면을 접습니다.
    *
    * 이게 없으면 사유 화면이 뜬 채로 다음 카드가 들어오고, 그러면 새 제출을
@@ -113,6 +140,9 @@ export function ReviewCard({
     setDraft(coreOf(place));
     setErrors({});
     setFailure(null);
+    setPin(null);
+    setFound(null);
+    setFindError(null);
   }, [place]);
 
   /*
@@ -166,6 +196,19 @@ export function ReviewCard({
   const nameQuery = encodeURIComponent(`${place.name} ${place.address}`);
   const pinQuery = `${place.location.lat},${place.location.lng}`;
 
+  /**
+   * 한 칸을 고칩니다. 그 칸의 오류도 함께 지웁니다.
+   *
+   * 안 지우면 빈 이름으로 저장을 눌러 붉어진 칸이, 이름을 제대로 다시
+   * 적은 뒤에도 붉은 채로 남습니다. 다음 저장까지 화면이 계속 틀렸다고
+   * 말하는 셈입니다 -- 스크린샷에서 그 상태를 보고 알았습니다.
+   */
+  const edit = (field: 'name' | 'address' | 'summary', value: string) => {
+    setDraft({ ...draft, [field]: value });
+    if (errors[field]) setErrors({ ...errors, [field]: undefined });
+    setFailure(null);
+  };
+
   const save = async () => {
     if (!onRevise || sending) return;
 
@@ -176,9 +219,11 @@ export function ReviewCard({
      * 필요해요」를 듣는 것과 누르자마자 칸 옆에 뜨는 것은 다릅니다.
      * 같은 함수라 두 답이 어긋날 수 없습니다.
      *
-     * 좌표는 그대로 넘깁니다. 이 화면에서는 아직 핀을 못 옮깁니다.
+     * 옮기기로 한 자리가 있으면 그것으로 검사합니다. 서비스 범위 밖으로
+     * 옮기는 것도 여기서 걸립니다 -- 구글이 찾아준 자리라고 늘 런던 안은
+     * 아닙니다.
      */
-    const checked = validateCore({ ...draft, location: place.location });
+    const checked = validateCore({ ...draft, location: pin ?? place.location });
     setErrors(checked.fieldErrors);
     if (!checked.value) return;
 
@@ -187,6 +232,8 @@ export function ReviewCard({
       name: checked.value.name,
       address: checked.value.address,
       summary: checked.value.summary,
+      lat: checked.value.location.lat,
+      lng: checked.value.location.lng,
     });
 
     /*
@@ -198,6 +245,30 @@ export function ReviewCard({
     if (!result.ok) return setFailure(result.message ?? '고치지 못했어요.');
 
     setEditing(false);
+  };
+
+  /**
+   * 적어둔 이름과 주소로 구글에 다시 물어봅니다.
+   *
+   * 이름만으로는 안 됩니다. 같은 상호가 런던에 여럿인 체인이 흔하고,
+   * 그때 이름만 보내면 구글이 아무 지점이나 하나 골라 줍니다. 주소를
+   * 함께 보내야 지금 고치는 그 지점이 나옵니다.
+   *
+   * 찾아준 자리를 그대로 확정하지 않습니다. 등록 폼이 같은 판단을
+   * 이미 했습니다 -- 구글이 아는 좌표가 가게 정문이 아닐 수 있습니다.
+   */
+  const research = async () => {
+    if (!findPlace || finding) return;
+
+    setFinding(true);
+    setFindError(null);
+    setFound(null);
+
+    const result = await findPlace(`${draft.name} ${draft.address}`.trim());
+
+    setFinding(false);
+    if (!result.ok) return setFindError(result.message);
+    setFound(result.place);
   };
 
   /*
@@ -229,7 +300,7 @@ export function ReviewCard({
                 ref={nameField}
                 className="review-card__input"
                 value={draft.name}
-                onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                onChange={(event) => edit('name', event.target.value)}
               />
             )}
           </Field>
@@ -250,16 +321,89 @@ export function ReviewCard({
                 className="review-card__input review-card__textarea"
                 rows={2}
                 value={draft.address}
-                onChange={(event) => setDraft({ ...draft, address: event.target.value })}
+                onChange={(event) => edit('address', event.target.value)}
               />
             )}
           </Field>
 
-          {/* 대조할 상대. 읽기 전용이라 칸이 아니라 글로 둡니다. */}
-          {geocodedAddress && (
+          {/*
+            대조할 상대. 읽기 전용이라 칸이 아니라 글로 둡니다.
+
+            옮기기로 정한 뒤에는 안 보여줍니다. 그 값은 옛 핀의 주소라,
+            새 자리 옆에 나란히 두면 무엇과 무엇을 비교하는 줄인지가
+            뒤집힙니다.
+          */}
+          {geocodedAddress && !pin && (
             <p className="review-card__pin-note">
               <span className="review-card__address-label">핀 자리</span> {geocodedAddress}
             </p>
+          )}
+
+          {/*
+            핀에 대한 오류.
+
+            칸이 없는 값이라 갈 곳을 따로 만듭니다. 이게 없으면 런던 밖
+            자리로 옮긴 채 저장을 눌렀을 때 아무 일도 안 일어납니다 --
+            막히긴 하는데 화면은 그 사실을 말하지 않습니다.
+          */}
+          {errors.location && (
+            <p className="review-card__error" role="alert">
+              {errors.location}
+            </p>
+          )}
+
+          {findPlace && (
+            <div className="review-card__pin">
+              {/*
+                옮기기로 정한 뒤.
+
+                아직 저장 전이라는 것을 말로 씁니다. 옮겨졌다고 읽고
+                그만두기를 누르면, 고친 줄 알았던 것이 조용히 사라집니다.
+              */}
+              {pin ? (
+                <p className="review-card__moved">
+                  저장하면 핀이 여기로 옮겨져요.
+                  <span className="review-card__moved-address">{found?.address}</span>
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  className="review-card__action review-card__research"
+                  onClick={research}
+                  disabled={finding || sending}
+                >
+                  {finding ? '찾는 중…' : '이름과 주소로 핀 다시 찾기'}
+                </button>
+              )}
+
+              {/*
+                찾은 결과. 이름을 함께 보여줍니다.
+
+                주소만 보여주면 구글이 엉뚱한 가게를 골랐을 때 그것을
+                알아볼 방법이 없습니다. 체인점은 주소가 그럴듯해 보여도
+                지점이 다릅니다.
+              */}
+              {found && !pin && (
+                <div className="review-card__found">
+                  <p className="review-card__found-name">{found.name}</p>
+                  <p className="review-card__found-address">{found.address}</p>
+                  <button
+                    type="button"
+                    className="review-card__action review-card__research"
+                    onClick={() => setPin(found.location)}
+                    disabled={sending}
+                  >
+                    이 자리로 핀 옮기기
+                  </button>
+                </div>
+              )}
+
+              {findError && (
+                <p className="review-card__error" role="alert">
+                  {findError}
+                </p>
+              )}
+            </div>
           )}
 
           <Field label="추천 이유" error={errors.summary}>
@@ -269,7 +413,7 @@ export function ReviewCard({
                 className="review-card__input review-card__textarea review-card__prose"
                 rows={5}
                 value={draft.summary}
-                onChange={(event) => setDraft({ ...draft, summary: event.target.value })}
+                onChange={(event) => edit('summary', event.target.value)}
               />
             )}
           </Field>

@@ -356,6 +356,10 @@ describe('ReviewCard 고치기', () => {
       name: 'Dishoom Covent Garden',
       address: '12 Upper St Martins Lane, London WC2H 9FB',
       summary: pending.summary,
+      // 핀을 안 건드렸으면 지금 자리를 그대로 보냅니다. 안 보내면
+      // 서버가 "안 바뀌었다"를 짐작해야 합니다.
+      lat: pending.location.lat,
+      lng: pending.location.lng,
     });
   });
 
@@ -442,5 +446,175 @@ describe('ReviewCard 고치기', () => {
 
     // 무엇에 맞춰 고치는지가 화면에 없으면 기억으로 옮겨 적게 됩니다.
     expect(screen.getByText(/Belvedere Rd/)).toBeInTheDocument();
+  });
+});
+
+describe('ReviewCard 핀 다시 찾기', () => {
+  const HERE = { lat: 51.5128, lng: -0.1274 };
+  const THERE = { lat: 51.5008, lng: -0.1109 };
+
+  const finder = (place = { name: 'Dishoom Covent Garden', address: '12 Upper St Martins Ln, London WC2H 9FB, UK', location: THERE }) =>
+    vi.fn(async () => ({ ok: true as const, place }));
+
+  const open = async (findPlace?: ReturnType<typeof finder>) => {
+    const onRevise = vi.fn(async () => ({ ok: true }));
+    setup({ onRevise, findPlace });
+    await userEvent.click(screen.getByRole('button', { name: '고치기' }));
+    return { onRevise, findPlace };
+  };
+
+  const research = () =>
+    userEvent.click(screen.getByRole('button', { name: '이름과 주소로 핀 다시 찾기' }));
+
+  it('찾는 방법을 주지 않으면 버튼도 없다', async () => {
+    await open();
+
+    expect(
+      screen.queryByRole('button', { name: '이름과 주소로 핀 다시 찾기' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('이름과 주소를 함께 보내 찾는다', async () => {
+    const findPlace = finder();
+    await open(findPlace);
+
+    await research();
+
+    // 이름만 보내면 같은 상호의 다른 지점이 나옵니다. 런던 체인은
+    // 주소를 함께 줘야 지금 고치는 그 지점이 나옵니다.
+    expect(findPlace).toHaveBeenCalledWith(
+      'Dishoom Covent Garden 12 Upper St Martins Lane, London WC2H 9FB',
+    );
+  });
+
+  it('찾은 것을 보여주기만 하고 옮기지는 않는다', async () => {
+    const { onRevise } = await open(finder());
+
+    await research();
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    // 구글이 아는 좌표가 가게 정문이 아닐 수 있습니다. 옮길지는 사람이
+    // 정합니다 -- 등록 폼이 같은 판단을 이미 했습니다.
+    expect(onRevise).toHaveBeenCalledWith(expect.objectContaining({ lat: HERE.lat, lng: HERE.lng }));
+  });
+
+  it('찾은 이름을 함께 보여준다', async () => {
+    await open(finder({ name: 'Dishoom Kensington', address: '어딘가', location: THERE }));
+
+    await research();
+
+    // 주소만 보여주면 구글이 엉뚱한 지점을 골랐을 때 알아볼 수 없습니다.
+    expect(screen.getByText('Dishoom Kensington')).toBeInTheDocument();
+  });
+
+  it('옮기기로 하면 그 자리를 보낸다', async () => {
+    const { onRevise } = await open(finder());
+
+    await research();
+    await userEvent.click(screen.getByRole('button', { name: '이 자리로 핀 옮기기' }));
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    expect(onRevise).toHaveBeenCalledWith(
+      expect.objectContaining({ lat: THERE.lat, lng: THERE.lng }),
+    );
+  });
+
+  it('아직 저장 전이라고 말한다', async () => {
+    await open(finder());
+
+    await research();
+    await userEvent.click(screen.getByRole('button', { name: '이 자리로 핀 옮기기' }));
+
+    // 옮겨졌다고 읽고 그만두기를 누르면, 고친 줄 알았던 것이 조용히
+    // 사라집니다.
+    expect(screen.getByText(/저장하면 핀이 여기로 옮겨져요/)).toBeInTheDocument();
+  });
+
+  it('옮기기로 한 뒤에는 옛 핀 자리를 지운다', async () => {
+    setup({
+      onRevise: vi.fn(async () => ({ ok: true })),
+      findPlace: finder(),
+      geocodedAddress: 'Belvedere Rd, London SE1 7GQ, UK',
+    });
+    await userEvent.click(screen.getByRole('button', { name: '고치기' }));
+
+    await research();
+    await userEvent.click(screen.getByRole('button', { name: '이 자리로 핀 옮기기' }));
+
+    // 그 값은 옛 핀의 주소입니다. 새 자리 옆에 나란히 두면 무엇과
+    // 무엇을 비교하는 줄인지가 뒤집힙니다.
+    expect(screen.queryByText(/Belvedere Rd/)).not.toBeInTheDocument();
+  });
+
+  it('런던 밖으로 옮기려 하면 저장에서 막는다', async () => {
+    const { onRevise } = await open(
+      finder({ name: 'Dishoom Manchester', address: '맨체스터', location: { lat: 53.4808, lng: -2.2426 } }),
+    );
+
+    await research();
+    await userEvent.click(screen.getByRole('button', { name: '이 자리로 핀 옮기기' }));
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    // 구글이 찾아준 자리라고 늘 런던 안은 아닙니다.
+    expect(onRevise).not.toHaveBeenCalled();
+    expect(screen.getByText(/런던에서/)).toBeInTheDocument();
+  });
+
+  it('못 찾으면 그렇게 말하고 핀은 그대로 둔다', async () => {
+    const findPlace = vi.fn(async () => ({
+      ok: false as const,
+      message: '못 찾았어요. 지도를 움직여 직접 놓아주세요.',
+    }));
+    setup({ onRevise: vi.fn(async () => ({ ok: true })), findPlace });
+    await userEvent.click(screen.getByRole('button', { name: '고치기' }));
+
+    await research();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('못 찾았어요');
+    expect(screen.queryByRole('button', { name: '이 자리로 핀 옮기기' })).not.toBeInTheDocument();
+  });
+
+  it('다음 제출로 넘어가면 옮기려던 것도 버린다', async () => {
+    const onRevise = vi.fn(async () => ({ ok: true }));
+    const { rerender } = setup({ onRevise, findPlace: finder() });
+    await userEvent.click(screen.getByRole('button', { name: '고치기' }));
+    await research();
+    await userEvent.click(screen.getByRole('button', { name: '이 자리로 핀 옮기기' }));
+
+    rerender({ place: { ...pending, id: 'other', name: 'Toconoco' } });
+    await userEvent.click(screen.getByRole('button', { name: '고치기' }));
+
+    // 앞 제출에서 옮기려던 자리가 남으면 남의 장소가 그리로 갑니다.
+    expect(screen.queryByText(/저장하면 핀이 여기로 옮겨져요/)).not.toBeInTheDocument();
+  });
+});
+
+describe('ReviewCard 오류 지우기', () => {
+  it('칸을 다시 적으면 그 칸의 오류가 사라진다', async () => {
+    setup({ onRevise: vi.fn(async () => ({ ok: true })) });
+    await userEvent.click(screen.getByRole('button', { name: '고치기' }));
+
+    await userEvent.clear(screen.getByLabelText('장소 이름'));
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+    expect(screen.getByText('장소 이름이 필요해요.')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('장소 이름'), 'Dishoom');
+
+    // 안 지우면 제대로 다시 적은 뒤에도 붉은 채로 남습니다. 다음 저장까지
+    // 화면이 계속 틀렸다고 말하는 셈입니다.
+    expect(screen.queryByText('장소 이름이 필요해요.')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('장소 이름')).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('다시 적으면 저장 실패 문구도 사라진다', async () => {
+    setup({ onRevise: vi.fn(async () => ({ ok: false, message: '이 건은 이미 처리했어요.' })) });
+    await userEvent.click(screen.getByRole('button', { name: '고치기' }));
+
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('이 건은 이미 처리했어요.');
+
+    await userEvent.type(screen.getByLabelText('주소'), '!');
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

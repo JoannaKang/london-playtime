@@ -567,3 +567,78 @@
   background: transparent;
   color: var(--text-secondary);
 }
+
+/*
+ * ---- 핀 다시 찾기 ----
+ *
+ * 주소 칸 바로 아래 붙습니다. 주소를 고치고 나서 누르는 것이라, 사이에
+ * 다른 것이 끼면 두 동작이 한 묶음으로 안 읽힙니다.
+ */
+.review-card__pin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+/*
+ * 판정 버튼이 아닙니다. 하단 줄의 셋과 같은 크기로 두면 화면에 판정처럼
+ * 보이는 것이 늘어납니다. 폭도 글자만큼만 씁니다.
+ */
+.review-card__research {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  background: var(--surface-inset);
+}
+
+.review-card__found {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+  width: 100%;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+/*
+ * 이름을 굵게 둡니다. 구글이 엉뚱한 지점을 골랐을 때 그것이 드러나는
+ * 자리가 여기입니다 -- 체인점은 주소가 그럴듯해 보여도 지점이 다릅니다.
+ */
+.review-card__found-name {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.review-card__found-address {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+/*
+ * 아직 저장 전입니다. 그래서 완료가 아니라 예고의 말투입니다.
+ * 굵게만 하고 색은 쓰지 않습니다 -- 이 카드가 경고에 대해 이미 내린
+ * 결정과 같습니다. 색으로는 "됐다"와 "될 것이다"를 못 가릅니다.
+ */
+.review-card__moved {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  line-height: 1.5;
+  color: var(--text-primary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 주소는 굵기를 물려받지 않습니다. 굵어야 하는 것은 앞의 예고입니다. */
+.review-card__moved-address {
+  display: block;
+  font-weight: var(--weight-regular);
+}

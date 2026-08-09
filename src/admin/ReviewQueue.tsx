@@ -4,6 +4,7 @@ import type { ReviewNote } from '../shared/reviewNote';
 import type { AttributeDefinition, Category } from '../shared/taxonomy';
 import { ReviewCard } from './ReviewCard';
 import { UndoBar } from './UndoBar';
+import type { PlaceFinder } from '../submit/findPlaceByName';
 import type { DecideInput, ReviseInput } from './adminApi';
 import './ReviewQueue.css';
 
@@ -24,8 +25,10 @@ export interface ReviewQueueProps {
   categories: Category[];
   attributes: AttributeDefinition[];
   onDecide: (input: DecideInput) => Promise<{ ok: boolean; message?: string }>;
-  /** 고친 값을 저장합니다. 카드는 id도 좌표도 모르므로 여기서 채웁니다. */
+  /** 고친 값을 저장합니다. 카드는 자기 id를 모르므로 여기서 채웁니다. */
   onRevise: (input: ReviseInput) => Promise<{ ok: boolean; message?: string }>;
+  /** 고치는 중에 핀을 다시 찾을 때 씁니다. 없으면 그 버튼이 안 뜹니다. */
+  findPlace?: PlaceFinder;
   /** 판정이 저장된 뒤 목록을 다시 받아옵니다. */
   onRefresh: () => void;
 }
@@ -45,6 +48,7 @@ export function ReviewQueue({
   attributes,
   onDecide,
   onRevise,
+  findPlace,
   onRefresh,
 }: ReviewQueueProps) {
   /*
@@ -142,24 +146,19 @@ export function ReviewQueue({
           )
         }
         onSkip={() => setSkipped((ids) => [...ids, current.id])}
+        findPlace={findPlace}
         /*
-         * 카드가 모르는 것을 여기서 채웁니다.
+         * 카드가 모르는 것은 id 하나입니다.
          *
-         * 좌표는 지금 값을 그대로 실어 보냅니다. 이 화면에서는 아직 핀을
-         * 못 옮기지만, 서버는 좌표를 늘 받도록 되어 있습니다 -- 화면이
-         * 안 보낸 값을 서버가 "안 바뀌었다"로 짐작하기 시작하면, 나중에
-         * 핀 옮기기를 붙일 때 그 짐작이 어디에 걸려 있는지 알 수 없습니다.
+         * 좌표까지 카드가 보냅니다. 핀을 옮겼는지 아는 쪽이 카드라서,
+         * 여기서 current.location으로 덮으면 방금 옮긴 자리가 조용히
+         * 원래대로 돌아갑니다.
          */
         onRevise={async (fixed) => {
           if (phase.name === 'sending') return { ok: false };
 
           setPhase({ name: 'sending' });
-          const result = await onRevise({
-            id: current.id,
-            ...fixed,
-            lat: current.location.lat,
-            lng: current.location.lng,
-          });
+          const result = await onRevise({ id: current.id, ...fixed });
 
           /*
            * 실패해도 이 줄에는 아무것도 안 씁니다.

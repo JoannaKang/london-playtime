@@ -550,6 +550,44 @@ async function captureAdminEdit(page: Page) {
   await page.getByRole('button', { name: '저장' }).click();
   await page.waitForSelector('[aria-invalid="true"]');
   await shoot(page, '20d-admin-edit-error');
+  await page.getByLabel('장소 이름').fill('The Garden Room at Middle Temple');
+
+  /*
+   * 핀을 다시 찾은 결과.
+   *
+   * 구글이 실제로 답한 적 없는 화면입니다. 여기서 보는 것은 찾은 이름과
+   * 주소가 든 상자가 위아래 칸을 얼마나 밀어내는지, 그리고 「이 자리로
+   * 핀 옮기기」가 하단 판정 줄과 헷갈리지 않는 크기인지입니다.
+   */
+  await page.route('https://places.googleapis.com/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        places: [
+          {
+            displayName: { text: 'The Garden Room at Middle Temple' },
+            formattedAddress: 'Middle Temple Ln, London EC4Y 9BT, UK',
+            location: { latitude: 51.5122, longitude: -0.1109 },
+          },
+        ],
+      }),
+    }),
+  );
+  await page.getByRole('button', { name: '이름과 주소로 핀 다시 찾기' }).click();
+  await page.waitForSelector('.review-card__found');
+  await shoot(page, '20e-admin-edit-found');
+
+  /*
+   * 옮기기로 정한 뒤.
+   *
+   * 아직 저장 전이라는 말이 한 줄에 안 들어가고, 그 줄이 「핀 자리」가
+   * 사라진 자리에 들어섭니다. 두 문단이 자리를 주고받는 셈이라 그림이
+   * 없으면 어느 쪽도 확인할 수 없습니다.
+   */
+  await page.getByRole('button', { name: '이 자리로 핀 옮기기' }).click();
+  await page.waitForSelector('.review-card__moved');
+  await shoot(page, '20f-admin-edit-moved');
 
   // 판정 화면으로 되돌립니다. 다음 촬영이 「나중에」를 눌러야 합니다.
   await page.getByRole('button', { name: '그만두기' }).click();

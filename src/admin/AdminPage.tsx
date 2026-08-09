@@ -5,6 +5,7 @@ import type { PlaceRecord } from '../shared/placeRow';
 import type { QueuedEdit } from '../shared/placeEditRow';
 import type { QueuedReview } from '../shared/review';
 import { RETIRED } from '../shared/reviewNote';
+import { createPlaceFinder, type PlaceFinder } from '../submit/findPlaceByName';
 import { useRadioKeys } from '../submit/useRadioKeys';
 import { AdminLogin } from './AdminLogin';
 import { ReviewQueue } from './ReviewQueue';
@@ -56,6 +57,13 @@ export interface AdminPageDeps {
   /** 메일로 온 숫자로 들어갑니다. */
   verify: (email: string, code: string) => Promise<AdminSession | null>;
   makeApi: (session: AdminSession, onSession: (next: AdminSession) => void) => AdminApi;
+  /**
+   * 고치는 중에 이름과 주소로 핀을 다시 찾습니다.
+   *
+   * 지도와 같은 키를 씁니다. 없으면 그 버튼이 안 뜨고, 나머지 고치기는
+   * 그대로 됩니다 -- 키 하나가 빠졌다고 오타를 못 고치게 되면 안 됩니다.
+   */
+  findPlace?: PlaceFinder;
 }
 
 /** 실제로 쓰는 것들. 테스트는 이 자리에 가짜를 끼웁니다. */
@@ -77,6 +85,7 @@ export function defaultDeps(): AdminPageDeps {
       config ? verifyCode(config, email, code) : Promise.resolve(null),
     makeApi: (session, onSession) =>
       createAdminApi({ config: config as AuthConfig, session, onSession }),
+    findPlace: createPlaceFinder(import.meta.env.VITE_GOOGLE_MAPS_API_KEY),
   };
 }
 
@@ -537,6 +546,7 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
           attributes={attributes}
           onDecide={decide}
           onRevise={revise}
+          findPlace={deps.findPlace}
           onRefresh={refresh}
         />
       )}
