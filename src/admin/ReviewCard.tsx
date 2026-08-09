@@ -234,11 +234,21 @@ export function ReviewCard({
             )}
           </Field>
 
+          {/*
+            한 줄 칸이 아닙니다.
+
+            런던 주소는 402px 한 줄에 안 들어갑니다. input에 담으면 끝이
+            잘려서 안 보이는데, 하필 잘리는 자리가 우편번호입니다 -- 이
+            화면에서 고치는 것이 대개 그 우편번호이고, 아래 「핀 자리」와
+            대조하는 것도 그것입니다. 확인하러 온 값이 화면 밖에 있는
+            칸이 될 뻔했습니다. 픽스처가 아니면 못 봤습니다.
+          */}
           <Field label="주소" error={errors.address}>
             {(props) => (
-              <input
+              <textarea
                 {...props}
-                className="review-card__input"
+                className="review-card__input review-card__textarea"
+                rows={2}
                 value={draft.address}
                 onChange={(event) => setDraft({ ...draft, address: event.target.value })}
               />
@@ -256,7 +266,7 @@ export function ReviewCard({
             {(props) => (
               <textarea
                 {...props}
-                className="review-card__input review-card__textarea"
+                className="review-card__input review-card__textarea review-card__prose"
                 rows={5}
                 value={draft.summary}
                 onChange={(event) => setDraft({ ...draft, summary: event.target.value })}
@@ -275,7 +285,7 @@ export function ReviewCard({
           <div className="review-card__decisions">
             <button
               type="button"
-              className="review-card__action review-card__cancel"
+              className="review-card__action review-card__quit"
               onClick={() => {
                 leavingEdit.current = true;
                 setEditing(false);

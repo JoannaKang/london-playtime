@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CURRENT_PLACE_SCHEMA_VERSION } from '../shared/place';
 import type { PlaceRecord } from '../shared/placeRow';
@@ -24,7 +24,11 @@ const place = (id: string, name: string): PlaceRecord => ({
 const first = place('a', 'Scenery');
 const second = place('b', 'Towpath Café');
 
-const setup = (places = [first, second], onDecide = vi.fn(async () => ({ ok: true }))) => {
+const setup = (
+  places = [first, second],
+  onDecide = vi.fn(async () => ({ ok: true })),
+  onRevise = vi.fn(async () => ({ ok: true })),
+) => {
   const onRefresh = vi.fn();
 
   const queue = (given: PlaceRecord[]) => (
@@ -33,6 +37,7 @@ const setup = (places = [first, second], onDecide = vi.fn(async () => ({ ok: tru
       categories={INITIAL_CATEGORIES}
       attributes={INITIAL_ATTRIBUTES}
       onDecide={onDecide}
+      onRevise={onRevise}
       onRefresh={onRefresh}
     />
   );
@@ -41,7 +46,7 @@ const setup = (places = [first, second], onDecide = vi.fn(async () => ({ ok: tru
   /** 부모가 목록을 다시 받아온 상황을 흉내냅니다. */
   const refreshedTo = (given: PlaceRecord[]) => view.rerender(queue(given));
 
-  return { onDecide, onRefresh, refreshedTo };
+  return { onDecide, onRevise, onRefresh, refreshedTo };
 };
 
 const shownName = () => screen.getByRole('heading', { level: 2 }).textContent;
@@ -183,5 +188,67 @@ describe('ReviewQueue', () => {
     expect(screen.getByText('지금 볼 게 없어요.')).toBeInTheDocument();
     await click('되돌리기');
     expect(onDecide).toHaveBeenLastCalledWith({ id: 'a', from: 'approved', decision: 'undo' });
+  });
+});
+
+describe('ReviewQueue 고치기', () => {
+  const open = async () => {
+    const rest = setup();
+    await userEvent.click(screen.getByRole('button', { name: '고치기' }));
+    return rest;
+  };
+
+  it('카드가 모르는 것을 채워서 보낸다', async () => {
+    const { onRevise } = await open();
+
+    await userEvent.clear(screen.getByLabelText('장소 이름'));
+    await userEvent.type(screen.getByLabelText('장소 이름'), 'Scenery Cafe');
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    /*
+     * 좌표를 늘 함께 보냅니다. 이 화면에서는 아직 핀을 못 옮기지만,
+     * 화면이 안 보낸 값을 서버가 "안 바뀌었다"로 짐작하기 시작하면
+     * 나중에 핀 옮기기를 붙일 때 그 짐작이 어디에 걸려 있는지 알 수
+     * 없습니다.
+     */
+    expect(onRevise).toHaveBeenCalledWith({
+      id: 'a',
+      name: 'Scenery Cafe',
+      address: first.address,
+      summary: first.summary,
+      lat: first.location.lat,
+      lng: first.location.lng,
+    });
+  });
+
+  it('고치고 나면 목록을 다시 받아온다', async () => {
+    const { onRefresh } = await open();
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    // 고친 값이 카드에 다시 그려져야 무엇이 저장됐는지 눈으로 봅니다.
+    await waitFor(() => expect(onRefresh).toHaveBeenCalled());
+  });
+
+  it('고치기에 실패해도 이 줄에는 아무것도 안 쓴다', async () => {
+    const onRevise = vi.fn(async () => ({ ok: false, message: '이 건은 이미 처리했어요.' }));
+    setup([first, second], vi.fn(async () => ({ ok: true })), onRevise);
+
+    await userEvent.click(screen.getByRole('button', { name: '고치기' }));
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    // 같은 말이 두 곳에 뜨면 어느 쪽이 방금 일어난 일인지 흐려집니다.
+    // 이유는 고치던 칸 옆, 카드 안에만 뜹니다.
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toHaveTextContent('이 건은 이미 처리했어요.');
+  });
+
+  it('고친 뒤에도 판정은 따로 남는다', async () => {
+    const { onDecide } = await open();
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    // 고쳤다고 승인되지 않습니다. 다시 이 카드로 돌아와 판정합니다.
+    expect(onDecide).not.toHaveBeenCalled();
+    expect(await screen.findByRole('button', { name: '승인' })).toBeInTheDocument();
   });
 });

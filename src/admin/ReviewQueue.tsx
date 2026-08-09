@@ -4,7 +4,7 @@ import type { ReviewNote } from '../shared/reviewNote';
 import type { AttributeDefinition, Category } from '../shared/taxonomy';
 import { ReviewCard } from './ReviewCard';
 import { UndoBar } from './UndoBar';
-import type { DecideInput } from './adminApi';
+import type { DecideInput, ReviseInput } from './adminApi';
 import './ReviewQueue.css';
 
 /**
@@ -24,6 +24,8 @@ export interface ReviewQueueProps {
   categories: Category[];
   attributes: AttributeDefinition[];
   onDecide: (input: DecideInput) => Promise<{ ok: boolean; message?: string }>;
+  /** 고친 값을 저장합니다. 카드는 id도 좌표도 모르므로 여기서 채웁니다. */
+  onRevise: (input: ReviseInput) => Promise<{ ok: boolean; message?: string }>;
   /** 판정이 저장된 뒤 목록을 다시 받아옵니다. */
   onRefresh: () => void;
 }
@@ -42,6 +44,7 @@ export function ReviewQueue({
   categories,
   attributes,
   onDecide,
+  onRevise,
   onRefresh,
 }: ReviewQueueProps) {
   /*
@@ -139,6 +142,37 @@ export function ReviewQueue({
           )
         }
         onSkip={() => setSkipped((ids) => [...ids, current.id])}
+        /*
+         * 카드가 모르는 것을 여기서 채웁니다.
+         *
+         * 좌표는 지금 값을 그대로 실어 보냅니다. 이 화면에서는 아직 핀을
+         * 못 옮기지만, 서버는 좌표를 늘 받도록 되어 있습니다 -- 화면이
+         * 안 보낸 값을 서버가 "안 바뀌었다"로 짐작하기 시작하면, 나중에
+         * 핀 옮기기를 붙일 때 그 짐작이 어디에 걸려 있는지 알 수 없습니다.
+         */
+        onRevise={async (fixed) => {
+          if (phase.name === 'sending') return { ok: false };
+
+          setPhase({ name: 'sending' });
+          const result = await onRevise({
+            id: current.id,
+            ...fixed,
+            lat: current.location.lat,
+            lng: current.location.lng,
+          });
+
+          /*
+           * 실패해도 이 줄에는 아무것도 안 씁니다.
+           *
+           * 카드가 자기 화면에 이유를 띄웁니다. 여기서도 띄우면 같은 말이
+           * 두 곳에 뜨는데, 하나는 고치던 칸 옆이고 하나는 카드 바깥이라
+           * 어느 쪽이 방금 일어난 일인지 흐려집니다.
+           */
+          setPhase({ name: 'idle' });
+          // 고친 값이 카드에 다시 그려져야 무엇이 저장됐는지 눈으로 봅니다.
+          if (result.ok) onRefresh();
+          return result;
+        }}
       />
 
       {phase.name === 'failed' && (

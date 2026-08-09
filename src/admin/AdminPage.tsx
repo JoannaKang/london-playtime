@@ -18,6 +18,7 @@ import {
   type DecideInput,
   type EditDecideInput,
   type ReviewDecideInput,
+  type ReviseInput,
 } from './adminApi';
 import {
   keepSession,
@@ -252,6 +253,27 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
     if (!session) return { ok: false, message: '다시 로그인해 주세요.' };
 
     const result = await depsRef.current.makeApi(session, setSession).decide(input);
+    if (result.ok) return { ok: true };
+
+    if (result.expired) {
+      signOut();
+      setSession(null);
+      setPhase({ name: 'login' });
+    }
+    return { ok: false, message: result.message };
+  };
+
+  /*
+   * 고치기.
+   *
+   * decide와 모양이 같습니다 -- 만료면 로그인으로 되돌리고, 아니면 서버
+   * 문구를 그대로 올립니다. 둘을 한 함수로 합치지 않는 이유는 보내는
+   * 값의 모양이 다르기 때문이고, 그 모양이 다른 것이 요점입니다.
+   */
+  const revise = async (input: ReviseInput) => {
+    if (!session) return { ok: false, message: '다시 로그인해 주세요.' };
+
+    const result = await depsRef.current.makeApi(session, setSession).revise(input);
     if (result.ok) return { ok: true };
 
     if (result.expired) {
@@ -514,6 +536,7 @@ export function AdminPage({ deps = DEFAULT_DEPS }: { deps?: AdminPageDeps }) {
           categories={categories}
           attributes={attributes}
           onDecide={decide}
+          onRevise={revise}
           onRefresh={refresh}
         />
       )}

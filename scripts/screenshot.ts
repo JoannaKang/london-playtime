@@ -495,6 +495,8 @@ async function captureAdminQueue(context: BrowserContext) {
   await page.waitForSelector('.review-card');
   await shoot(page, '20-admin-queue-mismatch');
 
+  await captureAdminEdit(page);
+
   /*
    * 「나중에」로 다음 카드를 봅니다.
    *
@@ -519,6 +521,39 @@ async function captureAdminQueue(context: BrowserContext) {
   await shoot(page, '20b-admin-reject');
 
   await page.close();
+}
+
+/**
+ * 승인 화면에서 고치는 중.
+ *
+ * 카드가 판정 화면과 통째로 갈아 끼워지는 자리라, 두 화면이 각각 한 장씩
+ * 있어야 합니다. 여기서 보는 것은 세 가지입니다 -- 칸 셋이 하단 버튼을
+ * 화면 밖으로 밀어내지 않는지, 「핀 자리」가 주소 칸 바로 아래 붙어 눈이
+ * 두 줄을 오갈 수 있는지, 그리고 「저장」이 승인과 다르게 생겼는지.
+ *
+ * 마지막 것이 특히 그림으로만 보입니다. 저장은 판정이 아니라서 채움도
+ * 테두리도 빌리지 않기로 했는데, 그 결정이 지켜졌는지 테스트는 색을
+ * 보지 않습니다.
+ */
+async function captureAdminEdit(page: Page) {
+  await page.getByRole('button', { name: '고치기' }).click();
+  await page.waitForSelector('.review-card__input');
+  await shoot(page, '20c-admin-edit');
+
+  /*
+   * 검사에 걸린 칸.
+   *
+   * 이 화면의 또 다른 분기입니다. 오류 글이 칸과 칸 사이에 끼어들면서
+   * 아래 것들을 밀어내는데, 얼마나 밀리는지는 그려봐야 압니다.
+   */
+  await page.getByLabel('장소 이름').fill('');
+  await page.getByRole('button', { name: '저장' }).click();
+  await page.waitForSelector('[aria-invalid="true"]');
+  await shoot(page, '20d-admin-edit-error');
+
+  // 판정 화면으로 되돌립니다. 다음 촬영이 「나중에」를 눌러야 합니다.
+  await page.getByRole('button', { name: '그만두기' }).click();
+  await page.waitForSelector('.review-card__actions button:has-text("승인")');
 }
 
 function json(route: { fulfill: (options: Record<string, unknown>) => void }, body: unknown) {
