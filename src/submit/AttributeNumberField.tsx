@@ -19,12 +19,18 @@ export interface AttributeNumberFieldProps {
   /** 비어 있으면 undefined입니다. */
   value: number | undefined;
   onChange: (value: number | undefined) => void;
+  /** 막고 있는 칸인지. 테두리와 낭독 둘 다 이 값을 봅니다. */
+  invalid?: boolean;
+  /** 오류 문구의 id. AttributeField가 그 문구를 그리고 이름만 넘겨줍니다. */
+  describedBy?: string;
 }
 
 export function AttributeNumberField({
   definition,
   value,
   onChange,
+  invalid = false,
+  describedBy,
 }: AttributeNumberFieldProps) {
   const format = definition.numberFormat;
   const inputId = `${definition.key}-input`;
@@ -57,7 +63,8 @@ export function AttributeNumberField({
           inputMode="numeric"
           value={value ?? ''}
           onChange={(event) => handle(event.target.value)}
-          aria-describedby={describedBy(definition, format)}
+          aria-invalid={invalid ? true : undefined}
+          aria-describedby={describes(definition, format, describedBy)}
         />
         {unitLabel(format) && <span className="typed-field__unit">{unitLabel(format)}</span>}
       </div>
@@ -70,10 +77,19 @@ export function AttributeNumberField({
   );
 }
 
-/** 힌트를 안 그렸는데 가리키면 스크린 리더가 빈 곳을 읽습니다. */
-function describedBy(
+/**
+ * 힌트를 안 그렸는데 가리키면 스크린 리더가 빈 곳을 읽습니다.
+ *
+ * 오류가 있으면 힌트와 함께 읽습니다. 오류만 읽으면 「대략이면 돼요」라는
+ * 사실이 안 들리고, 그 말이 있어야 범위를 못 맞추겠으면 비워도 된다는
+ * 걸 압니다.
+ */
+function describes(
   definition: AttributeDefinition,
   format: NumberFormat | undefined,
+  errorId: string | undefined,
 ): string | undefined {
-  return format?.approximate ? `${definition.key}-hint` : undefined;
+  const ids = [format?.approximate ? `${definition.key}-hint` : null, errorId ?? null];
+  const joined = ids.filter(Boolean).join(' ');
+  return joined || undefined;
 }

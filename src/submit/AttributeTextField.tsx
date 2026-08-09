@@ -21,9 +21,19 @@ export interface AttributeTextFieldProps {
   /** 비어 있으면 undefined입니다. */
   value: string | undefined;
   onChange: (value: string | undefined) => void;
+  /** 막고 있는 칸인지. 테두리와 낭독 둘 다 이 값을 봅니다. */
+  invalid?: boolean;
+  /** 오류 문구의 id. AttributeField가 그 문구를 그리고 이름만 넘겨줍니다. */
+  describedBy?: string;
 }
 
-export function AttributeTextField({ definition, value, onChange }: AttributeTextFieldProps) {
+export function AttributeTextField({
+  definition,
+  value,
+  onChange,
+  invalid = false,
+  describedBy,
+}: AttributeTextFieldProps) {
   const text = value ?? '';
   const inputId = `${definition.key}-input`;
   const showCount = text.length >= COUNT_FROM;
@@ -42,7 +52,14 @@ export function AttributeTextField({ definition, value, onChange }: AttributeTex
         // 공백만 남은 것은 안 적은 것과 같습니다. 다만 여기서 다듬지는 않습니다.
         // 타이핑 도중에 단어 사이 공백이 사라지면 글을 쓸 수 없습니다.
         onChange={(event) => onChange(event.target.value.trim() === '' ? undefined : event.target.value)}
-        aria-describedby={showCount ? `${definition.key}-count` : undefined}
+        aria-invalid={invalid ? true : undefined}
+        // 글자 수와 오류가 둘 다 있으면 둘 다 읽힙니다. 한계에 걸려 막힌
+        // 경우라 남은 글자 수가 곧 무엇을 지워야 하는지를 말해줍니다.
+        aria-describedby={
+          [showCount ? `${definition.key}-count` : null, describedBy ?? null]
+            .filter(Boolean)
+            .join(' ') || undefined
+        }
       />
       {showCount && (
         <p className="typed-field__count" id={`${definition.key}-count`} aria-live="polite">

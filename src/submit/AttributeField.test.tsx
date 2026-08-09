@@ -101,3 +101,59 @@ describe('AttributeField', () => {
     );
   });
 });
+
+describe('AttributeField 막고 있을 때', () => {
+  const withError = (definition: AttributeDefinition, error: string) => {
+    render(
+      <AttributeField definition={definition} value={undefined} onChange={vi.fn()} error={error} />,
+    );
+  };
+
+  it('막지 않으면 아무것도 안 그린다', () => {
+    setup(find('durationMinutes'));
+
+    expect(document.querySelector('[data-invalid]')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('머무는 시간')).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('왜 막는지를 칸 아래 적는다', () => {
+    withError(find('durationMinutes'), '5분에서 600분 사이로 적어주세요.');
+
+    expect(screen.getByText('5분에서 600분 사이로 적어주세요.')).toBeInTheDocument();
+  });
+
+  it('칸과 그 이유를 이어준다', () => {
+    withError(find('durationMinutes'), '5분에서 600분 사이로 적어주세요.');
+
+    // 화면 낭독에서 "머무는 시간… 5분에서 600분 사이로"로 이어져야
+    // 그 문장이 어느 칸을 가리키는지 알 수 있습니다.
+    const input = screen.getByLabelText('머무는 시간');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(input).toHaveAccessibleDescription(/5분에서 600분 사이로/);
+  });
+
+  it('안내 문구도 함께 읽어준다', () => {
+    withError(find('durationMinutes'), '5분에서 600분 사이로 적어주세요.');
+
+    // 「대략이면 돼요」가 안 들리면, 범위를 못 맞추겠을 때 비워도 된다는
+    // 사실을 알 방법이 없습니다.
+    expect(screen.getByLabelText('머무는 시간')).toHaveAccessibleDescription(/대략이면 돼요/);
+  });
+
+  it('모양이 다른 칸에도 같은 표시를 붙인다', () => {
+    /*
+     * 붉은 테두리를 두를 요소가 칸마다 다릅니다 -- 적는 칸은 input,
+     * 나머지는 버튼 묶음입니다. 각 칸이 자기 모양을 알고 그리게 두면
+     * 규칙이 셋으로 갈리고, 새 타입을 만들 때 그런 규칙이 있다는 것
+     * 자체를 모릅니다. 표시는 바깥에서 하나만 답니다.
+     */
+    for (const key of ['durationMinutes', 'changingTable', 'strollerIndoor', 'ageBands']) {
+      const { unmount } = render(
+        <AttributeField definition={find(key)} value={undefined} onChange={vi.fn()} error="안 돼요." />,
+      );
+
+      expect(document.querySelector('[data-invalid="true"]'), key).toBeInTheDocument();
+      unmount();
+    }
+  });
+});

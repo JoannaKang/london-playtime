@@ -1,0 +1,70 @@
+/*
+ * 속성 칸 하나를 감싸는 껍데기. 막고 있을 때만 무언가를 그립니다.
+ *
+ * ---- 왜 각 칸이 아니라 여기서 그리나 ----
+ *
+ * 칸의 생김새가 셋입니다. 적는 칸(input 하나), 예/아니오(버튼 셋을 담은
+ * 트랙), 고르기(버튼 여럿). 붉은 테두리를 둘러야 하는 요소가 저마다
+ * 다른데, 그걸 각 칸이 자기 안에서 처리하게 두면 규칙이 셋으로 갈립니다.
+ * 그러면 새 타입을 만들 때 그 규칙이 있다는 사실 자체를 모릅니다.
+ *
+ * 바깥에서 한 번 표시하고(data-invalid) 모양별로 여기서 받습니다.
+ */
+.attr-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/*
+ * 적는 칸.
+ *
+ * 1.5px inset 링은 BasicsStep·LocationStep·ReviewCard가 쓰는 값과 같습니다.
+ * 이 제품에서 「이 칸이 막고 있다」는 늘 이 모양입니다.
+ */
+.attr-field[data-invalid='true'] .typed-field__input {
+  box-shadow: inset 0 0 0 1.5px var(--danger);
+}
+
+/*
+ * 위 규칙과 특정도가 같아(둘 다 0,3,0) 나중에 쓴 이쪽이 이깁니다.
+ * 빼면 칸을 누르는 순간 틀렸다는 테두리가 사라집니다. BasicsStep.css의
+ * aria-invalid 처리에서 똑같이 겪은 일입니다.
+ */
+.attr-field[data-invalid='true'] .typed-field__input:focus {
+  box-shadow:
+    inset 0 0 0 1.5px var(--danger),
+    var(--focus-ring);
+}
+
+/*
+ * 버튼 묶음.
+ *
+ * 예/아니오와 고르기는 답 하나가 아니라 묶음 전체가 틀린 것이라, 테두리도
+ * 묶음을 두릅니다. 버튼 하나에 두르면 어느 답이 문제인지 지목하는 꼴이
+ * 되는데, 문제는 무엇을 골랐느냐가 아니라 고른 값이 정의에 없다는 것입니다.
+ *
+ * 오늘은 이 두 모양이 실제로 막히지 않습니다 -- 위젯이 정의에 있는 값만
+ * 만들어서 검증을 통과하지 못할 값을 애초에 못 만듭니다. 그래도 규칙을
+ * 여기 적어두는 이유는, 속성 타입이 느는 자리가 정확히 여기이기 때문입니다.
+ */
+.attr-field[data-invalid='true'] .bool-field__choices,
+.attr-field[data-invalid='true'] .choice-field__options {
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1.5px var(--danger);
+}
+
+/*
+ * 붉은 글씨입니다. 상자를 씌우지 않습니다.
+ *
+ * 상자는 버튼 위 요약 줄의 것입니다. 둘이 같은 모양이면 화면에 경고가
+ * 둘 있는 것으로 읽히는데, 실제로는 한 가지 일을 두 자리에서 말하는
+ * 것입니다 -- 여기는 왜, 저기는 어디.
+ */
+.attr-field__error {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semi);
+  color: var(--danger);
+  word-break: keep-all;
+}

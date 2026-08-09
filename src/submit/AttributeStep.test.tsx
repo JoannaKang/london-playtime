@@ -227,3 +227,59 @@ describe('AttributeStep', () => {
     expect(screen.getByRole('button', { name: '접기' })).toBeInTheDocument();
   });
 });
+
+describe('AttributeStep 막고 있는 칸', () => {
+  const stuck = (errors: Record<string, string>) =>
+    render(
+      <AttributeStep
+        definitions={INITIAL_ATTRIBUTES}
+        categorySlug="museum"
+        values={{ durationMinutes: 3 }}
+        onChange={vi.fn()}
+        errors={errors}
+      />,
+    );
+
+  it('접어둔 자리에 있으면 펴서 보여준다', () => {
+    /*
+     * 「머무는 시간」은 뮤지엄에서 보조 속성이라 접혀 있습니다. 접힌 채로
+     * 두면 붉은 글씨가 버튼 뒤에 숨고, 버튼 위 요약 줄이 화면에 있지도
+     * 않은 칸을 가리키게 됩니다. 이 작업이 고치고 있는 바로 그 문제입니다.
+     */
+    stuck({ durationMinutes: '5분에서 600분 사이로 적어주세요.' });
+
+    expect(screen.getByText('5분에서 600분 사이로 적어주세요.')).toBeInTheDocument();
+    expect(screen.getByLabelText('머무는 시간')).toBeInTheDocument();
+  });
+
+  it('그 칸이 보이는 동안에는 다시 접지 못한다', () => {
+    stuck({ durationMinutes: '5분에서 600분 사이로 적어주세요.' });
+
+    // 접을 수 있게 두면 방금 편 이유가 한 번의 탭으로 사라집니다.
+    expect(screen.getByRole('button', { name: '접기' })).toBeDisabled();
+  });
+
+  it('막는 것이 없으면 그대로 접어둔다', () => {
+    stuck({});
+
+    // 처음 보는 사람에게 열 개를 다 보이면 아무도 끝까지 안 채웁니다.
+    expect(screen.queryByLabelText('머무는 시간')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /더 자세히 알려주기/ })).toBeEnabled();
+  });
+
+  it('먼저 보이는 칸이 막으면 접기 버튼은 건드리지 않는다', () => {
+    render(
+      <AttributeStep
+        definitions={INITIAL_ATTRIBUTES}
+        categorySlug="museum"
+        values={{}}
+        onChange={vi.fn()}
+        errors={{ liftAccess: '고를 수 있는 답 중에서 골라주세요.' }}
+      />,
+    );
+
+    // 엘리베이터는 원래 안 접히는 칸입니다. 그것 때문에 나머지를 펴면
+    // 상관없는 칸 여섯 개가 함께 열립니다.
+    expect(screen.getByRole('button', { name: /더 자세히 알려주기/ })).toBeEnabled();
+  });
+});

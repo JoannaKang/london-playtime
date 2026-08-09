@@ -25,6 +25,13 @@ export interface AttributeStepProps {
   /** 아직 검증 전이라 무엇이든 들어 있을 수 있습니다. 좁히는 일은 각 칸이 합니다. */
   values: Record<string, unknown>;
   onChange: (values: Record<string, unknown>) => void;
+  /**
+   * 어느 칸이 왜 막고 있는지. AttributeDefinition.key로 찾습니다.
+   *
+   * 접힌 칸이 막고 있으면 접힌 채로 두지 않습니다 -- 붉은 글씨가 「더 자세히
+   * 알려주기」 뒤에 숨으면, 버튼 위 요약 줄이 있지도 않은 칸을 가리킵니다.
+   */
+  errors?: Record<string, string>;
   /** 이 칸들이 무엇인지. 신규 제출 말고 다른 화면도 이 목록을 씁니다. */
   title?: string;
   guide?: ReactNode;
@@ -43,6 +50,7 @@ export function AttributeStep({
   categorySlug,
   values,
   onChange,
+  errors = {},
   title = '부모가 궁금해할 것',
   guide,
   defaultExpanded = false,
@@ -50,6 +58,11 @@ export function AttributeStep({
   const [expanded, setExpanded] = useState(defaultExpanded);
 
   const scoped = attributesForCategory(definitions, categorySlug);
+  // 접힌 자리에 막고 있는 칸이 있으면 펴 둡니다. 사용자가 접었더라도요 --
+  // 여기서 접힌 채로 두면 고칠 방법이 화면에 없습니다.
+  const hidden = scoped.some(
+    (definition) => definition.importance !== 'primary' && errors[definition.key],
+  );
   // 정의에 importance가 없으면 보조로 봅니다. 먼저 보여줄 것은 명시적으로 고릅니다.
   const primary = scoped.filter((definition) => definition.importance === 'primary');
   const secondary = scoped.filter((definition) => definition.importance !== 'primary');
@@ -69,6 +82,7 @@ export function AttributeStep({
         definition={definition}
         value={values[definition.key]}
         onChange={(value) => update(definition.key, value)}
+        error={errors[definition.key]}
       />
     </li>
   );
@@ -101,7 +115,7 @@ export function AttributeStep({
           {secondary.length > 0 && (
             <>
               {/* 펼친 목록을 버튼 위에 둡니다. 누른 자리가 움직이지 않아야 합니다. */}
-              {expanded && (
+              {(expanded || hidden) && (
                 <ul className="attr-step__list" id="attr-step-secondary">
                   {secondary.map(field)}
                 </ul>
@@ -114,11 +128,13 @@ export function AttributeStep({
               <button
                 type="button"
                 className="attr-step__more"
-                aria-expanded={expanded}
+                aria-expanded={expanded || hidden}
                 aria-controls="attr-step-secondary"
                 onClick={() => setExpanded((open) => !open)}
+                // 막고 있는 칸이 그 안에 있으면 다시 접지 못합니다.
+                disabled={hidden}
               >
-                {expanded ? '접기' : `더 자세히 알려주기 (${secondary.length}개)`}
+                {expanded || hidden ? '접기' : `더 자세히 알려주기 (${secondary.length}개)`}
               </button>
             </>
           )}
