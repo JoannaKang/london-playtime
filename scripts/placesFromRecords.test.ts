@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from '../src/shared/taxonomy';
 import { parseCsv, toRecords } from './csv';
 import { placesFromRecords } from './placesFromRecords';
@@ -108,6 +110,23 @@ describe('placesFromRecords', () => {
 
     expect(places.map((place) => place.name)).toEqual(["Gail's"]);
     expect(issues).toHaveLength(1);
+  });
+
+  it('data/places.csv의 카테고리 이름이 전부 분류에 붙는다', () => {
+    /*
+     * findCategory가 슬러그 "또는" 라벨로 찾습니다. 라벨을 바꾸는 날 시트에
+     * 한국어로 적어둔 행이 조용히 빠지는데, 가져오기를 실제로 돌려보기 전에는
+     * 아무 데서도 안 보입니다. 「베이비 클래스」를 「클래스·공연」으로 바꿀 때
+     * 실제로 걸릴 뻔했습니다.
+     */
+    // import.meta.url은 jsdom에서 http 주소라 파일로 못 엽니다. vitest는
+    // 저장소 뿌리에서 도니까 거기서부터의 경로로 찾습니다.
+    const csv = readFileSync('data/places.csv', 'utf8');
+    const { issues } = importCsv(csv);
+
+    expect(issues.filter((issue) => issue.message.includes('카테고리를 알 수 없습니다'))).toEqual(
+      [],
+    );
   });
 
   it('태그를 나눠 담는다', () => {
