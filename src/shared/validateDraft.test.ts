@@ -1,6 +1,6 @@
 import { emptyDraft, type PlaceDraft } from './placeDraft';
 import { INITIAL_ATTRIBUTES, INITIAL_CATEGORIES } from './taxonomy';
-import { validateDraft } from './validateDraft';
+import { validateCore, validateDraft, type CoreInput } from './validateDraft';
 
 const validDraft = (overrides: Partial<PlaceDraft> = {}): PlaceDraft => ({
   ...emptyDraft(),
@@ -205,5 +205,66 @@ describe('링크 스킴', () => {
     const result = check({ link: 'javascript:alert(1)' });
 
     expect(result.fieldErrors.link).toBeTruthy();
+  });
+});
+
+describe('validateCore', () => {
+  const core = (overrides: Partial<CoreInput> = {}) =>
+    validateCore({
+      location: { lat: 51.5296, lng: -0.0553 },
+      name: 'Young V&A',
+      address: 'E2 9PA',
+      summary: '아이가 직접 만지고 놀 수 있는 전시가 많아요.',
+      ...overrides,
+    });
+
+  it('카테고리도 링크도 속성도 묻지 않는다', () => {
+    // 승인 화면에서 오타를 고칠 때 쓰는 검사입니다. 고치지 않는 값을
+    // 함께 요구하면, 관리자가 이름 한 글자를 바꾸려고 카테고리를 다시
+    // 보내야 합니다.
+    const result = core();
+
+    expect(result.fieldErrors).toEqual({});
+    expect(result.value).toEqual({
+      location: { lat: 51.5296, lng: -0.0553 },
+      name: 'Young V&A',
+      address: 'E2 9PA',
+      summary: '아이가 직접 만지고 놀 수 있는 전시가 많아요.',
+    });
+  });
+
+  it('앞뒤 공백을 털어서 돌려준다', () => {
+    expect(core({ name: '  Young V&A  ' }).value?.name).toBe('Young V&A');
+  });
+
+  it('빈 값의 오류를 한꺼번에 돌려준다', () => {
+    const result = validateCore({ location: null, name: '', address: '', summary: '' });
+
+    expect(Object.keys(result.fieldErrors).sort()).toEqual([
+      'address',
+      'location',
+      'name',
+      'summary',
+    ]);
+    expect(result.value).toBeNull();
+  });
+
+  it('런던 밖의 좌표를 막는다', () => {
+    // 승인 화면에서도 같은 경계입니다. 관리자가 고친다고 서비스 범위가
+    // 넓어지지는 않습니다.
+    expect(core({ location: { lat: 53.4808, lng: -2.2426 } }).fieldErrors.location).toBeTruthy();
+  });
+
+  it('등록 폼과 같은 문장으로 거절한다', () => {
+    /*
+     * 두 화면이 같은 규칙을 다른 말로 설명하면, 어느 쪽이 진짜인지가
+     * 문구마다 달라집니다. 같은 함수를 쓰고 있다는 사실을 여기서 못
+     * 박습니다 -- 검사를 새로 짜서 옮기면 이 테스트가 먼저 깨집니다.
+     */
+    const short = '짧아요';
+
+    expect(core({ summary: short }).fieldErrors.summary).toBe(
+      check({ summary: short }).fieldErrors.summary,
+    );
   });
 });

@@ -18,7 +18,17 @@ import { validateAttributes } from './validateAttributes.js';
 
 const MAX_NAME = 120;
 const MAX_ADDRESS = 200;
-export type DraftField = 'location' | 'name' | 'address' | 'categorySlug' | 'summary' | 'link';
+
+/**
+ * 어느 장소에나 있어야 하는 네 값.
+ *
+ * 초안에서 이 넷만 따로 뗀 이유는 **고치는 길이 등록하는 길과 다르기**
+ * 때문입니다. 관리자가 승인 화면에서 오타를 고칠 때는 카테고리도 링크도
+ * 속성도 건드리지 않습니다. 그렇다고 검사를 새로 짜면 폼이 거절하는 이름을
+ * 승인 화면이 통과시키는 날이 오고, 그 어긋남은 아무도 못 봅니다.
+ */
+export type CoreField = 'location' | 'name' | 'address' | 'summary';
+export type DraftField = CoreField | 'categorySlug' | 'link';
 
 /** 검증을 통과한 초안. 저장은 이 값으로 하세요. */
 export interface ValidatedDraft {
@@ -52,22 +62,40 @@ export interface DraftValidationResult {
   value: ValidatedDraft | null;
 }
 
-export function validateDraft(
-  draft: PlaceDraft,
-  categories: Category[],
-  definitions: AttributeDefinition[],
-): DraftValidationResult {
-  const fieldErrors: Partial<Record<DraftField, string>> = {};
-  const name = draft.name.trim();
-  const address = draft.address.trim();
-  const summary = draft.summary.trim();
-  const link = draft.link.trim();
+/** validateCore가 받는 모양. 전부 "작성 중"이라 느슨합니다. */
+export interface CoreInput {
+  location: Coordinates | null;
+  name: string;
+  address: string;
+  summary: string;
+}
+
+/** 검증을 통과한 코어. */
+export type ValidatedCore = Omit<ValidatedDraft, 'categorySlug' | 'link' | 'attributes'>;
+
+export interface CoreValidationResult {
+  fieldErrors: Partial<Record<CoreField, string>>;
+  /** 오류가 하나도 없을 때만 채워집니다. */
+  value: ValidatedCore | null;
+}
+
+/**
+ * 이름·주소·좌표·추천 이유를 검사합니다.
+ *
+ * 문구가 등록 폼 말투인 것은 의도입니다. 관리자도 같은 문장을 읽습니다 --
+ * 두 벌로 두면 어느 쪽이 진짜 규칙인지가 문구마다 달라집니다.
+ */
+export function validateCore(input: CoreInput): CoreValidationResult {
+  const fieldErrors: Partial<Record<CoreField, string>> = {};
+  const name = input.name.trim();
+  const address = input.address.trim();
+  const summary = input.summary.trim();
 
   // "위치를 먼저 정해주세요"라고만 하면, 화면에 흐린 핀이 이미 보이는 사람은
   // 무엇을 더 해야 하는지 모릅니다. 지도를 조금만 움직이면 정해진다는 사실을
   // 알 방법이 없습니다.
-  if (!draft.location) fieldErrors.location = '지도를 움직여 핀을 장소에 맞춰주세요.';
-  else if (!isInsideServiceArea(draft.location))
+  if (!input.location) fieldErrors.location = '지도를 움직여 핀을 장소에 맞춰주세요.';
+  else if (!isInsideServiceArea(input.location))
     fieldErrors.location = `런던에서 ${SERVICE_RADIUS_KM}km 안의 장소만 등록할 수 있어요.`;
 
   if (!name) fieldErrors.name = '장소 이름이 필요해요.';
@@ -76,11 +104,6 @@ export function validateDraft(
   if (!address) fieldErrors.address = '주소나 우편번호를 적어주세요. E8 4QJ처럼 우편번호만 적어도 돼요.';
   else if (address.length > MAX_ADDRESS)
     fieldErrors.address = `주소가 너무 길어요. ${MAX_ADDRESS}자까지 돼요.`;
-
-  // 비활성 카테고리는 고를 수 없습니다. 운영자가 내린 분류로 새 장소가
-  // 들어오면 지도에 뜨자마자 필터에서 사라집니다.
-  const category = categories.find((item) => item.slug === draft.categorySlug && item.isActive);
-  if (!category) fieldErrors.categorySlug = '어떤 곳인지 하나만 골라주세요.';
 
   // 규칙은 방문 후기와 함께 씁니다. 문구만 이 자리의 것입니다 --
   // 사용자는 자기가 지금 쓰고 있는 것의 이름으로 들어야 합니다.
@@ -95,6 +118,28 @@ export function validateDraft(
   // 오류도 그 사실을 말해주지 않아, 정보가 통째로 사라졌습니다.
   else if (problem === 'link')
     fieldErrors.summary = '링크는 아래 「링크」 칸에 넣어주세요. 추천 이유에는 넣을 수 없어요.';
+
+  const ok = Object.keys(fieldErrors).length === 0;
+
+  return {
+    fieldErrors,
+    value: ok && input.location ? { location: input.location, name, address, summary } : null,
+  };
+}
+
+export function validateDraft(
+  draft: PlaceDraft,
+  categories: Category[],
+  definitions: AttributeDefinition[],
+): DraftValidationResult {
+  const core = validateCore(draft);
+  const fieldErrors: Partial<Record<DraftField, string>> = { ...core.fieldErrors };
+  const link = draft.link.trim();
+
+  // 비활성 카테고리는 고를 수 없습니다. 운영자가 내린 분류로 새 장소가
+  // 들어오면 지도에 뜨자마자 필터에서 사라집니다.
+  const category = categories.find((item) => item.slug === draft.categorySlug && item.isActive);
+  if (!category) fieldErrors.categorySlug = '어떤 곳인지 하나만 골라주세요.';
 
   /*
    * 링크는 선택입니다. 비어 있으면 아무것도 묻지 않습니다.
@@ -131,16 +176,8 @@ export function validateDraft(
     fieldErrors,
     attributeErrors: errors,
     value:
-      ok && draft.location
-        ? {
-            location: draft.location,
-            name,
-            address,
-            categorySlug: draft.categorySlug,
-            summary,
-            link,
-            attributes: values,
-          }
+      ok && core.value
+        ? { ...core.value, categorySlug: draft.categorySlug, link, attributes: values }
         : null,
   };
 }
