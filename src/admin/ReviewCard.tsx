@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { describeAttribute } from '../places/describeAttribute';
 import { attributesForCategory } from '../shared/attributesForCategory';
 import type { Place } from '../shared/place';
 import { REJECT_REASONS, type ReviewNote } from '../shared/reviewNote';
 import type { AttributeDefinition, Category } from '../shared/taxonomy';
+import { validateCore, type CoreField } from '../shared/validateDraft';
 import './ReviewCard.css';
 
 /**
@@ -37,6 +38,17 @@ export interface ReviewCardProps {
   /** 판단이 안 서는 건. DB를 건드리지 않고 줄 뒤로 보냅니다. */
   onSkip: () => void;
   /**
+   * 고친 값을 보냅니다. 없으면 「고치기」가 그려지지 않습니다.
+   *
+   * 승인은 따로입니다. 고치고 나면 다시 이 카드로 돌아와 판정합니다 --
+   * 고친 사람과 승인하는 사람이 같아도, 아니 같아서 더욱 두 번 봐야 합니다.
+   */
+  onRevise?: (fixed: {
+    name: string;
+    address: string;
+    summary: string;
+  }) => Promise<{ ok: boolean; message?: string }>;
+  /**
    * 앞선 판정을 아직 보내는 중인지.
    *
    * 판정은 결국 서버를 부릅니다. 한 손으로 훑다 손가락이 두 번 닿으면 두 번
@@ -55,6 +67,7 @@ export function ReviewCard({
   onApprove,
   onReject,
   onSkip,
+  onRevise,
   sending = false,
   now = new Date(),
 }: ReviewCardProps) {
@@ -65,6 +78,21 @@ export function ReviewCard({
   const returning = useRef(false);
 
   /*
+   * 고치는 중인지와 무엇으로 고치고 있는지.
+   *
+   * 원본을 건드리지 않고 옆에 사본을 둡니다. 그만두면 사본만 버리면 되고,
+   * 저장이 실패해도 적은 것이 그대로 남습니다 -- 제출 폼이 실패했을 때
+   * 적은 내용을 지우지 않는 것과 같은 원리입니다.
+   */
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(() => coreOf(place));
+  const [errors, setErrors] = useState<Partial<Record<CoreField, string>>>({});
+  const [failure, setFailure] = useState<string | null>(null);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const nameField = useRef<HTMLInputElement>(null);
+  const leavingEdit = useRef(false);
+
+  /*
    * 다음 제출로 넘어가면 사유 화면을 접습니다.
    *
    * 이게 없으면 사유 화면이 뜬 채로 다음 카드가 들어오고, 그러면 새 제출을
@@ -72,6 +100,37 @@ export function ReviewCard({
    * 그건 부모에게 떠넘긴 암묵 계약입니다. 카드가 스스로 지킵니다.
    */
   useEffect(() => setRejecting(false), [place.id]);
+
+  /*
+   * 다음 제출로 넘어가면 고치던 것도 버립니다.
+   *
+   * 이게 없으면 앞 제출에 적던 이름이 다음 제출의 칸에 남습니다. 그대로
+   * 저장하면 남의 장소에 앞사람 이름이 붙는데, 화면 어디에도 그게
+   * 이상하다는 표시가 없습니다.
+   */
+  useEffect(() => {
+    setEditing(false);
+    setDraft(coreOf(place));
+    setErrors({});
+    setFailure(null);
+  }, [place]);
+
+  /*
+   * 고치기로 들어가면 첫 칸으로, 그만두면 눌렀던 버튼으로 포커스를 옮깁니다.
+   *
+   * 렌더가 끝난 뒤에 옮깁니다. 누르는 자리에서 바로 부르면 갈 곳이 아직
+   * 없습니다 -- 거절 화면에서 이미 같은 함정에 빠진 적이 있습니다.
+   *
+   * 되돌리는 표시를 거절 쪽과 따로 둡니다. 하나로 쓰면 고치기를 그만둔
+   * 뒤에 거절 화면이 열릴 때 엉뚱한 버튼으로 포커스가 갑니다.
+   */
+  useEffect(() => {
+    if (editing) return nameField.current?.focus();
+    if (!leavingEdit.current) return;
+
+    leavingEdit.current = false;
+    editButton.current?.focus();
+  }, [editing]);
 
   /*
    * 전환할 때 포커스를 옮깁니다.
@@ -106,6 +165,146 @@ export function ReviewCard({
   // 이름과 주소를 함께 넘겨야 같은 이름의 다른 지점으로 가지 않습니다.
   const nameQuery = encodeURIComponent(`${place.name} ${place.address}`);
   const pinQuery = `${place.location.lat},${place.location.lng}`;
+
+  const save = async () => {
+    if (!onRevise || sending) return;
+
+    /*
+     * 보내기 전에 여기서 한 번 봅니다.
+     *
+     * 서버가 어차피 다시 검사하지만, 왕복 한 번을 기다렸다가 「이름이
+     * 필요해요」를 듣는 것과 누르자마자 칸 옆에 뜨는 것은 다릅니다.
+     * 같은 함수라 두 답이 어긋날 수 없습니다.
+     *
+     * 좌표는 그대로 넘깁니다. 이 화면에서는 아직 핀을 못 옮깁니다.
+     */
+    const checked = validateCore({ ...draft, location: place.location });
+    setErrors(checked.fieldErrors);
+    if (!checked.value) return;
+
+    setFailure(null);
+    const result = await onRevise({
+      name: checked.value.name,
+      address: checked.value.address,
+      summary: checked.value.summary,
+    });
+
+    /*
+     * 실패하면 고치던 화면에 남습니다.
+     *
+     * 닫아버리면 방금 적은 것이 사라지고, 화면은 옛 값을 그대로 보여줍니다.
+     * 저장된 것처럼 보이는 실패가 가장 나쁩니다.
+     */
+    if (!result.ok) return setFailure(result.message ?? '고치지 못했어요.');
+
+    setEditing(false);
+  };
+
+  /*
+   * 고치는 화면.
+   *
+   * 판정 화면과 한 몸에 넣지 않고 통째로 갈아 끼웁니다. 두 화면이 보여줄
+   * 것도, 아래 버튼이 하는 일도 겹치지 않아서, 한 덩어리에 조건을 흩어
+   * 두면 어느 쪽에서 무엇이 보이는지 아무도 못 셉니다.
+   *
+   * 「핀 자리」는 남깁니다. 지금 고치는 것이 대개 주소이고, 무엇에 맞춰
+   * 고치는지가 화면에 없으면 기억으로 옮겨 적게 됩니다.
+   */
+  if (editing) {
+    return (
+      <article className="review-card" aria-labelledby={EDIT_TITLE_ID}>
+        <div className="review-card__body">
+          <h2 className="review-card__name" id={EDIT_TITLE_ID}>
+            고치기
+          </h2>
+
+          <Field
+            label="장소 이름"
+            hint="구글 지도에 있는 영문 이름 그대로예요."
+            error={errors.name}
+          >
+            {(props) => (
+              <input
+                {...props}
+                ref={nameField}
+                className="review-card__input"
+                value={draft.name}
+                onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+              />
+            )}
+          </Field>
+
+          <Field label="주소" error={errors.address}>
+            {(props) => (
+              <input
+                {...props}
+                className="review-card__input"
+                value={draft.address}
+                onChange={(event) => setDraft({ ...draft, address: event.target.value })}
+              />
+            )}
+          </Field>
+
+          {/* 대조할 상대. 읽기 전용이라 칸이 아니라 글로 둡니다. */}
+          {geocodedAddress && (
+            <p className="review-card__pin-note">
+              <span className="review-card__address-label">핀 자리</span> {geocodedAddress}
+            </p>
+          )}
+
+          <Field label="추천 이유" error={errors.summary}>
+            {(props) => (
+              <textarea
+                {...props}
+                className="review-card__input review-card__textarea"
+                rows={5}
+                value={draft.summary}
+                onChange={(event) => setDraft({ ...draft, summary: event.target.value })}
+              />
+            )}
+          </Field>
+
+          {failure && (
+            <p className="review-card__failure" role="alert">
+              {failure}
+            </p>
+          )}
+        </div>
+
+        <div className="review-card__actions">
+          <div className="review-card__decisions">
+            <button
+              type="button"
+              className="review-card__action review-card__cancel"
+              onClick={() => {
+                leavingEdit.current = true;
+                setEditing(false);
+                setDraft(coreOf(place));
+                setErrors({});
+                setFailure(null);
+              }}
+              disabled={sending}
+            >
+              그만두기
+            </button>
+            {/*
+              저장은 승인이 아닙니다. 그래서 승인 버튼과 같은 색을 쓰지
+              않습니다 -- 같은 자리에 같은 색으로 두면, 고치고 나서 한 번
+              더 봐야 한다는 사실이 화면에서 사라집니다.
+            */}
+            <button
+              type="button"
+              className="review-card__action review-card__save"
+              onClick={save}
+              disabled={sending}
+            >
+              {sending ? '보내는 중…' : '저장'}
+            </button>
+          </div>
+        </div>
+      </article>
+    );
+  }
 
   // 카드 이름은 제목을 가리킵니다. aria-label로 같은 문자열을 또 쓰면
   // 화면 낭독에서 이름이 두 번 읽힙니다.
@@ -243,6 +442,25 @@ export function ReviewCard({
             핀 자리 열기
             <span className="visually-hidden">(새 창에서 열림)</span>
           </a>
+          {/*
+            확인 도구 옆에 둡니다. 아래 판정 줄에 넣지 않는 이유가 둘입니다.
+            402px에서 버튼 넷은 글자가 줄바꿈되고, 무엇보다 고치기는 판정이
+            아닙니다. 엄지가 닿는 자리는 승인·거절·나중에 셋의 것입니다.
+
+            그리고 이 순서가 실제 순서입니다 -- 가게를 찾아보고, 핀을 열어
+            보고, 어긋난 것을 발견하면 그때 고칩니다.
+          */}
+          {onRevise && (
+            <button
+              type="button"
+              className="review-card__external review-card__edit"
+              onClick={() => setEditing(true)}
+              ref={editButton}
+              disabled={sending}
+            >
+              고치기
+            </button>
+          )}
         </div>
       </div>
 
@@ -376,6 +594,65 @@ const CHECK_NOTE: Partial<Record<PostcodeCheck, string>> = {
 
 const NOTE_ID = 'review-card-postcode-note';
 const NAME_ID = 'review-card-name';
+const EDIT_TITLE_ID = 'review-card-edit-title';
+
+/** 고치기 시작점. 원본에서 고칠 수 있는 것만 뜹니다. */
+function coreOf(place: Place) {
+  return { name: place.name, address: place.address, summary: place.summary };
+}
+
+/**
+ * 라벨·안내·오류를 한 칸에 묶습니다.
+ *
+ * 세 칸이 같은 규칙을 따라야 해서 함수로 뗐습니다. 하나씩 손으로 이으면
+ * 언젠가 한 칸만 aria-describedby가 빠지고, 그 칸은 화면 낭독에서 오류가
+ * 안 읽힙니다 -- 눈으로 보면 붉은 글씨가 멀쩡히 있어서 아무도 모릅니다.
+ */
+function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  error?: string;
+  children: (props: {
+    id: string;
+    'aria-invalid': boolean | undefined;
+    'aria-describedby': string | undefined;
+  }) => ReactNode;
+}) {
+  const id = useId();
+  const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
+  // 안내와 오류가 둘 다 있으면 둘 다 읽힙니다. 오류만 읽으면 무엇이
+  // 옳은 모양인지는 안 들립니다.
+  const described = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(' ');
+
+  return (
+    <div className="review-card__field">
+      <label className="review-card__label" htmlFor={id}>
+        {label}
+      </label>
+      {hint && (
+        <p className="review-card__hint" id={hintId}>
+          {hint}
+        </p>
+      )}
+      {children({
+        id,
+        'aria-invalid': error ? true : undefined,
+        'aria-describedby': described || undefined,
+      })}
+      {error && (
+        <p className="review-card__error" id={errorId}>
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
 
 function outwardCode(address: string): string | null {
   const match = POSTCODE.exec(address);

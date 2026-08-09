@@ -316,3 +316,131 @@ describe('ReviewCard', () => {
     expect(screen.getByText(/restaurant/)).toBeInTheDocument();
   });
 });
+
+describe('ReviewCard 고치기', () => {
+  const ok = async () => ({ ok: true });
+
+  /** 고치기 화면까지 들어간 상태로 시작합니다. */
+  const open = async (onRevise = vi.fn(ok)) => {
+    const rest = setup({ onRevise });
+    await userEvent.click(screen.getByRole('button', { name: '고치기' }));
+    return { onRevise, ...rest };
+  };
+
+  it('고칠 방법을 주지 않으면 버튼도 없다', () => {
+    setup();
+
+    // 눌러도 아무 일이 안 일어나는 버튼은 고장과 구분되지 않습니다.
+    expect(screen.queryByRole('button', { name: '고치기' })).not.toBeInTheDocument();
+  });
+
+  it('지금 값이 칸에 들어 있다', async () => {
+    await open();
+
+    // 빈 칸으로 시작하면 오타 한 글자를 고치려고 전부 다시 칩니다.
+    expect(screen.getByLabelText('장소 이름')).toHaveValue('Dishoom Covent Garden');
+    expect(screen.getByLabelText('주소')).toHaveValue('12 Upper St Martins Lane, London WC2H 9FB');
+    expect(screen.getByLabelText('추천 이유')).toHaveValue(pending.summary);
+  });
+
+  it('고친 값을 보낸다', async () => {
+    const { onRevise } = await open();
+
+    await userEvent.clear(screen.getByLabelText('장소 이름'));
+    await userEvent.type(screen.getByLabelText('장소 이름'), 'Dishoom Covent Garden ');
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    // 앞뒤 공백은 털어서 보냅니다. 붙은 채로 저장되면 구글 지도 딥링크와
+    // 중복 판별이 어긋납니다.
+    expect(onRevise).toHaveBeenCalledWith({
+      name: 'Dishoom Covent Garden',
+      address: '12 Upper St Martins Lane, London WC2H 9FB',
+      summary: pending.summary,
+    });
+  });
+
+  it('저장하면 판정 화면으로 돌아온다', async () => {
+    await open();
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    // 고치기와 승인은 다른 동작입니다. 고쳤다고 판정이 끝나지 않습니다.
+    expect(await screen.findByRole('button', { name: '승인' })).toBeInTheDocument();
+  });
+
+  it('빈 이름은 보내지 않고 칸 옆에 말한다', async () => {
+    const { onRevise } = await open();
+
+    await userEvent.clear(screen.getByLabelText('장소 이름'));
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    // 등록 폼과 같은 함수라 두 화면의 답이 어긋날 수 없습니다.
+    expect(screen.getByText('장소 이름이 필요해요.')).toBeInTheDocument();
+    expect(screen.getByLabelText('장소 이름')).toHaveAttribute('aria-invalid', 'true');
+    expect(onRevise).not.toHaveBeenCalled();
+  });
+
+  it('저장에 실패하면 적은 것을 그대로 두고 이유를 말한다', async () => {
+    const onRevise = vi.fn(async () => ({ ok: false, message: '이 건은 이미 처리했어요.' }));
+    await open(onRevise);
+
+    await userEvent.type(screen.getByLabelText('주소'), ', UK');
+    await userEvent.click(screen.getByRole('button', { name: '저장' }));
+
+    // 닫아버리면 방금 적은 것이 사라지고 화면은 옛 값을 보여줍니다.
+    // 저장된 것처럼 보이는 실패가 가장 나쁩니다.
+    expect(await screen.findByRole('alert')).toHaveTextContent('이 건은 이미 처리했어요.');
+    expect(screen.getByLabelText('주소')).toHaveValue(
+      '12 Upper St Martins Lane, London WC2H 9FB, UK',
+    );
+  });
+
+  it('그만두면 고치던 것을 버린다', async () => {
+    await open();
+
+    await userEvent.type(screen.getByLabelText('장소 이름'), ' 오타');
+    await userEvent.click(screen.getByRole('button', { name: '그만두기' }));
+    await userEvent.click(screen.getByRole('button', { name: '고치기' }));
+
+    expect(screen.getByLabelText('장소 이름')).toHaveValue('Dishoom Covent Garden');
+  });
+
+  it('그만두면 눌렀던 자리로 포커스가 돌아온다', async () => {
+    await open();
+    await userEvent.click(screen.getByRole('button', { name: '그만두기' }));
+
+    // 사라진 버튼에 포커스가 남으면 키보드로는 Tab을 처음부터 돌려야 하고
+    // 화면 낭독으로는 화면이 바뀐 사실 자체를 모릅니다.
+    expect(screen.getByRole('button', { name: '고치기' })).toHaveFocus();
+  });
+
+  it('다음 제출로 넘어가면 고치던 화면을 접는다', async () => {
+    const { rerender } = await open();
+
+    await userEvent.type(screen.getByLabelText('장소 이름'), ' 오타');
+    rerender({ place: { ...pending, id: 'other', name: 'Toconoco' } });
+
+    // 접지 않으면 앞 제출에 적던 이름이 다음 제출의 칸에 남습니다.
+    // 그대로 저장하면 남의 장소에 앞사람 이름이 붙습니다.
+    expect(screen.queryByLabelText('장소 이름')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Toconoco' })).toBeInTheDocument();
+  });
+
+  it('보내는 중에는 저장도 그만두기도 다시 눌리지 않는다', async () => {
+    const { rerender } = await open();
+
+    // 한 손으로 훑다 손가락이 두 번 닿으면 두 번 갑니다. 눌린 것은 보이게
+    // 두되 다시 눌리지는 않게 합니다.
+    rerender({ sending: true });
+
+    expect(screen.getByRole('button', { name: '보내는 중…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '그만두기' })).toBeDisabled();
+  });
+
+  it('고치는 중에도 핀 자리를 함께 보여준다', async () => {
+    setup({ onRevise: vi.fn(ok), geocodedAddress: 'Belvedere Rd, London SE1 7GQ, UK' });
+    await userEvent.click(screen.getByRole('button', { name: '고치기' }));
+
+    // 무엇에 맞춰 고치는지가 화면에 없으면 기억으로 옮겨 적게 됩니다.
+    expect(screen.getByText(/Belvedere Rd/)).toBeInTheDocument();
+  });
+});
