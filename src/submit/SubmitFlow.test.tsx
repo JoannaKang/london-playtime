@@ -708,3 +708,119 @@ describe('SubmitFlow 분류를 바꿨을 때', () => {
     expect(onSubmit.mock.calls[0][0].attributes).toEqual({ changingTable: false });
   });
 });
+
+describe('SubmitFlow 속성이 막을 때', () => {
+  /** 뮤지엄으로 마지막 단계 직전까지 채워둔 초안. 머무는 시간은 5~600분입니다. */
+  const museum = (attributes: Record<string, unknown> = {}) =>
+    seed({ ...PLACED, ...NAMED, pinSetAfterAddress: true, addressFromSearch: true, attributes });
+
+  const stayField = () => screen.getByLabelText('머무는 시간');
+
+  const openAttributes = async () => {
+    await next();
+    await userEvent.click(screen.getByRole('button', { name: /더 자세히 알려주기/ }));
+  };
+
+  it('적는 동안에는 아무 말도 안 한다', async () => {
+    setup(museum());
+    await openAttributes();
+
+    // 60을 적으려면 6을 지나야 합니다. 여기서 붉은 줄이 서면 고치는 일을
+    // 방해합니다. 폼의 다른 칸들은 전부 「다음」을 누른 뒤에만 말합니다.
+    await userEvent.type(stayField(), '3');
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(stayField()).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('다음을 누르면 그 단계에서 막고 왜인지 칸 옆에 붙인다', async () => {
+    setup(museum());
+    await openAttributes();
+    await userEvent.type(stayField(), '3');
+    await next();
+
+    // 확인 화면으로 넘어가면 안 됩니다. 그 칸이 거기 없습니다.
+    expect(screen.getByRole('heading', { name: '부모가 궁금해할 것' })).toBeInTheDocument();
+    expect(screen.getByText('5분에서 600분 사이로 적어주세요.')).toBeInTheDocument();
+    expect(stayField()).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('버튼 위에는 어느 칸인지만 남긴다', async () => {
+    setup(museum());
+    await openAttributes();
+    await userEvent.type(stayField(), '3');
+    await next();
+
+    // 왜인지는 칸 옆에 이미 있습니다. 같은 문장을 두 곳에 두면 한 번
+    // 읽고 나머지는 눈이 건너뜁니다.
+    const blocker = screen.getByRole('alert');
+    expect(blocker).toHaveTextContent('머무는 시간을 고쳐야 넘어갈 수 있어요.');
+    expect(blocker).not.toHaveTextContent('600분');
+  });
+
+  it('고치면 그 자리에서 풀린다', async () => {
+    const { onSubmit } = setup(museum());
+    await openAttributes();
+    await userEvent.type(stayField(), '3');
+    await next();
+
+    // 비우면 「모름」입니다. 억지로 숫자를 만들어 넣지 않아도 됩니다.
+    await userEvent.clear(stayField());
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await next();
+    await next();
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+  });
+
+  it('접힌 자리에 있어도 펴서 보여준다', async () => {
+    // 「머무는 시간」은 뮤지엄에서 보조 속성이라 접혀 있습니다. 저장된
+    // 초안에 범위 밖 값이 들어 있으면 펴본 적도 없이 막힙니다.
+    setup(museum({ durationMinutes: 3 }));
+    await next();
+    await next();
+
+    expect(screen.getByText('5분에서 600분 사이로 적어주세요.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '접기' })).toBeDisabled();
+  });
+
+  it('확인 화면까지 샜다면 그 칸이 있는 단계로 데려간다', async () => {
+    /*
+     * 앞의 관문이 있으면 폼을 거쳐서는 이 길로 올 수 없습니다. 그래도
+     * 남깁니다 -- 검사하는 칸과 막는 칸의 목록이 갈라지는 일은 반드시
+     * 다시 일어납니다.
+     *
+     * 갈라지는 실제 모양을 그대로 재현합니다. 범위가 없던 속성에 값을
+     * 적어 확인 화면까지 간 사람이 있는데, 그 사이에 범위를 좁힌 정의가
+     * 배포됩니다. 그 사람의 화면은 이미 확인 단계에 있습니다.
+     */
+    const loose = INITIAL_ATTRIBUTES.map((definition) =>
+      definition.key === 'durationMinutes' ? { ...definition, numberFormat: undefined } : definition,
+    );
+    const onSubmit = vi.fn(succeeds);
+    const props = (definitions: typeof INITIAL_ATTRIBUTES) => (
+      <SubmitFlow
+        categories={INITIAL_CATEGORIES}
+        definitions={definitions}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+        storage={museum({ durationMinutes: 3 })}
+        renderMap={() => <div>지도 자리</div>}
+      />
+    );
+
+    const view = render(props(loose));
+    await next();
+    await next();
+    expect(screen.getByRole('heading', { name: '이대로 보낼까요?' })).toBeInTheDocument();
+
+    // 범위를 좁힌 정의가 배포됐습니다.
+    view.rerender(props(INITIAL_ATTRIBUTES));
+    await next();
+
+    // 보내기가 막히는 것만으로는 부족합니다. 그 칸이 이 화면에 없습니다.
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: '부모가 궁금해할 것' })).toBeInTheDocument();
+    expect(screen.getByText('5분에서 600분 사이로 적어주세요.')).toBeInTheDocument();
+  });
+});

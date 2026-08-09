@@ -128,7 +128,7 @@ function reasonFor(definition: AttributeDefinition): string {
  * 한글이 아니면(영문 키 등) 판단하지 않고 둘 다 적습니다 -- 틀린 조사보다
  * 괄호가 낫습니다.
  */
-function josa(word: string, afterBatchim: string, afterVowel: string): string {
+export function josa(word: string, afterBatchim: string, afterVowel: string): string {
   const code = word.trim().slice(-1).charCodeAt(0);
   if (Number.isNaN(code) || code < 0xac00 || code > 0xd7a3) {
     return `${afterBatchim}(${afterVowel})`;

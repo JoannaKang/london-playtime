@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Coordinates, Place } from '../shared/place';
 import { emptyDraft, type PlaceDraft } from '../shared/placeDraft';
 import { keepUsableAttributes } from '../shared/attributesForCategory';
+import { josa } from '../shared/validateAttributes';
 import type { AttributeDefinition, Category } from '../shared/taxonomy';
 import { validateDraft, type DraftField, type ValidatedDraft } from '../shared/validateDraft';
 import type { PlaceFinder } from './findPlaceByName';
@@ -47,9 +48,17 @@ const REQUIRED: Record<StepName, DraftField[]> = {
    * 검사하는 칸은 그 칸이 보이는 단계에서 막아야 합니다.
    */
   basics: ['name', 'categorySlug', 'summary', 'location', 'address', 'link'],
+  /*
+   * 여기 적힌 것은 고정 코어뿐이라 속성 단계는 비어 있습니다.
+   * 속성은 이 목록이 아니라 attributeFieldErrors로 막습니다 -- 어떤 키가
+   * 있는지 코드가 미리 알 수 없어서 이름을 적어둘 수가 없습니다.
+   */
   attributes: [],
   review: [],
 };
+
+/** 속성 오류가 생기는 단계. 확인 화면에서 걸리면 여기로 데려갑니다. */
+const ATTRIBUTE_STEP: StepName = 'attributes';
 
 /**
  * 무엇을 먼저 물을지.
@@ -259,6 +268,43 @@ export function SubmitFlow({
    */
   const [pinBlocked, setPinBlocked] = useState(false);
 
+  /*
+   * 속성도 한 번 막힌 뒤부터 보여줍니다.
+   *
+   * 문구를 담아두지 않고 "막힌 적이 있다"만 기억합니다. 담아두면 값을
+   * 고쳤는데도 옛 문구가 남아서, 지우는 규칙을 따로 또 써야 합니다.
+   * 지금 틀린 것이 무엇인지는 result가 매번 다시 계산합니다.
+   *
+   * 이게 없으면 60을 적으려고 6을 지나는 동안 붉은 줄이 서 있습니다.
+   * 폼의 다른 칸들은 전부 「다음」을 누른 뒤에만 말합니다.
+   */
+  const [attributesBlocked, setAttributesBlocked] = useState(false);
+  const blockingKeys = Object.keys(result.attributeFieldErrors);
+  const shownAttributeErrors = attributesBlocked ? result.attributeFieldErrors : {};
+
+  /*
+   * 버튼 위에 남는 줄. 어느 칸이 막는지만 말합니다.
+   *
+   * 왜 틀렸는지는 칸 옆에 이미 붙어 있습니다. 같은 문장을 두 곳에 두면
+   * 한 번 읽고 나머지는 눈이 건너뜁니다. 이 줄이 따로 있어야 하는 이유는
+   * 스크롤입니다 -- 칸이 화면 밖으로 나가도 버튼 위에는 남습니다.
+   *
+   * 여럿이면 이름을 나열하지 않습니다. 402px에서 세 줄이 되는데, 붉은
+   * 칸이 이미 어디인지 말하고 있습니다.
+   */
+  const blocker = attributesBlocked && blockingKeys.length > 0 ? summarize(blockingKeys) : null;
+
+  function summarize(keys: string[]): string {
+    if (keys.length > 1) return `고쳐야 할 곳이 ${keys.length}개 있어요.`;
+
+    const label = definitions.find((definition) => definition.key === keys[0])?.label;
+    // 정의가 그새 내려갔으면 이름을 부를 수 없습니다. 그래도 막힌 사실은
+    // 말해야 합니다 -- 침묵하면 버튼이 죽은 것으로 보입니다.
+    if (!label) return '고쳐야 할 곳이 있어요.';
+
+    return `${label}${josa(label, '을', '를')} 고쳐야 넘어갈 수 있어요.`;
+  }
+
   const goNext = async () => {
     // 이미 보내는 중입니다. 아무 반응이 없는 버튼은 반드시 다시 눌리는데,
     // 그러면 같은 장소가 승인 대기 줄에 두 번 쌓입니다. 근처 중복 안내로도
@@ -287,6 +333,19 @@ export function SubmitFlow({
       return;
     }
 
+    /*
+     * 속성이 막고 있으면 이 단계를 못 지납니다.
+     *
+     * 링크를 basics로 옮길 때 배운 것과 같은 자리입니다 -- 검사하는 칸은
+     * 그 칸이 보이는 단계에서 막습니다. 여기서 안 막으면 확인 화면까지
+     * 가서야 걸리는데, 거기에는 그 칸이 없습니다.
+     */
+    if (step === ATTRIBUTE_STEP && blockingKeys.length > 0) {
+      setAttributesBlocked(true);
+      requestAnimationFrame(showFirstError);
+      return;
+    }
+
     const index = ORDER.indexOf(step);
     if (index < ORDER.length - 1) return setStep(ORDER[index + 1]);
 
@@ -307,8 +366,14 @@ export function SubmitFlow({
      */
     if (!result.value) {
       setErrors(result.fieldErrors);
+      if (blockingKeys.length > 0) setAttributesBlocked(true);
+
       const stuck = Object.keys(result.fieldErrors)[0] as DraftField | undefined;
-      const owner = stuck && ORDER.find((name) => REQUIRED[name].includes(stuck));
+      const owner = stuck
+        ? ORDER.find((name) => REQUIRED[name].includes(stuck))
+        : // 고정 코어는 멀쩡한데 속성이 막는 경우입니다. 그 칸은 이
+          // 화면에 없으므로 있는 곳으로 데려갑니다.
+          (blockingKeys.length > 0 ? ATTRIBUTE_STEP : undefined);
       if (owner && owner !== step) setStep(owner);
       // 단계가 바뀌면 그쪽 효과가 맨 위로 올리고 제목에 포커스를 줍니다.
       // 그 뒤에 옮겨야 해서 한 프레임 더 기다립니다.
@@ -511,6 +576,7 @@ export function SubmitFlow({
             categorySlug={draft.categorySlug}
             values={draft.attributes}
             onChange={(attributes) => patch({ attributes })}
+            errors={shownAttributeErrors}
           />
         )}
 
@@ -523,12 +589,6 @@ export function SubmitFlow({
           />
         )}
       </div>
-
-      {result.attributeErrors.length > 0 && (
-        <p className="submit-flow__error" role="alert">
-          {result.attributeErrors[0]}
-        </p>
-      )}
 
       {submitState.phase === 'failed' && (
         <p className="submit-flow__error" role="alert">
@@ -551,6 +611,20 @@ export function SubmitFlow({
         말인데 버튼 아래 있었습니다.
       */}
       <div className="submit-flow__footer">
+        {/*
+          상자입니다. 칸 옆의 붉은 글씨와 일부러 다르게 생겼습니다 --
+          둘이 같은 모양이면 화면에 경고가 둘 있는 것으로 읽히는데,
+          실제로는 한 가지 일을 두 자리에서 말하는 것입니다.
+        */}
+        {blocker && (
+          <p className="submit-flow__blocker" role="alert">
+            <span className="submit-flow__blocker-mark" aria-hidden="true">
+              !
+            </span>
+            {blocker}
+          </p>
+        )}
+
         {/*
           누르기 전에 읽어야 하는 말입니다.
 

@@ -57,7 +57,10 @@ export interface ValidatedDraft {
 export interface DraftValidationResult {
   /** 입력 칸 옆에 그대로 붙일 수 있도록 필드별로 나눠 돌려줍니다. */
   fieldErrors: Partial<Record<DraftField, string>>;
+  /** 이름까지 담은 문장. 칸이 안 보이는 자리(서버 응답)에서 씁니다. */
   attributeErrors: string[];
+  /** 속성 키별 사유. 폼이 그 칸 옆에 붙입니다. */
+  attributeFieldErrors: Record<string, string>;
   /** 오류가 하나도 없을 때만 채워집니다. */
   value: ValidatedDraft | null;
 }
@@ -166,15 +169,20 @@ export function validateDraft(
   // 카테고리를 모르면 어떤 속성이 허용되는지도 모릅니다.
   // 이때 속성을 검사하면 전부 "이 카테고리에 쓸 수 없다"가 되어,
   // 정작 고쳐야 할 카테고리 오류가 오류 열 개에 파묻힙니다.
-  const { values, errors } = category
+  const {
+    values,
+    errors,
+    fieldErrors: attributeFieldErrors,
+  } = category
     ? validateAttributes(draft.attributes, definitions, category.slug)
-    : { values: {}, errors: [] };
+    : { values: {}, errors: [], fieldErrors: {} };
 
   const ok = Object.keys(fieldErrors).length === 0 && errors.length === 0;
 
   return {
     fieldErrors,
     attributeErrors: errors,
+    attributeFieldErrors,
     value:
       ok && core.value
         ? { ...core.value, categorySlug: draft.categorySlug, link, attributes: values }

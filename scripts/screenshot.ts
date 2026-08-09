@@ -752,6 +752,8 @@ async function captureSubmitFlow(context: BrowserContext, page: Page) {
   await page.waitForSelector('.attr-step');
   await shoot(page, '06-submit-attributes');
 
+  await captureAttributeError(page);
+
   await page.getByRole('button', { name: '다음' }).click();
   await page.waitForSelector('.review-step');
   await shoot(page, '07-submit-review');
@@ -764,6 +766,49 @@ async function captureSubmitFlow(context: BrowserContext, page: Page) {
   await shoot(page, '08-submit-done');
 
   await context.clearCookies();
+}
+
+/**
+ * 속성 칸이 막고 있을 때.
+ *
+ * 이 화면의 분기는 세 자리에 걸쳐 있습니다 -- 칸의 붉은 테두리, 칸 아래
+ * 붉은 글씨, 그리고 버튼 위 상자. 셋이 한 화면에 같이 서는데 서로 다르게
+ * 생겨야 하고, 그 대비는 그려봐야 보입니다. 특히 칸 옆 글씨와 버튼 위
+ * 상자가 같은 모양이면 화면에 경고가 둘 있는 것으로 읽힙니다.
+ *
+ * 접힌 자리가 펴지면서 폼이 길어지는 것도 여기서만 보입니다. 「머무는
+ * 시간」은 레스토랑에 없으므로 뮤지엄으로 잠깐 바꿔서 찍습니다.
+ */
+async function captureAttributeError(page: Page) {
+  await page.getByRole('button', { name: '이전' }).click();
+  await page.waitForSelector('.basics-step');
+  await page.getByRole('radio', { name: /뮤지엄/ }).click();
+  await page.getByRole('button', { name: '다음' }).click();
+  await page.waitForSelector('.attr-step');
+
+  await page.getByRole('button', { name: /더 자세히 알려주기/ }).click();
+  await page.getByLabel('머무는 시간').fill('3');
+  /*
+   * 적자마자는 아무 말도 없어야 합니다. 그 상태를 먼저 남깁니다 --
+   * 「다음」을 누른 뒤에만 말한다는 규칙이 지켜지는지가 이 두 장의 차이로
+   * 보입니다.
+   */
+  await shoot(page, '06a-submit-attr-typing');
+
+  await page.getByRole('button', { name: '다음' }).click();
+  await page.waitForSelector('.submit-flow__blocker');
+  await page.evaluate(() => {
+    document.querySelector('[aria-invalid="true"]')?.scrollIntoView({ block: 'center' });
+  });
+  await shoot(page, '06b-submit-attr-blocked');
+
+  // 원래 자리로 되돌립니다. 다음 촬영이 레스토랑 확인 화면을 기대합니다.
+  await page.getByLabel('머무는 시간').fill('');
+  await page.getByRole('button', { name: '이전' }).click();
+  await page.waitForSelector('.basics-step');
+  await page.getByRole('radio', { name: /레스토랑/ }).click();
+  await page.getByRole('button', { name: '다음' }).click();
+  await page.waitForSelector('.attr-step');
 }
 
 interface MarkerStub {
