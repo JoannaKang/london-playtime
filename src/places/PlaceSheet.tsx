@@ -521,7 +521,7 @@ export function PlaceSheet({
           길찾기
         </a>
         <a
-          className="place-sheet__action"
+          className="place-sheet__action place-sheet__action--hours"
           href={`https://www.google.com/maps/search/?api=1&query=${query}`}
           target="_blank"
           rel="noopener noreferrer"

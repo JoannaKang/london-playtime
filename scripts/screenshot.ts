@@ -22,6 +22,15 @@ const OUT_DIR = 'screenshots';
 const VIEWPORT = { width: 402, height: 874 };
 
 /*
+ * 아이폰 SE·13 mini. 지금 쓰이는 것 중 제일 좁습니다.
+ *
+ * 402px 하나만 찍고 있었더니 「영업시간·리뷰 보기」가 375px에서 1px 넘치는
+ * 것을 아무도 못 봤습니다. 402에서는 12.5px이 남아서 멀쩡해 보입니다.
+ * 글자가 꽉 차는 자리는 제일 좁은 폭에서 한 번 더 봐야 합니다.
+ */
+const VIEWPORT_NARROW = { width: 375, height: 667 };
+
+/*
  * 지도에 세울 장소. 데이터베이스 행 모양 그대로입니다.
  *
  * 화면이 아니라 서버가 주는 모양으로 적습니다. camelCase로 적어두면
@@ -384,6 +393,19 @@ async function capture() {
   await page.goto(`${BASE_URL}/place/사라진-장소`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.app__empty--notice');
   await shoot(page, '01e-map-link-missing');
+
+  /*
+   * 좁은 폰에서 본 액션 줄.
+   *
+   * 링크로 바로 여는 김에 제일 좁은 폭도 함께 봅니다. 여기서 보는 것은
+   * 시트 내용이 아니라 **맨 아래 두 버튼의 글자가 한 줄에 들어가는가**
+   * 하나입니다.
+   */
+  await page.setViewportSize(VIEWPORT_NARROW);
+  await page.goto(`${BASE_URL}/place/scenery`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.place-sheet__actions');
+  await shoot(page, '02c-sheet-375');
+  await page.setViewportSize(VIEWPORT);
 
   await page.goto(BASE_URL, { waitUntil: 'networkidle' });
   await markMapArea(page);
