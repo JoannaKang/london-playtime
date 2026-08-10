@@ -361,6 +361,21 @@ async function capture() {
   await markMapArea(page);
   await page.waitForSelector('.category-filter__chip');
 
+  /*
+   * 링크를 받고 바로 들어온 화면.
+   *
+   * 단위 테스트로는 여기까지 못 옵니다 -- jsdom에는 진짜 주소 이동이 없어서
+   * 「서버가 이 경로에 index.html을 주는가」와 「그 화면이 시트가 열린 채로
+   * 그려지는가」를 둘 다 못 봅니다. 링크를 받은 사람이 실제로 보는 첫 화면이라
+   * 한 장 남깁니다.
+   */
+  await page.goto(`${BASE_URL}/place/scenery`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.place-sheet');
+  await shoot(page, '01d-map-shared-link');
+  await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+  await markMapArea(page);
+  await page.waitForSelector('.category-filter__chip');
+
   await openSheet(page, 'Scenery Cafe');
   await shoot(page, '02-sheet');
 
@@ -806,7 +821,15 @@ async function captureSubmitFlow(context: BrowserContext, page: Page) {
       attributes: {},
     }),
   );
-  await page.reload({ waitUntil: 'networkidle' });
+  /*
+   * reload가 아니라 goto입니다.
+   *
+   * 시트를 열면 주소가 `/place/<id>`가 됩니다. 여기까지 오는 동안 시트를
+   * 여러 번 열었으므로 reload는 마지막으로 본 장소로 돌아가고, 그러면
+   * 시트가 열린 채로 시작해서 「장소 등록」 버튼이 가려집니다
+   * (시트가 열려 있으면 App이 그 버튼을 안 그립니다).
+   */
+  await page.goto(BASE_URL, { waitUntil: 'networkidle' });
   await markMapArea(page);
 
   await page.getByRole('button', { name: '장소 등록' }).click();

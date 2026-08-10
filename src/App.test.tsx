@@ -60,6 +60,14 @@ beforeEach(() => {
   markerClicks = [];
   madeMarkers = [];
   markerConstructor.mockClear();
+  /*
+   * 주소를 지도로 되돌립니다.
+   *
+   * 시트를 열면 주소가 `/place/<id>`로 바뀌고 jsdom은 그것을 파일 안에서
+   * 계속 들고 있습니다. 안 되돌리면 다음 테스트가 시트가 열린 채로
+   * 시작하는데, 실패가 그 테스트 자신과 아무 상관이 없어 보입니다.
+   */
+  window.history.replaceState(null, '', '/');
   vi.stubGlobal('google', {
     maps: {
       Map: vi.fn(() => ({

@@ -14,6 +14,7 @@ import { ClosureForm } from './edits/ClosureForm';
 import { EditForm } from './edits/EditForm';
 import { postEdit, type EditSubmitter } from './edits/submitEdit';
 import { usePlaces, type PlacesFetcher } from './places/usePlaces';
+import { usePlaceRoute } from './places/usePlaceRoute';
 import { useSheetExit } from './places/useSheetExit';
 import { createPlaceFinder, type PlaceFinder } from './submit/findPlaceByName';
 import { PinPicker } from './submit/PinPicker';
@@ -120,9 +121,16 @@ export default function App({
   const { categories, attributes, groups } = useTaxonomy();
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
-  // 장소 자체가 아니라 id를 들고 있습니다. 그래야 목록이 다시 오거나
-  // 필터에서 빠졌을 때 열려 있던 시트가 저절로 닫힙니다.
-  const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
+  /*
+   * 장소 자체가 아니라 id를 들고 있습니다. 그래야 목록이 다시 오거나
+   * 필터에서 빠졌을 때 열려 있던 시트가 저절로 닫힙니다.
+   *
+   * 그 id를 주소에도 비칩니다. 링크 하나로 장소 하나를 보낼 수 있게 하려는
+   * 것이고, 덤으로 뒤로가기가 시트를 닫습니다. 여는 길과 닫는 길이 이 훅
+   * 하나로 모입니다 -- 닫는 길이 넷(닫기 버튼·지도 탭·아래로 끌기·Escape)이라
+   * 판단이 흩어지면 그중 하나만 주소를 안 고치는 날이 옵니다.
+   */
+  const { placeId: selectedPlaceId, open: openPlace, close: closePlace } = usePlaceRoute();
   // 시트를 그린 뒤에야 높이를 알 수 있어서 상태로 들고 있습니다.
   const [sheetHeight, setSheetHeight] = useState(0);
   /*
@@ -195,7 +203,7 @@ export default function App({
           places={visiblePlaces}
           categories={categories}
           selectedPlaceId={selectedPlaceId}
-          onSelect={(place) => setSelectedPlaceId(place.id)}
+          onSelect={(place) => openPlace(place.id)}
         />
         <MapFocus target={selectedPlace?.location ?? null} bottomInset={sheetHeight} />
         {/*
@@ -204,7 +212,7 @@ export default function App({
           시트가 열려 있을 때만 듣습니다. 안 그러면 첫 화면에서 지도를
           누르는 것에도 처리기가 붙는데, 거기서는 치울 것이 없습니다.
         */}
-        <MapTapAway onTap={selectedPlace ? () => setSelectedPlaceId(null) : null} />
+        <MapTapAway onTap={selectedPlace ? closePlace : null} />
       </MapView>
 
       {submitting && (
@@ -337,7 +345,7 @@ export default function App({
           category={categories.find((c) => c.slug === sheetPlace.categorySlug)}
           attributes={attributes}
           groups={groups}
-          onClose={() => setSelectedPlaceId(null)}
+          onClose={closePlace}
           onHeightChange={setSheetHeight}
           loadReviews={loadReviews}
           onWriteReview={() => setWritingReview(true)}
