@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { chromium, type BrowserContext, type Page } from 'playwright';
+import { chromium, type BrowserContext, type Page, type Route } from 'playwright';
 import { installMapStub } from './browserMapStub';
 
 /**
@@ -339,6 +339,27 @@ async function capture() {
   await page.waitForSelector('.app__empty');
   await shoot(page, '01b-map-filter-empty');
   await page.getByRole('button', { name: '도서관' }).click();
+
+  /*
+   * 목록을 통째로 못 받았을 때.
+   *
+   * 바로 위 그림과 나란히 봐야 하는 화면입니다. 둘 다 지도가 비어 있지만
+   * 하나는 칩을 다시 누르라는 말이고 하나는 다시 열어보라는 말이라,
+   * 같은 모양으로 보이면 안 됩니다.
+   *
+   * 찍고 나서 반드시 원래대로 돌려놓고 다시 불러옵니다. 목록이 없으면
+   * 핀도 시트도 없어서, 안 되돌리면 이후 그림이 전부 빈 지도가 됩니다.
+   */
+  const failPlaces = (route: Route) =>
+    route.fulfill({ status: 500, contentType: 'application/json', body: '{}' });
+  await page.route('**/rest/v1/places*', failPlaces);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('.app__retry');
+  await shoot(page, '01c-map-load-failed');
+  await page.unroute('**/rest/v1/places*', failPlaces);
+  await page.reload({ waitUntil: 'networkidle' });
+  await markMapArea(page);
+  await page.waitForSelector('.category-filter__chip');
 
   await openSheet(page, 'Scenery Cafe');
   await shoot(page, '02-sheet');

@@ -161,6 +161,18 @@ export default function App({
   const emptyFilter =
     placesStatus === 'ready' && selectedCategories.length > 0 && visiblePlaces.length === 0;
 
+  /*
+   * 목록을 통째로 못 받았을 때.
+   *
+   * 여기 아무것도 안 그리면 「걸러져서 없는 것」과 「못 받은 것」이 똑같은
+   * 빈 지도가 됩니다. 앞엣것은 칩을 다시 누르라는 말이고 뒤엣것은 다시
+   * 열어보라는 말이라, 한 화면으로 두면 어느 쪽에도 맞는 답을 못 줍니다.
+   *
+   * 링크로 장소 하나를 받고 처음 들어온 사람에게는 더 나쁩니다. 그 사람은
+   * 이 화면을 「이 장소가 없어졌구나」로 읽고, 그 판정을 되돌릴 기회가 없습니다.
+   */
+  const loadFailed = placesStatus === 'error';
+
   const selectedPlace = visiblePlaces.find((place) => place.id === selectedPlaceId) ?? null;
   /*
    * 시트는 고른 장소가 사라진 뒤에도 잠깐 남아서 미끄러져 나갑니다.
@@ -349,6 +361,21 @@ export default function App({
               빈 div가 흐름에 남지만 안쪽 문단이 absolute라 높이가 0입니다.
             */}
             <div role="status">
+              {loadFailed && (
+                <div className="app__empty">
+                  <p className="app__empty-text">장소를 못 불러왔어요.</p>
+                  {/*
+                    다시 부를 길을 함께 둡니다.
+
+                    usePlaces가 retry를 돌려주는데 지금까지 제출 직후에만
+                    썼습니다. 대부분은 연결이 잠깐 끊긴 것이라, 새로고침을
+                    떠올리지 못한 사람에게는 이 버튼이 유일한 길입니다.
+                  */}
+                  <button type="button" className="app__retry" onClick={reloadPlaces}>
+                    다시 시도
+                  </button>
+                </div>
+              )}
               {emptyFilter && (
                 <div className="app__empty">
                   <p className="app__empty-text">

@@ -655,3 +655,48 @@ describe('App 관리자 직접 등록', () => {
     expect(fetchPlaces).toHaveBeenCalledTimes(1);
   });
 });
+
+/*
+ * 목록을 못 받은 것과 걸러져서 빈 것은 다른 화면이어야 합니다.
+ *
+ * 둘 다 빈 지도로 두면 「칩을 다시 눌러보세요」와 「다시 열어보세요」 중
+ * 어느 답도 못 줍니다. 링크로 장소 하나를 받고 들어온 사람에게는 이 화면이
+ * 「그 장소가 없어졌다」로 읽힙니다.
+ */
+describe('장소 목록을 못 받았을 때', () => {
+  const failing = () => Promise.reject(new Error('연결이 끊겼어요.'));
+
+  it('못 불러왔다고 말하고 다시 부를 길을 준다', async () => {
+    render(<App loadScript={() => Promise.resolve()} fetchPlaces={failing} />);
+
+    expect(await screen.findByText('장소를 못 불러왔어요.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
+  });
+
+  it('불러오는 중에는 아무 말도 하지 않는다', async () => {
+    // 목록이 오기 전에 「못 불러왔어요」를 띄우면 곧 핀이 돋아나면서
+    // 방금 한 말이 거짓이 됩니다. emptyFilter가 status를 함께 보는 것과 같은 이유입니다.
+    render(<App loadScript={() => Promise.resolve()} fetchPlaces={() => new Promise(() => {})} />);
+    await act(async () => {});
+
+    expect(screen.queryByText('장소를 못 불러왔어요.')).not.toBeInTheDocument();
+  });
+
+  it('다시 시도를 누르면 다시 부르고, 받아오면 안내가 사라진다', async () => {
+    let attempt = 0;
+    const fetchPlaces = vi.fn(() => {
+      attempt += 1;
+      return attempt === 1 ? failing() : fixture();
+    });
+
+    render(<App loadScript={() => Promise.resolve()} fetchPlaces={fetchPlaces} />);
+    await screen.findByText('장소를 못 불러왔어요.');
+
+    await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    await waitFor(() => expect(fetchPlaces).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(screen.queryByText('장소를 못 불러왔어요.')).not.toBeInTheDocument(),
+    );
+  });
+});

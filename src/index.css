@@ -473,6 +473,33 @@ body {
   margin: 0;
 }
 
+/*
+ * 「다시 시도」.
+ *
+ * 같은 카드에 놓이는 의견 링크와 달리 이건 주 행동입니다. 이 화면에서
+ * 할 수 있는 일이 이것 하나뿐이라, 밑줄 친 글자로 두면 눌러야 하는
+ * 것인 줄 모르고 지나갑니다.
+ *
+ * 그렇다고 채운 버튼으로 만들지는 않습니다. 브랜드색은 시트의 길찾기
+ * 한 곳에만 쓰기로 한 규칙이 있고, 여기에 두 번째 채움이 생기면
+ * 그 규칙이 조용히 풀립니다.
+ */
+.app__retry {
+  min-height: 44px;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semi);
+}
+
+.app__retry:active {
+  background: var(--surface-sunken);
+}
+
 @keyframes app-toast {
   0% {
     opacity: 0;
