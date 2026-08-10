@@ -708,3 +708,67 @@ describe('장소 목록을 못 받았을 때', () => {
     );
   });
 });
+
+/*
+ * 링크를 받고 왔는데 그 장소가 없을 때.
+ *
+ * 승인이 취소됐거나, 폐업으로 내려갔거나, 메신저에서 주소가 잘린 경우입니다.
+ * 화면은 셋을 구별할 수 없어서 「~수 있어요」까지만 말합니다.
+ */
+describe('링크의 장소를 못 찾았을 때', () => {
+  // <br>로 두 줄이라 문단 전체를 문자열로 맞출 수 없습니다.
+  const MISSING = /링크에 적힌 곳을 못 찾았어요/;
+  const openLink = (id: string) => window.history.replaceState(null, '', `/place/${id}`);
+
+  it('안내를 띄우고 주소에서 죽은 id를 걷는다', async () => {
+    // 안 걷으면 새로고침이나 뒤로가기마다 같은 실패가 되살아납니다.
+    openLink('없는-장소');
+    renderWithMap();
+
+    expect(await screen.findByText(MISSING)).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('불러오는 중에는 아직 아무 말도 하지 않는다', async () => {
+    /*
+     * 목록이 오기 전에는 어떤 id도 못 찾습니다. 여기서 단정하면 모든 공유
+     * 링크가 열자마자 「못 찾았어요」를 한 번 깜빡입니다.
+     */
+    openLink('dishoom-covent-garden');
+    render(<App loadScript={() => Promise.resolve()} fetchPlaces={() => new Promise(() => {})} />);
+    await act(async () => {});
+
+    expect(screen.queryByText(MISSING)).not.toBeInTheDocument();
+  });
+
+  it('있는 장소면 시트를 열고 아무 말도 안 한다', async () => {
+    openLink('dishoom-covent-garden');
+    renderWithMap();
+
+    expect(await screen.findByRole('heading', { name: 'Dishoom Covent Garden' })).toBeInTheDocument();
+    expect(screen.queryByText(MISSING)).not.toBeInTheDocument();
+  });
+
+  it('시트가 열려 있는 동안에는 필터를 못 건드린다', async () => {
+    /*
+     * 그래서 「목록에 있는데 필터에서 빠진 장소」를 따로 다루지 않습니다.
+     * 그 상태가 만들어지지 않습니다. 시트 위에 필터를 두게 되면 이 테스트가
+     * 먼저 깨지고, 그때 App의 정리 효과로 돌아가야 합니다.
+     */
+    openLink('dishoom-covent-garden');
+    renderWithMap();
+    await screen.findByRole('heading', { name: 'Dishoom Covent Garden' });
+
+    expect(screen.queryByRole('button', { name: '카페' })).toBeNull();
+  });
+
+  it('핀을 고르면 안내가 걷힌다', async () => {
+    openLink('없는-장소');
+    renderWithMap();
+    await screen.findByText(MISSING);
+
+    act(() => markerClicks[0]?.());
+
+    await waitFor(() => expect(screen.queryByText(MISSING)).not.toBeInTheDocument());
+  });
+});

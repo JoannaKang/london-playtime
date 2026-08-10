@@ -372,6 +372,19 @@ async function capture() {
   await page.goto(`${BASE_URL}/place/scenery`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.place-sheet');
   await shoot(page, '01d-map-shared-link');
+
+  /*
+   * 죽은 링크로 들어온 화면.
+   *
+   * 승인이 취소됐거나 폐업으로 내려갔거나 메신저에서 주소가 잘린 경우입니다.
+   * 바로 위 그림과 나란히 봐야 합니다 -- 같은 주소 모양으로 들어왔는데
+   * 한쪽은 시트가 열리고 한쪽은 안 열립니다. 안 열리는 쪽에 아무 말도 없으면
+   * 링크를 받은 사람은 자기가 무엇을 놓쳤는지 모릅니다.
+   */
+  await page.goto(`${BASE_URL}/place/사라진-장소`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.app__empty--notice');
+  await shoot(page, '01e-map-link-missing');
+
   await page.goto(BASE_URL, { waitUntil: 'networkidle' });
   await markMapArea(page);
   await page.waitForSelector('.category-filter__chip');

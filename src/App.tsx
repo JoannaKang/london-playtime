@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CategoryFilterBar } from './filters/CategoryFilterBar';
 import { createGoogleMapsLoader, type GoogleMapsLoader } from './maps/googleMapsLoader';
 import { MapFocus } from './maps/MapFocus';
@@ -182,6 +182,43 @@ export default function App({
   const loadFailed = placesStatus === 'error';
 
   const selectedPlace = visiblePlaces.find((place) => place.id === selectedPlaceId) ?? null;
+
+  /*
+   * 받은 링크의 장소를 못 찾았을 때.
+   *
+   * 주소가 아니라 상태로 들고 있습니다. 주소에서 죽은 id를 걷어내야
+   * 새로고침이나 뒤로가기마다 같은 실패가 되살아나지 않는데, 주소를 지우면서
+   * 안내까지 사라지면 아무 일도 없던 것이 됩니다.
+   */
+  const [linkMissing, setLinkMissing] = useState(false);
+  const dismissMissing = useCallback(() => setLinkMissing(false), []);
+
+  /*
+   * 고른 장소가 목록에 아예 없으면 안내하고 주소를 걷습니다.
+   *
+   * ready일 때만 봅니다. 목록이 오기 전에는 어떤 id도 못 찾으므로, 이 조건이
+   * 없으면 모든 공유 링크가 열자마자 「못 찾았어요」를 한 번 깜빡입니다.
+   *
+   * 필터에 걸려 안 보이는 경우는 여기서 안 봅니다. 시트가 열려 있는 동안에는
+   * 필터 바를 그리지 않아서, 고른 장소가 필터에서 빠지는 일이 일어나지
+   * 않습니다. 나중에 시트 위에 필터를 두게 되면 그때 이 자리로 돌아오세요.
+   */
+  useEffect(() => {
+    if (placesStatus !== 'ready' || !selectedPlaceId) return;
+    if (places.some((place) => place.id === selectedPlaceId)) return;
+
+    setLinkMissing(true);
+    closePlace();
+  }, [placesStatus, selectedPlaceId, places, closePlace]);
+
+  /*
+   * 지도를 눌렀을 때 무엇을 치울지.
+   *
+   * 시트가 열려 있으면 시트를, 죽은 링크 안내가 떠 있으면 그것을 치웁니다.
+   * 둘 다 없으면 아무것도 듣지 않습니다 -- 첫 화면에서 지도를 누르는 것에도
+   * 처리기가 붙는데, 거기서는 치울 것이 없습니다.
+   */
+  const mapTap = selectedPlace ? closePlace : linkMissing ? dismissMissing : null;
   /*
    * 시트는 고른 장소가 사라진 뒤에도 잠깐 남아서 미끄러져 나갑니다.
    *
@@ -203,7 +240,11 @@ export default function App({
           places={visiblePlaces}
           categories={categories}
           selectedPlaceId={selectedPlaceId}
-          onSelect={(place) => openPlace(place.id)}
+          onSelect={(place) => {
+            // 다음 행동을 했으니 죽은 링크 안내는 걷습니다.
+            dismissMissing();
+            openPlace(place.id);
+          }}
         />
         <MapFocus target={selectedPlace?.location ?? null} bottomInset={sheetHeight} />
         {/*
@@ -212,7 +253,7 @@ export default function App({
           시트가 열려 있을 때만 듣습니다. 안 그러면 첫 화면에서 지도를
           누르는 것에도 처리기가 붙는데, 거기서는 치울 것이 없습니다.
         */}
-        <MapTapAway onTap={selectedPlace ? closePlace : null} />
+        <MapTapAway onTap={mapTap} />
       </MapView>
 
       {submitting && (
@@ -384,6 +425,29 @@ export default function App({
                   </button>
                 </div>
               )}
+              {/*
+                링크를 받고 왔는데 그 장소가 없을 때.
+
+                이유를 지어내지 않습니다. 승인이 취소된 것인지, 폐업으로
+                내려간 것인지, 주소가 잘린 것인지를 화면은 구별할 수 없습니다 --
+                브라우저는 승인된 장소만 읽으므로 어느 쪽이든 결과가 똑같이
+                「목록에 없음」입니다. 「문을 닫았어요」라고 단정하면 오타로 온
+                사람에게 거짓말이고, 멀쩡히 영업 중인 가게를 폐업으로 알리는
+                셈이 됩니다. 「~수 있어요」까지가 우리가 아는 전부입니다.
+
+                토스트가 아닙니다. 4초는 지도 타일이 아직 오고 있을 시간이라,
+                놓치면 남는 것이 아무 설명 없는 지도입니다. 사용자가 다음
+                행동을 할 때까지 남아 있습니다.
+              */}
+              {linkMissing && (
+                <div className="app__empty app__empty--notice">
+                  <p className="app__empty-text">
+                    링크에 적힌 곳을 못 찾았어요.
+                    <br />
+                    내려갔거나 링크가 잘못됐을 수 있어요.
+                  </p>
+                </div>
+              )}
               {emptyFilter && (
                 <div className="app__empty">
                   <p className="app__empty-text">
@@ -404,7 +468,10 @@ export default function App({
             <CategoryFilterBar
               categories={categories}
               selected={selectedCategories}
-              onChange={setSelectedCategories}
+              onChange={(next) => {
+                dismissMissing();
+                setSelectedCategories(next);
+              }}
             />
           </>
         )
