@@ -957,6 +957,20 @@ describe('속성 필터', () => {
     expect(screen.getByRole('status')).toHaveTextContent('확인된 곳만 보여요');
   });
 
+  it('그 말이 지도를 계속 덮고 있지는 않다', async () => {
+    show(cafes);
+    await userEvent.click(await screen.findByRole('button', { name: '카페' }));
+
+    await userEvent.click(chip(/에어컨/));
+
+    /*
+     * 처음에는 켜져 있는 동안 흰 카드를 계속 띄웠습니다. 폰에서 실제로
+     * 보니 지도를 덮고만 있었습니다 -- 계속 떠 있는 안내는 읽히는 대신
+     * 치워야 할 것이 됩니다. 스스로 사라지는 줄로 바꿉니다.
+     */
+    expect(document.querySelector('.app__empty--notice')).toBeNull();
+  });
+
   it('분류를 바꾸면 그 분류에 없는 칩은 걸러내지 않는다', async () => {
     show(() =>
       rows(['카페', 'cafe', { groupTable: 'roomy' }], ['공원', 'park', { sandPlay: true }]),

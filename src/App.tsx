@@ -528,28 +528,6 @@ export default function App({
                 </p>
               </div>
             )}
-            {/*
-              속성 필터를 켜둔 동안 무엇을 보고 있는지 말합니다.
-
-              **켜져 있으면 늘 답니다. 0건일 때만이 아닙니다.** 40곳에서
-              12곳이 되는 것도 3곳이 되는 것과 같은 오해를 만듭니다 --
-              「런던에 에어컨 있는 곳이 12군데」로 읽히니까요. 오해가 생기는
-              조건은 결과가 적은 것이 아니라 필터가 켜진 것입니다.
-
-              칩에 적은 숫자로는 이 말을 못 합니다. 「확인된」이라는 한정어는
-              숫자에 안 붙고 문장에만 붙습니다. 「없음」과 「모름」을 키
-              유무로 나눈 것이 이 지도의 유일한 우위인데, 필터는 그 둘을
-              다시 한 덩어리로 뭉갭니다. 화면이 그 사실을 말해야 합니다.
-            */}
-            {activeChips.length > 0 && !emptyByChips && (
-              <div className="app__empty app__empty--notice">
-                <p className="app__empty-text">
-                  확인된 곳만 보여요.
-                  <br />
-                  나머지는 아직 아무도 안 적었어요.
-                </p>
-              </div>
-            )}
             {emptyByChips && (
               <div className="app__empty app__empty--notice">
                 <p className="app__empty-text">
@@ -623,6 +601,23 @@ export default function App({
               countOf={(chip) => chipCount(categoryPlaces, chip, activeChips)}
               onChange={(next) => {
                 dismissMissing();
+                /*
+                 * 무엇을 보고 있는지는 **켜는 순간에 한 번만** 말합니다.
+                 *
+                 * 처음에는 켜져 있는 동안 흰 카드를 계속 띄웠습니다. 지도
+                 * 위에서 실제로 보니 지도를 덮고만 있었고, 계속 떠 있는
+                 * 안내는 읽히는 대신 치워야 할 것이 됩니다.
+                 *
+                 * 말 자체는 남깁니다. 「에어컨 4」는 「런던에 에어컨 있는
+                 * 곳이 넷」으로 읽히는데 실제로는 「넷만 확인됐다」이고,
+                 * 「확인된」이라는 한정어는 숫자에 못 붙습니다. 그 차이를
+                 * 알려줄 자리가 필터를 켜는 순간입니다.
+                 *
+                 * 처음 켤 때만입니다. 칩을 만질 때마다 뜨면 그것도 잡음입니다.
+                 */
+                if (activeChips.length === 0 && next.length > 0) {
+                  setToast('확인된 곳만 보여요. 나머지는 아직 아무도 안 적었어요.');
+                }
                 setSelectedChips(next);
               }}
             />
