@@ -113,11 +113,33 @@ export interface AttributeOption {
   /** 라벨이 이미 옆에 있을 때 쓸 짧은 말. 없으면 label을 씁니다. */
   shortLabel?: string;
   tone?: AttributeTone;
+  /**
+   * 이 값을 필터 칩으로 그릴 때 쓸 문구. 없으면 칩이 되지 않습니다.
+   *
+   * **칩에는 칸이 하나뿐이라 이름과 답 중 하나만 실립니다.** 시트는
+   * 「입장료 / 무료」로 둘 다 보여주지만 칩은 그럴 수 없고, 필터에서 뜻을
+   * 지는 쪽은 답입니다 -- 「예약」이라고 쓴 칩은 예약이 필요한 곳을 남길
+   * 것처럼 보이는데 정작 걸러지는 값은 「필요 없음」입니다. 그래서
+   * label을 그대로 쓰지 않고 답을 담은 문구를 여기 따로 적습니다.
+   *
+   * **이 칸이 있다는 것 자체가 「칩 줄에 올린다」는 뜻입니다.** 켜고 끄는
+   * 값을 따로 두지 않는 이유는, 둘이 어긋난 상태(문구는 있는데 안 그림)가
+   * 무엇을 뜻하는지 아무도 못 정하기 때문입니다.
+   *
+   * tone으로 대신하지 않습니다. tone은 「무게」를 말하는 값이라
+   * (`AttributeTone` 주석) 필터 규칙으로 겸용하면 나중에 누가 색 문제로
+   * tone 하나를 바꾸는 순간 필터가 조용히 바뀝니다. 실제로 positive가
+   * 둘인 속성(`liftAccess`)과 positive가 false 쪽인 속성(`bookingRequired`)이
+   * 이미 있습니다.
+   */
+  filterChip?: string;
 }
 
 export interface BooleanDisplayValue {
   text: string;
   tone?: AttributeTone;
+  /** 필터 칩 문구. 규칙은 `AttributeOption.filterChip`과 같습니다. */
+  filterChip?: string;
 }
 
 /** 예/아니오를 사람 말로 바꾸는 규칙. "무료 입장 / 없음"은 말이 아닙니다. */
@@ -500,6 +522,12 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
         label: '유모차 여러 대 세우고 앉을 수 있음',
         shortLabel: '가능',
         tone: 'positive',
+        /*
+         * 셋 중 이 하나만 칩이 됩니다. 「두어 대까지는 괜찮음」을 칩으로
+         * 두면 여럿이 만날 곳을 찾는 사람에게 반쯤 맞는 답을 섞어 주게
+         * 되는데, 칩은 켜거나 끄는 물건이라 「반쯤」을 표현할 자리가 없습니다.
+         */
+        filterChip: '단체모임 가능',
       },
       { value: 'some', label: '두어 대까지는 괜찮음', shortLabel: '두어 대까지', tone: 'caution' },
       { value: 'tight', label: '여럿이 앉기는 어려움', shortLabel: '어려움', tone: 'negative' },
@@ -666,7 +694,12 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
      */
     importance: 'primary',
     booleanDisplay: {
-      true: { text: '있음', tone: 'positive' },
+      /*
+       * 칩 문구가 항목 이름과 같습니다. 여기서는 그래도 됩니다 --
+       * 「에어컨」은 이름이면서 답으로도 읽히니까요. 이름을 그대로 써도
+       * 되는 속성이 있을 뿐, 이름을 쓰는 것이 규칙은 아닙니다.
+       */
+      true: { text: '있음', tone: 'positive', filterChip: '에어컨' },
       // 없다고 안 갈 이유는 아닙니다. 더운 날에만 걸립니다.
       false: { text: '없음', tone: 'neutral' },
     },
@@ -741,7 +774,7 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     groupSlug: 'play',
     importance: 'primary',
     booleanDisplay: {
-      true: { text: '있음', tone: 'positive' },
+      true: { text: '있음', tone: 'positive', filterChip: '모래놀이' },
       // 없다고 안 갈 이유는 아닙니다. 있으면 그곳을 고를 이유가 됩니다.
       false: { text: '없음', tone: 'neutral' },
     },
@@ -846,7 +879,7 @@ export const INITIAL_ATTRIBUTES: AttributeDefinition[] = [
     groupSlug: 'play',
     importance: 'primary',
     booleanDisplay: {
-      true: { text: '있음', tone: 'positive' },
+      true: { text: '있음', tone: 'positive', filterChip: '물놀이' },
       // 없다고 안 갈 이유는 아닙니다. 있으면 반가운 정보입니다.
       false: { text: '없음', tone: 'neutral' },
     },

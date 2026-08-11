@@ -423,3 +423,82 @@ describe('값을 사람 말로 바꾸는 규칙', () => {
     }
   });
 });
+
+describe('필터 칩으로 그릴 값', () => {
+  const active = INITIAL_ATTRIBUTES.filter((attribute) => attribute.isActive);
+
+  /** 정의 전체에서 칩이 될 값을 긁어옵니다. `속성key:문구` 꼴로 정렬해 돌려줍니다. */
+  const chips = active
+    .flatMap((attribute) =>
+      [
+        ...(attribute.options ?? []),
+        attribute.booleanDisplay?.true,
+        attribute.booleanDisplay?.false,
+      ].map((value) => ({ key: attribute.key, chip: value?.filterChip })),
+    )
+    .filter((entry) => entry.chip)
+    .map((entry) => `${entry.key}:${entry.chip}`)
+    .sort();
+
+  it('시험 범위인 넷에만 붙어 있다', () => {
+    /*
+     * 목록을 통째로 박아둡니다. 칩 하나가 느는 것은 지도 위 띠가 두꺼워지는
+     * 일이라, 속성을 손보다 곁다리로 늘어나면 안 됩니다. 늘릴 때는 이 줄을
+     * 같이 고치게 두는 것이 곧 "그래도 되는지 한 번 더 보라"는 뜻입니다.
+     */
+    expect(chips).toEqual([
+      'airConditioning:에어컨',
+      'groupTable:단체모임 가능',
+      'sandPlay:모래놀이',
+      'waterPlay:물놀이',
+    ]);
+  });
+
+  it('예약·입장료·적합 연령에는 붙이지 않는다', () => {
+    /*
+     * 셋 다 칩으로 만들면 조용히 거꾸로 도는 것들입니다.
+     *
+     * `bookingRequired`와 `freeAdmission`은 「좋은 소식」이 false 쪽입니다 --
+     * 「예약」이라고 쓴 칩이 예약 없이 가도 되는 곳을 남기고, 「입장료」 칩이
+     * 무료인 곳을 남깁니다. 읽는 사람은 정확히 반대로 이해합니다.
+     *
+     * `ageBands`는 좋고 나쁨이 아니라 「내 아이가 몇 살이냐」라 아예 다른
+     * 축입니다. 켜고 끄는 칩으로 옮길 수 있는 물음이 아닙니다.
+     */
+    for (const key of ['bookingRequired', 'freeAdmission', 'ageBands']) {
+      expect(chips.filter((entry) => entry.startsWith(`${key}:`)), key).toEqual([]);
+    }
+  });
+
+  it('한 속성이 칩을 둘 이상 만들지 않는다', () => {
+    // 「가능」과 「두어 대까지」가 같이 서면 둘 다 켠 상태가 무엇을 뜻하는지
+    // 답이 없습니다. 한 속성은 한 질문이고, 칩은 그 질문 하나입니다.
+    const keys = chips.map((entry) => entry.split(':')[0]);
+
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('칩이 붙은 값은 필터로 쓰기로 한 속성의 것이다', () => {
+    // 「필터에 안 쓴다」고 해놓고 칩 문구를 붙여두면 둘 중 어느 쪽이
+    // 진짜인지 화면이 정하게 됩니다.
+    for (const entry of chips) {
+      const key = entry.split(':')[0];
+      const attribute = INITIAL_ATTRIBUTES.find((candidate) => candidate.key === key);
+
+      expect(attribute?.showInFilter, key).toBe(true);
+    }
+  });
+
+  it('칩 문구는 짧다', () => {
+    /*
+     * 첫 방어선일 뿐입니다. 진짜 예산은 한 카테고리에 붙는 칩을 다 더한
+     * 폭이고 그건 다음 자리에서 잽니다. 여기서 막는 것은 항목 이름을 그대로
+     * 옮겨 적는 실수입니다 -- 「아이가 떠들어도 괜찮은 정도」는 13자이고,
+     * 그 한 칩이 375px 화면의 60%를 먹습니다.
+     */
+    for (const entry of chips) {
+      const chip = entry.split(':')[1];
+      expect(chip.length, entry).toBeLessThanOrEqual(8);
+    }
+  });
+});
