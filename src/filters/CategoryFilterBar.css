@@ -7,7 +7,12 @@
    * Google Maps 이용약관 위반이라, 그 위로 올려 띄웁니다.
    * env()는 아이폰 홈 인디케이터를 피하기 위한 것입니다.
    */
-  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--map-credit-gap));
+  /*
+   * 속성 줄이 떠 있으면 그 높이만큼 위로 비켜섭니다. 속성 줄은 이 줄이
+   * 좁히는 대상이라 아래에 오고, 그래서 밀리는 쪽이 이쪽입니다.
+   * --attr-row-h는 속성 줄이 없을 때 0px입니다(index.css).
+   */
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--map-credit-gap) + var(--attr-row-h));
   z-index: 1;
 }
 

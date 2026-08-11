@@ -888,3 +888,114 @@ describe('공유', () => {
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 });
+
+describe('속성 필터', () => {
+  /** 기본 장소 하나를 본떠서 분류와 속성만 갈아끼웁니다. */
+  const rows = (...specs: Array<[string, string, Record<string, unknown>]>) =>
+    Promise.resolve(
+      specs.map(([id, categorySlug, attributes]) => ({
+        ...IMPORTED_PLACES[0],
+        id,
+        name: id,
+        categorySlug,
+        attributes: attributes as (typeof IMPORTED_PLACES)[0]['attributes'],
+      })),
+    );
+
+  const show = (places: () => Promise<(typeof IMPORTED_PLACES)[0][]>) =>
+    render(<App loadScript={() => Promise.resolve()} fetchPlaces={places} />);
+
+  const chip = (name: RegExp | string) => screen.getByRole('button', { name });
+  const noChip = (name: RegExp) => expect(screen.queryByRole('button', { name })).toBeNull();
+
+  const cafes = () =>
+    rows(
+      ['에어컨 있는 카페', 'cafe', { airConditioning: true }],
+      ['에어컨 없는 카페', 'cafe', { airConditioning: false }],
+      ['안 적힌 카페', 'cafe', {}],
+    );
+
+  it('분류를 고르기 전에는 속성 칩이 없다', async () => {
+    show(cafes);
+    await screen.findByRole('button', { name: '카페' });
+
+    /*
+     * 첫 화면이 이 상태입니다. 아무것도 안 고른 사람에게까지 띠를 두껍게
+     * 하면 지도를 가장 많이 잃는 순간에 가장 많이 가립니다.
+     */
+    noChip(/에어컨/);
+  });
+
+  it('분류를 고르면 그 분류에서 물어보는 것만 뜬다', async () => {
+    show(cafes);
+    await userEvent.click(await screen.findByRole('button', { name: '카페' }));
+
+    expect(chip(/에어컨/)).toBeInTheDocument();
+    // 공원 것은 안 뜹니다. 무엇을 그릴지는 정의가 정합니다.
+    noChip(/모래놀이/);
+  });
+
+  it('아무도 안 적은 곳은 세지 않는다', async () => {
+    show(cafes);
+    await userEvent.click(await screen.findByRole('button', { name: '카페' }));
+
+    // 셋 중 하나만 「있음」입니다. 「없음」과 「모름」이 함께 빠집니다.
+    expect(chip(/에어컨/)).toHaveAccessibleName('에어컨, 1곳');
+  });
+
+  it('칩을 켜면 무엇을 보고 있는지 말한다', async () => {
+    show(cafes);
+    await userEvent.click(await screen.findByRole('button', { name: '카페' }));
+
+    await userEvent.click(chip(/에어컨/));
+
+    /*
+     * 「런던에 에어컨 있는 곳이 하나」가 아니라 「하나만 확인됐다」입니다.
+     * 이 말이 없으면 「없음」과 「모름」을 나눠 담은 것이 필터 한 번에
+     * 화면에서 사라집니다.
+     */
+    expect(screen.getByRole('status')).toHaveTextContent('확인된 곳만 보여요');
+  });
+
+  it('분류를 바꾸면 그 분류에 없는 칩은 걸러내지 않는다', async () => {
+    show(() =>
+      rows(['카페', 'cafe', { groupTable: 'roomy' }], ['공원', 'park', { sandPlay: true }]),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: '카페' }));
+    await userEvent.click(chip(/단체모임/));
+
+    await userEvent.click(chip('카페'));
+    await userEvent.click(chip('공원·야외놀이터'));
+
+    /*
+     * 카페에서 켠 칩이 공원에는 없습니다. 그대로 걸러버리면 공원 핀이 0이
+     * 되는데 화면에는 그 이유가 어디에도 없습니다. 등록 폼이 세션 H에
+     * 정확히 그 모양으로 막혔습니다.
+     */
+    noChip(/단체모임/);
+    expect(screen.getByRole('status')).not.toHaveTextContent('아직 없어요');
+  });
+
+  it('분류를 빼다가 남는 곳이 없어지면 분류 탓을 하지 않는다', async () => {
+    show(() =>
+      rows(
+        ['에어컨 없는 카페', 'cafe', { airConditioning: false }],
+        ['에어컨 있는 뮤지엄', 'museum', { airConditioning: true }],
+      ),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: '카페' }));
+    await userEvent.click(chip('뮤지엄·갤러리'));
+    await userEvent.click(chip(/에어컨/));
+
+    // 뮤지엄을 빼면 남는 것이 카페뿐인데, 그 카페는 에어컨이 없습니다.
+    await userEvent.click(chip('뮤지엄·갤러리'));
+
+    /*
+     * 여기서 「고른 분류에는 아직 등록된 곳이 없어요」는 거짓말입니다.
+     * 분류에는 있습니다. 아무도 그 칸을 안 적었을 뿐입니다.
+     */
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('고른 조건을 확인한 곳이 아직 없어요');
+    expect(status).not.toHaveTextContent('고른 분류에는');
+  });
+});

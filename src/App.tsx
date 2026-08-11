@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { AttributeFilterBar } from './filters/AttributeFilterBar';
 import { CategoryFilterBar } from './filters/CategoryFilterBar';
+import { chipCount, filterByChips } from './filters/chipMatch';
+import { filterChipsForCategories } from './filters/filterChips';
 import { createGoogleMapsLoader, type GoogleMapsLoader } from './maps/googleMapsLoader';
 import { MapFocus } from './maps/MapFocus';
 import { MapTapAway } from './maps/MapTapAway';
@@ -170,12 +173,45 @@ export default function App({
    */
   const [toast, setToast] = useState<string | null>(null);
 
-  const visiblePlaces = useMemo(
+  const categoryPlaces = useMemo(
     () =>
       selectedCategories.length === 0
         ? places
         : places.filter((place) => selectedCategories.includes(place.categorySlug)),
     [places, selectedCategories],
+  );
+
+  /*
+   * 속성 칩.
+   *
+   * 무엇을 그릴지는 고른 분류가 정하고, 그 목록은 정의에서 나옵니다.
+   * 여기서는 속성 이름을 하나도 모릅니다.
+   */
+  const chips = useMemo(
+    () => filterChipsForCategories(attributes, selectedCategories),
+    [attributes, selectedCategories],
+  );
+  const [selectedChips, setSelectedChips] = useState<string[]>([]);
+  /*
+   * **켠 칩이 아니라 「지금 그려지는 칩 중에 켠 것」입니다.**
+   *
+   * 카페에서 에어컨을 켜고 공원으로 옮기면 공원에는 그 칩이 없습니다.
+   * 그대로 걸러버리면 공원 핀이 0이 되는데 화면에는 그 이유가 어디에도
+   * 없습니다 -- 등록 폼이 세션 H에 정확히 그 모양으로 막혔고,
+   * keepUsableAttributes가 거기서 같은 일을 합니다.
+   *
+   * 지우지 않고 걸러내기만 하는 것이 요점입니다. 카페로 돌아오면 켜둔
+   * 것이 그대로 있고, 카페 → 뮤지엄처럼 양쪽에 다 있는 칩은 아예 끊기지
+   * 않습니다. 그건 「실내 중에 에어컨 있는 곳」이라는 한 질문입니다.
+   */
+  const activeChips = useMemo(
+    () => chips.filter((chip) => selectedChips.includes(chip.id)),
+    [chips, selectedChips],
+  );
+
+  const visiblePlaces = useMemo(
+    () => filterByChips(categoryPlaces, activeChips),
+    [categoryPlaces, activeChips],
   );
 
   /*
@@ -190,6 +226,13 @@ export default function App({
    */
   const emptyFilter =
     placesStatus === 'ready' && selectedCategories.length > 0 && visiblePlaces.length === 0;
+  /*
+   * 빈 지도의 이유가 분류가 아니라 속성일 때.
+   *
+   * 이때 기존 문구(「고른 분류에는 아직 등록된 곳이 없어요」)는 **거짓말**입니다.
+   * 분류에는 있습니다. 아무도 그 칸을 안 적었을 뿐입니다.
+   */
+  const emptyByChips = emptyFilter && activeChips.length > 0;
 
   /*
    * 목록을 통째로 못 받았을 때.
@@ -485,7 +528,43 @@ export default function App({
                 </p>
               </div>
             )}
-            {emptyFilter && (
+            {/*
+              속성 필터를 켜둔 동안 무엇을 보고 있는지 말합니다.
+
+              **켜져 있으면 늘 답니다. 0건일 때만이 아닙니다.** 40곳에서
+              12곳이 되는 것도 3곳이 되는 것과 같은 오해를 만듭니다 --
+              「런던에 에어컨 있는 곳이 12군데」로 읽히니까요. 오해가 생기는
+              조건은 결과가 적은 것이 아니라 필터가 켜진 것입니다.
+
+              칩에 적은 숫자로는 이 말을 못 합니다. 「확인된」이라는 한정어는
+              숫자에 안 붙고 문장에만 붙습니다. 「없음」과 「모름」을 키
+              유무로 나눈 것이 이 지도의 유일한 우위인데, 필터는 그 둘을
+              다시 한 덩어리로 뭉갭니다. 화면이 그 사실을 말해야 합니다.
+            */}
+            {activeChips.length > 0 && !emptyByChips && (
+              <div className="app__empty app__empty--notice">
+                <p className="app__empty-text">
+                  확인된 곳만 보여요.
+                  <br />
+                  나머지는 아직 아무도 안 적었어요.
+                </p>
+              </div>
+            )}
+            {emptyByChips && (
+              <div className="app__empty app__empty--notice">
+                <p className="app__empty-text">
+                  고른 조건을 확인한 곳이 아직 없어요.
+                  <br />
+                  없다는 뜻이 아니라, 아직 아무도 안 적었다는 뜻이에요.
+                </p>
+                {/*
+                  되돌리는 길을 따로 안 만듭니다. 방금 누른 칩이 그 자리에
+                  그대로 있습니다. 분류 제안 링크도 안 답니다 -- 여기는
+                  분류가 아니라 빈 칸이 만든 화면입니다.
+                */}
+              </div>
+            )}
+            {emptyFilter && !emptyByChips && (
               <div className="app__empty">
                 <p className="app__empty-text">
                   고른 분류에는 아직 등록된 곳이 없어요.
@@ -531,6 +610,20 @@ export default function App({
               onChange={(next) => {
                 dismissMissing();
                 setSelectedCategories(next);
+              }}
+            />
+            {/*
+              세는 모수는 **분류까지만 걸러진 목록**입니다. 지금 지도에
+              보이는 범위로 세면 지도를 밀 때마다 숫자가 바뀌어 칩 폭이
+              흔들리고, 누르려던 칩이 손가락 밑에서 움직입니다.
+            */}
+            <AttributeFilterBar
+              chips={chips}
+              selected={selectedChips}
+              countOf={(chip) => chipCount(categoryPlaces, chip, activeChips)}
+              onChange={(next) => {
+                dismissMissing();
+                setSelectedChips(next);
               }}
             />
           </>
