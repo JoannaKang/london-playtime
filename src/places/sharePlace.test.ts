@@ -92,8 +92,14 @@ describe('공유 시트가 없을 때', () => {
 describe('보내는 글', () => {
   it('이름 · 무엇인지 · 주소 세 줄이다', () => {
     expect(shareText('Scenery Cafe', URL_)).toBe(
-      ['📍Scenery Cafe', '육아 나들이에 필요한 모든 정보 여기서 확인해 보세요👀', URL_].join('\n'),
+      ['📍Scenery Cafe', '아이 데리고 가기 어떤 곳인지 미리 보고 가세요 👀', URL_].join('\n'),
     );
+  });
+
+  it('지킬 수 있는 것만 말한다', () => {
+    // 「모든 정보」라고 썼다가 물렀습니다. 담긴 것은 그 장소 하나에 대한
+    // 추천 이유와 시설 몇 칸과 방문 후기입니다.
+    expect(shareText('Scenery Cafe', URL_)).not.toContain('모든');
   });
 
   it('장소 이름은 영문 원본 그대로 둔다', () => {
