@@ -127,12 +127,17 @@ describe('AttributeFilterBar', () => {
     expect(onChange).toHaveBeenCalledWith([]);
   });
 
-  it('전부 0건이고 켠 것도 없으면 줄이 통째로 없다', () => {
+  it('전부 0건이어도 줄은 그린다', () => {
     setup({ counts: { 'airConditioning:true': 0, 'groupTable:roomy': 0 } });
 
-    // 값이 하나도 안 쌓인 분류에서 실제로 벌어집니다. 전부 못 누르는
-    // 칩만 있는 띠는 지도만 가립니다.
-    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    /*
+     * 한때 이럴 때 줄을 통째로 걷었습니다. 클래스·공연에서 실제로 그
+     * 상태가 됐는데, 다른 분류에는 다 있던 줄이 거기서만 없어서 버그로
+     * 읽혔습니다. 줄이 뜰지가 화면에 안 보이는 데이터 상태에 달려 있으면
+     * 사용자가 규칙을 배울 수가 없습니다.
+     */
+    expect(screen.getByRole('navigation')).toBeInTheDocument();
+    expect(screen.getAllByRole('button')).toHaveLength(2);
   });
 
   it('들어오는 동안은 손가락을 막는다', () => {

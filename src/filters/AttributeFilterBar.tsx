@@ -48,14 +48,23 @@ export function AttributeFilterBar({
 
   if (chips.length === 0) return null;
 
-  const counts = new Map(chips.map((chip) => [chip.id, countOf(chip)]));
   /*
-   * 켠 것도 없고 걸릴 곳도 없으면 줄을 안 그립니다. 값이 하나도 안 쌓인
-   * 분류에서 실제로 벌어지는 상태인데, 전부 못 누르는 칩만 있는 띠는
-   * 지도만 가립니다. 켜둔 것이 있으면 결과가 0이어도 그립니다 -- 끄러
-   * 돌아올 자리가 있어야 합니다.
+   * 걸릴 곳이 하나도 없어도 줄은 그립니다.
+   *
+   * 한때 「전부 0건이면 통째로 안 그린다」를 뒀습니다. 못 누르는 칩만
+   * 있는 띠가 지도만 가린다는 이유였는데, **사라진 줄은 「치웠다」가
+   * 아니라 「고장」으로 읽힙니다.** 클래스·공연에서 실제로 그랬습니다 --
+   * 다른 분류에는 다 있던 줄이 거기서만 없어서 버그로 보였습니다.
+   *
+   * 무엇보다 줄이 뜰지가 화면에 안 보이는 데이터 상태에 달려 있으면
+   * 사용자가 배울 수가 없습니다. 지금은 「분류를 고르면 그 분류에서
+   * 물어보는 것이 뜬다」 하나입니다.
+   *
+   * 칩 하나에는 이미 같은 판단을 해뒀습니다 -- 0건 칩을 감추지 않는
+   * 이유가 「감추면 이 서비스가 그런 걸 안 다룬다고 읽힌다」였는데,
+   * 줄 전체에 반대로 할 이유가 없습니다.
    */
-  if (selected.length === 0 && chips.every((chip) => counts.get(chip.id) === 0)) return null;
+  const counts = new Map(chips.map((chip) => [chip.id, countOf(chip)]));
 
   const toggle = (id: string) =>
     onChange(selected.includes(id) ? selected.filter((one) => one !== id) : [...selected, id]);

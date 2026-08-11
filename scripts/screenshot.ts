@@ -387,15 +387,18 @@ async function capture() {
   await page.getByRole('button', { name: '카페' }).click();
 
   /*
-   * 걸릴 곳이 하나도 없으면 줄을 아예 안 그립니다.
+   * 걸릴 곳이 하나도 없을 때.
    *
-   * 실내놀이터에서 물어보는 칩은 에어컨 하나인데 그 장소는 「없음」입니다.
-   * 전부 못 누르는 칩만 있는 띠는 지도만 가리므로 통째로 걷습니다.
-   * **줄이 없는 것이 정상인 상태**라 그림이 필요합니다 -- 없으면 나중에
-   * 누가 「칩이 안 뜨는 버그」로 읽고 되돌립니다.
+   * 실내놀이터에서 물어보는 칩은 에어컨 하나인데 그 장소는 「없음」이라
+   * 「에어컨 0」만 남습니다. 한때 이럴 때 줄을 통째로 걷었는데, 다른
+   * 분류에는 다 있던 줄이 여기서만 없어서 고장으로 읽혔습니다.
+   *
+   * **못 누르는 칩만 있는 줄이 정상인 상태**라 그림이 필요합니다.
+   * 이 그림이 없으면 다음에 누가 다시 「빈 줄이 뜨는 버그」로 읽고
+   * 되돌립니다 -- 한 번 그렇게 되돌렸던 자리입니다.
    */
   await page.getByRole('button', { name: '실내놀이터' }).click();
-  await page.waitForSelector('.attribute-filter', { state: 'detached' });
+  await page.waitForSelector('.attribute-filter__chip[aria-disabled="true"]');
   await shoot(page, '01i-map-attr-none');
   await page.getByRole('button', { name: '실내놀이터' }).click();
 
