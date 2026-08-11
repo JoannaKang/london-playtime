@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IMPORTED_PLACES } from './data/places.generated';
 import type { PlaceEditDraft } from './shared/placeEdit';
+import { shareText } from './places/sharePlace';
 import App from './App';
 
 const neverResolves = () => new Promise<void>(() => {});
@@ -813,8 +814,7 @@ describe('공유', () => {
     await waitFor(() =>
       expect(share).toHaveBeenCalledWith({
         title: first.name,
-        text: first.name,
-        url: `${window.location.origin}/place/${first.id}`,
+        text: shareText(first.name, `${window.location.origin}/place/${first.id}`),
       }),
     );
   });
@@ -825,7 +825,7 @@ describe('공유', () => {
      * 디버그로 보던 사람이 던진 링크가 받는 사람 전원을 디버그 모드로
      * 들여보냅니다.
      */
-    const share = vi.fn(async (data: { url?: string }) => void data);
+    const share = vi.fn(async (data: { text?: string }) => void data);
     give('share', share);
     window.history.replaceState(null, '', '/?debug');
     await openFirstSheet();
@@ -834,9 +834,12 @@ describe('공유', () => {
 
     await waitFor(() =>
       expect(share).toHaveBeenCalledWith(
-        expect.objectContaining({ url: `${window.location.origin}/place/${first.id}` }),
+        expect.objectContaining({
+          text: expect.stringContaining(`${window.location.origin}/place/${first.id}`),
+        }),
       ),
     );
+    expect(share.mock.calls[0]?.[0].text).not.toContain('debug');
   });
 
   it('공유 시트가 없으면 복사하고 한 줄로 알린다', async () => {
@@ -849,7 +852,7 @@ describe('공유', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('링크를 복사했어요');
     expect(writeText).toHaveBeenCalledWith(
-      `${first.name}\n${window.location.origin}/place/${first.id}`,
+      shareText(first.name, `${window.location.origin}/place/${first.id}`),
     );
   });
 

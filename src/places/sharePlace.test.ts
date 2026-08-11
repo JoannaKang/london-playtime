@@ -1,4 +1,4 @@
-import { sharePlace, type ShareTarget } from './sharePlace';
+import { shareText, sharePlace, type ShareTarget } from './sharePlace';
 
 const URL_ = 'https://londonnadeuri.com/place/scenery';
 
@@ -9,21 +9,21 @@ const abort = () => {
 };
 
 describe('공유 시트가 있을 때', () => {
-  it('이름과 주소를 함께 넘긴다', async () => {
+  it('주소를 글 안에 넣어 넘긴다', async () => {
     /*
-     * 미리보기 카드가 아직 없어서 받는 사람은 uuid 주소만 봅니다.
-     * 이름이 글자로 따라가야 「여기 가봐」의 「여기」가 남습니다.
+     * url 칸을 따로 쓰면 카카오톡이 그 칸을 버립니다. 이름만 덩그러니 간
+     * 말풍선을 실제로 확인했습니다 -- 받는 사람이 열 곳이 아예 없었습니다.
      */
-    const share = vi.fn(async () => {});
+    const share = vi.fn(async (data: { url?: string }) => void data);
     const target: ShareTarget = { share };
 
     expect(await sharePlace('Scenery Cafe', URL_, target)).toBe('shared');
-    // title만 읽는 앱과 text만 읽는 앱이 둘 다 있습니다.
     expect(share).toHaveBeenCalledWith({
       title: 'Scenery Cafe',
-      text: 'Scenery Cafe',
-      url: URL_,
+      text: shareText('Scenery Cafe', URL_),
     });
+    // 두 칸을 다 읽는 앱에서 주소가 두 번 나오지 않게 합니다.
+    expect(share.mock.calls[0]?.[0]).not.toHaveProperty('url');
   });
 
   it('사용자가 그만두면 아무것도 안 한 것으로 돌려준다', async () => {
@@ -64,7 +64,7 @@ describe('공유 시트가 없을 때', () => {
     const writeText = vi.fn(async () => {});
 
     expect(await sharePlace('Scenery Cafe', URL_, { clipboard: { writeText } })).toBe('copied');
-    expect(writeText).toHaveBeenCalledWith(`Scenery Cafe\n${URL_}`);
+    expect(writeText).toHaveBeenCalledWith(shareText('Scenery Cafe', URL_));
   });
 
   it('복사도 못 하면 실패로 돌려준다', async () => {
@@ -86,5 +86,21 @@ describe('공유 시트가 없을 때', () => {
 
   it('클립보드 자체가 없어도 실패로 돌려준다', async () => {
     expect(await sharePlace('Scenery Cafe', URL_, {})).toBe('failed');
+  });
+});
+
+describe('보내는 글', () => {
+  it('이름 · 무엇인지 · 주소 세 줄이다', () => {
+    expect(shareText('Scenery Cafe', URL_)).toBe(
+      ['Scenery Cafe', '아이와 갈 만한 곳인지 런던 나들이에서 확인해 보세요.', URL_].join('\n'),
+    );
+  });
+
+  it('서비스 이름을 말한다', () => {
+    /*
+     * 지도 화면의 제목은 눈에 보이지 않게 숨겨 뒀습니다. 링크로 처음 온
+     * 사람은 여기가 어디인지 알 방법이 이 줄밖에 없습니다.
+     */
+    expect(shareText('Scenery Cafe', URL_)).toContain('런던 나들이');
   });
 });

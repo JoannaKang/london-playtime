@@ -22,6 +22,23 @@ export interface ShareTarget {
   clipboard?: { writeText: (text: string) => Promise<void> };
 }
 
+/**
+ * 보내는 글 한 덩어리.
+ *
+ * **주소를 이 안에 넣습니다.** 공유 API의 url 칸을 따로 쓰면 카카오톡이
+ * 그 칸을 버립니다 -- 실제로 이름만 덩그러니 간 말풍선을 확인했습니다.
+ * 받는 사람 대부분이 카톡으로 받는 서비스라, 여기서는 카톡이 읽는 칸이
+ * 곧 유일한 칸입니다.
+ *
+ * 가운데 한 줄이 하는 일이 둘입니다. 이 링크를 눌러 무엇을 볼 수 있는지
+ * 말하고, **서비스 이름을 처음으로 말합니다.** 지도 화면의 제목은 눈에
+ * 보이지 않게 숨겨 두어서(App의 h1), 링크로 처음 온 사람은 여기가 어디인지
+ * 알 방법이 이 줄밖에 없습니다.
+ */
+export function shareText(name: string, url: string): string {
+  return `${name}\n아이와 갈 만한 곳인지 런던 나들이에서 확인해 보세요.\n${url}`;
+}
+
 export async function sharePlace(
   name: string,
   url: string,
@@ -30,16 +47,14 @@ export async function sharePlace(
   if (target.share) {
     try {
       /*
-       * 이름을 함께 싣습니다.
+       * url 칸을 안 씁니다. 위 shareText가 주소까지 들고 있습니다.
        *
-       * 메신저 미리보기 카드가 아직 없어서(`docs/BACKLOG.md` I-1) 받는 사람은
-       * 공용 카드와 uuid 주소만 봅니다. 「여기 가봐」의 「여기」가 링크 안에
-       * 숨어버리는데, 이름이 글자로 따라가면 그 한 줄이 스스로를 설명합니다.
-       *
-       * title과 text에 같은 값을 넣습니다. 받는 앱마다 읽는 칸이 달라서,
-       * 하나만 채우면 그 칸을 안 읽는 앱에서 이름이 통째로 사라집니다.
+       * 둘 다 채우면 두 칸을 다 읽는 앱에서 주소가 두 번 나옵니다. 하나만
+       * 골라야 하는데, 카톡이 버리는 쪽이 url 칸이라 글 쪽을 택했습니다.
+       * title은 남겨둡니다 -- 안드로이드에서 메일 제목이 되고, iOS 공유
+       * 시트의 머리글이 됩니다.
        */
-      await target.share({ title: name, text: name, url });
+      await target.share({ title: name, text: shareText(name, url) });
       return 'shared';
     } catch (cause) {
       /*
@@ -54,11 +69,8 @@ export async function sharePlace(
   }
 
   try {
-    /*
-     * 주소만 복사하지 않습니다. 데스크톱에서 붙여넣었을 때 한 줄이 무엇을
-     * 가리키는지 스스로 말해야 합니다.
-     */
-    await target.clipboard?.writeText(`${name}\n${url}`);
+    // 복사도 같은 글입니다. 붙여넣은 자리가 어디든 같은 것이 가야 합니다.
+    await target.clipboard?.writeText(shareText(name, url));
     if (!target.clipboard) return 'failed';
     return 'copied';
   } catch {
