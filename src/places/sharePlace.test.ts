@@ -92,15 +92,12 @@ describe('공유 시트가 없을 때', () => {
 describe('보내는 글', () => {
   it('이름 · 무엇인지 · 주소 세 줄이다', () => {
     expect(shareText('Scenery Cafe', URL_)).toBe(
-      ['Scenery Cafe', '아이와 갈 만한 곳인지 런던 나들이에서 확인해 보세요.', URL_].join('\n'),
+      ['📍Scenery Cafe', '육아 나들이에 필요한 모든 정보 여기서 확인해 보세요👀', URL_].join('\n'),
     );
   });
 
-  it('서비스 이름을 말한다', () => {
-    /*
-     * 지도 화면의 제목은 눈에 보이지 않게 숨겨 뒀습니다. 링크로 처음 온
-     * 사람은 여기가 어디인지 알 방법이 이 줄밖에 없습니다.
-     */
-    expect(shareText('Scenery Cafe', URL_)).toContain('런던 나들이');
+  it('장소 이름은 영문 원본 그대로 둔다', () => {
+    // 구글맵 검색과 길찾기가 이 이름으로 걸립니다. 옮겨 적으면 안 맞습니다.
+    expect(shareText('The Wolseley Piccadilly', URL_)).toContain('The Wolseley Piccadilly');
   });
 });
