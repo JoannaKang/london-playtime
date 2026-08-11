@@ -15,6 +15,7 @@ import { EditForm } from './edits/EditForm';
 import { postEdit, type EditSubmitter } from './edits/submitEdit';
 import { usePlaces, type PlacesFetcher } from './places/usePlaces';
 import { usePlaceRoute } from './places/usePlaceRoute';
+import { sharePlace } from './places/sharePlace';
 import { useSheetExit } from './places/useSheetExit';
 import { createPlaceFinder, type PlaceFinder } from './submit/findPlaceByName';
 import { PinPicker } from './submit/PinPicker';
@@ -22,6 +23,7 @@ import { SubmitButton } from './submit/SubmitButton';
 import { SubmitFlow } from './submit/SubmitFlow';
 import { postDirectSubmission, postSubmission, type PlaceSubmitter } from './submit/submitPlace';
 import { FeedbackLink } from './shared/FeedbackLink';
+import { placeShareUrl } from './shared/placeUrl';
 import { readAuthConfig, resumeSession } from './admin/adminSession';
 import { useTaxonomy } from './taxonomy/useTaxonomy';
 
@@ -225,6 +227,31 @@ export default function App({
    * 처리기가 붙는데, 거기서는 치울 것이 없습니다.
    */
   const mapTap = selectedPlace ? closePlace : linkMissing ? dismissMissing : null;
+
+  /*
+   * 열려 있는 장소를 남에게 보냅니다.
+   *
+   * 주소는 origin에서 새로 만듭니다. location.href를 쓰면 지금 주소에 달린
+   * 것이 그대로 따라가는데, 이 서비스에는 ?debug가 있어서 디버그로 보던
+   * 사람이 던진 링크가 받는 사람 전원을 디버그 모드로 들여보냅니다.
+   *
+   * **성공했을 때와 사용자가 그만뒀을 때는 아무 말도 하지 않습니다.** OS
+   * 공유 시트가 떴다는 것 자체가 답이고, 스스로 닫은 사람에게 「복사했어요」는
+   * 안 한 일을 했다는 거짓말입니다.
+   */
+  const shareSelected = async () => {
+    if (!sheetPlace) return;
+
+    const url = placeShareUrl(sheetPlace.id, window.location.origin);
+    const outcome = await sharePlace(sheetPlace.name, url);
+
+    if (outcome === 'copied') setToast('링크를 복사했어요. 붙여넣어 보내주세요.');
+    /*
+     * 실패는 반드시 말합니다. 복사는 시각 신호 말고는 일어난 일을 알 방법이
+     * 없어서, 조용히 끝내면 「눌러도 반응 없는 버튼」이 됩니다.
+     */
+    if (outcome === 'failed') setToast('링크를 복사하지 못했어요.');
+  };
   /*
    * 시트는 고른 장소가 사라진 뒤에도 잠깐 남아서 미끄러져 나갑니다.
    *
@@ -476,6 +503,7 @@ export default function App({
           onWriteReview={() => setWritingReview(true)}
           onEdit={() => setEditing(true)}
           onReportClosed={() => setReportingClosed(true)}
+          onShare={() => void shareSelected()}
         />
       ) : (
         // 시트가 열려 있으면 필터도 등록 버튼도 지웁니다. 지도 위에 뜨는

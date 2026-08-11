@@ -251,6 +251,34 @@ describe('PlaceSheet', () => {
     expect(screen.getByText(/가보기 전에는 알 수가 없어요/)).toBeInTheDocument();
   });
 
+  it('공유할 길이 없으면 그 버튼을 그리지 않는다', () => {
+    setup();
+
+    // 다른 자리들과 같은 규칙입니다. 눌러도 아무 일도 안 나는 버튼을
+    // 두느니 없는 편이 낫습니다.
+    expect(screen.queryByRole('button', { name: '공유' })).not.toBeInTheDocument();
+  });
+
+  it('공유할 길이 있으면 링크가 아니라 버튼으로 그린다', async () => {
+    /*
+     * 옆의 둘은 눌리면 구글맵으로 나가는 링크입니다. 공유는 여기 머물면서
+     * OS 시트를 띄우고 돌아오므로, 낭독에서 다르게 읽히는 것이 맞습니다.
+     */
+    const onShare = vi.fn();
+    render(
+      <PlaceSheet
+        place={museum}
+        attributes={INITIAL_ATTRIBUTES}
+        onClose={vi.fn()}
+        onShare={onShare}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: '공유' }));
+
+    expect(onShare).toHaveBeenCalledTimes(1);
+  });
+
   it('후기를 쓸 길이 없으면 버튼을 그리지 않는다', async () => {
     setup();
 

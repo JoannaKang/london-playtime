@@ -54,6 +54,15 @@ export interface PlaceSheetProps {
    */
   onReportClosed?: () => void;
   /**
+   * 이 장소를 남에게 보냅니다. 없으면 버튼을 그리지 않습니다.
+   *
+   * 무엇으로 보낼지(OS 공유 시트인지 주소 복사인지)는 여기서 안 정합니다.
+   * 시트는 「눌렸다」만 알리고, 그 판단과 결과 알림은 App이 합니다 --
+   * 플랫폼 API를 시트 안에 두면 미리보기와 스크린샷에서 시트만 그려볼 때
+   * 그것까지 딸려옵니다.
+   */
+  onShare?: () => void;
+  /**
    * 이 장소의 후기를 가져옵니다. 없으면 후기 탭이 늘 빈 자리를 보여줍니다.
    *
    * 넘기지 않아도 화면은 성립합니다. 후기를 아직 안 이은 화면(스크린샷 도구,
@@ -85,6 +94,7 @@ export function PlaceSheet({
   onWriteReview,
   onEdit,
   onReportClosed,
+  onShare,
   loadReviews,
 }: PlaceSheetProps) {
   const nameId = useId();
@@ -528,6 +538,23 @@ export function PlaceSheet({
         >
           영업시간·리뷰 보기
         </a>
+        {/*
+          공유는 링크가 아니라 버튼입니다.
+
+          위의 둘은 눌리면 구글맵으로 **나갑니다**. 공유는 여기 머물면서
+          OS 시트를 띄우고 돌아옵니다. 낭독에서 링크와 버튼이 다르게 읽히는
+          것이 맞고, 아랫줄을 통째로 쓰는 것도 같은 이유입니다 -- 윗줄은
+          나가는 것들, 아랫줄은 머무는 것.
+        */}
+        {onShare && (
+          <button
+            type="button"
+            className="place-sheet__action place-sheet__action--share"
+            onClick={onShare}
+          >
+            공유
+          </button>
+        )}
       </div>
     </aside>
   );

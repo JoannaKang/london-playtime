@@ -777,3 +777,96 @@ describe('링크의 장소를 못 찾았을 때', () => {
     await waitFor(() => expect(screen.queryByText(MISSING)).not.toBeInTheDocument());
   });
 });
+
+/*
+ * 장소 하나를 남에게 보내기.
+ *
+ * 이 기능의 값은 링크가 그 장소를 열어준다는 데 있습니다. 그래서 여기서
+ * 보는 것은 「무엇을 보내는가」입니다 -- 이름과, 지금 보던 주소가 아니라
+ * 새로 만든 주소.
+ */
+describe('공유', () => {
+  const first = IMPORTED_PLACES[0];
+
+  const openFirstSheet = async () => {
+    renderWithMap();
+    await waitFor(() => expect(markerClicks).toHaveLength(IMPORTED_PLACES.length));
+    act(() => markerClicks[0]());
+    await screen.findByRole('complementary', { name: first.name });
+  };
+
+  afterEach(() => {
+    delete (navigator as { share?: unknown }).share;
+    delete (navigator as { clipboard?: unknown }).clipboard;
+  });
+
+  const give = (name: string, value: unknown) =>
+    Object.defineProperty(navigator, name, { value, configurable: true });
+
+  it('공유 시트에 이름과 그 장소 주소를 넘긴다', async () => {
+    const share = vi.fn(async () => {});
+    give('share', share);
+    await openFirstSheet();
+
+    await userEvent.click(screen.getByRole('button', { name: '공유' }));
+
+    await waitFor(() =>
+      expect(share).toHaveBeenCalledWith({
+        title: first.name,
+        text: first.name,
+        url: `${window.location.origin}/place/${first.id}`,
+      }),
+    );
+  });
+
+  it('보던 주소에 달린 것을 가져가지 않는다', async () => {
+    /*
+     * 이 서비스에는 ?debug가 있습니다. location.href를 이어 붙여 만들면
+     * 디버그로 보던 사람이 던진 링크가 받는 사람 전원을 디버그 모드로
+     * 들여보냅니다.
+     */
+    const share = vi.fn(async (data: { url?: string }) => void data);
+    give('share', share);
+    window.history.replaceState(null, '', '/?debug');
+    await openFirstSheet();
+
+    await userEvent.click(screen.getByRole('button', { name: '공유' }));
+
+    await waitFor(() =>
+      expect(share).toHaveBeenCalledWith(
+        expect.objectContaining({ url: `${window.location.origin}/place/${first.id}` }),
+      ),
+    );
+  });
+
+  it('공유 시트가 없으면 복사하고 한 줄로 알린다', async () => {
+    // 복사는 시각 신호 말고는 일어난 일을 알 방법이 없습니다.
+    const writeText = vi.fn(async () => {});
+    give('clipboard', { writeText });
+    await openFirstSheet();
+
+    await userEvent.click(screen.getByRole('button', { name: '공유' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('링크를 복사했어요');
+    expect(writeText).toHaveBeenCalledWith(
+      `${first.name}\n${window.location.origin}/place/${first.id}`,
+    );
+  });
+
+  it('사용자가 공유를 그만두면 아무 말도 하지 않는다', async () => {
+    /*
+     * 스스로 닫은 사람에게 「복사했어요」는 안 한 일을 했다는 거짓말이고,
+     * 「실패했어요」는 자기 행동을 실패로 규정당하는 것입니다.
+     */
+    const abort = new Error('닫음');
+    abort.name = 'AbortError';
+    give('share', vi.fn(async () => { throw abort; }));
+    give('clipboard', { writeText: vi.fn(async () => {}) });
+    await openFirstSheet();
+
+    await userEvent.click(screen.getByRole('button', { name: '공유' }));
+
+    await act(async () => {});
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+});

@@ -405,6 +405,7 @@
   position: sticky;
   bottom: calc(env(safe-area-inset-bottom, 0px) * -1 - var(--space-4));
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-5);
   padding: var(--space-3) 0 calc(env(safe-area-inset-bottom, 0px) + var(--space-3));
@@ -422,7 +423,17 @@
   padding: 0 var(--space-3);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
+  /*
+   * button이 섞여 있어서 둘 다 적어줘야 합니다.
+   *
+   * 옆의 둘은 a라 배경이 투명하고 글꼴을 물려받습니다. button은 UA 기본
+   * 배경(회색)과 자기 글꼴을 갖고 와서, 같은 클래스를 줘도 혼자 회색
+   * 알약으로 그려졌습니다. 그림을 찍어보고서야 보였습니다 -- 클래스가
+   * 같으니 코드만 봐서는 같아 보입니다.
+   */
+  background: var(--surface);
   color: var(--text-primary);
+  font-family: inherit;
   font-size: var(--text-lg);
   font-weight: var(--weight-semi);
   text-align: center;
@@ -454,6 +465,29 @@
  */
 .place-sheet__action--hours {
   flex: 0 1 auto;
+}
+
+/*
+ * 공유는 아랫줄을 통째로 씁니다.
+ *
+ * **행이 곧 구분입니다.** 윗줄 둘은 눌리면 구글맵으로 나가고, 아랫줄
+ * 하나는 여기 머물면서 OS 시트를 띄우고 돌아옵니다. 성격이 셋인데 형태가
+ * 둘이라 공유가 나가는 쪽에 잘못 묶여 보였는데, 줄을 가르니 아이콘이나
+ * 표시 없이도 두 종류가 갈립니다.
+ *
+ * 색으로 올리는 길은 막혀 있습니다 -- 브랜드색은 길찾기 한 곳에만 쓰기로
+ * 했고, 채운 버튼이 둘이 되면 주요 행동이 갈라집니다.
+ *
+ * 액션 블록이 72px에서 128px이 됩니다. sticky라 모든 시트에서 상시로
+ * 드는 값입니다. 지도가 줄지는 않고(시트는 max-height 70% 그대로) 시트
+ * 안에서 읽는 자리가 두 줄쯤 줄어듭니다.
+ *
+ * 덤으로, 헛디딤이 가장 잦은 자리(맨 아래, 엄지가 닿는 곳)에 가장 싼
+ * 버튼이 놓입니다. 잘못 눌러도 OS 시트를 한 번 닫으면 그만입니다.
+ * 예전에는 그 자리가 길찾기라 헛디디면 앱을 떠났습니다.
+ */
+.place-sheet__action--share {
+  flex-basis: 100%;
 }
 
 /* 화면 전체에서 브랜드색은 여기 한 곳에만 씁니다. */

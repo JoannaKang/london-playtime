@@ -254,6 +254,12 @@ async function capture() {
     isMobile: true,
     hasTouch: true,
     locale: 'ko-KR',
+    /*
+     * 공유 버튼의 복사 경로를 그리려면 필요합니다. 헤드리스 크로미움에는
+     * navigator.share가 없어서 우리 코드가 클립보드로 내려가는데, 권한이
+     * 없으면 거기서 실패해 「복사하지 못했어요」 쪽 그림이 찍힙니다.
+     */
+    permissions: ['clipboard-write'],
   });
   const page = await context.newPage();
 
@@ -413,6 +419,23 @@ async function capture() {
 
   await openSheet(page, 'Scenery Cafe');
   await shoot(page, '02-sheet');
+
+  /*
+   * 공유를 눌러 주소를 복사한 뒤.
+   *
+   * 폰에서는 대개 OS 공유 시트가 뜨고 우리는 아무 말도 하지 않습니다.
+   * 그림으로 볼 수 있는 것은 시트가 없는 쪽(데스크톱과 일부 웹뷰)이고,
+   * 그쪽은 복사 말고는 일어난 일을 알 방법이 없어서 이 한 줄이 전부입니다.
+   *
+   * 애니메이션을 잠깐 멈춥니다 -- 이 줄의 끝 상태가 opacity 0이라
+   * 그대로 찍으면 빈 화면이 남습니다.
+   */
+  const held = await page.addStyleTag({ content: '.app__toast { animation: none !important }' });
+  await page.getByRole('button', { name: '공유' }).click();
+  await page.waitForSelector('.app__toast');
+  await shoot(page, '02d-sheet-copied');
+  await held.evaluate((tag: Element) => tag.remove());
+  await page.waitForSelector('.app__toast', { state: 'detached', timeout: 8000 });
 
   /*
    * 자판을 한 번 쓴 뒤에 연 시트.
