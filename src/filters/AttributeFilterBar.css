@@ -1,0 +1,202 @@
+/*
+ * 속성 필터 칩 줄.
+ *
+ * 카테고리 줄 바로 위에 얹힙니다 -- 아래는 구글 로고 자리라 못 씁니다.
+ * 자리는 App이 정하고(--attr-row-h) 여기서는 모양만 정합니다.
+ */
+
+.attribute-filter {
+  /*
+   * 들어올 때만 움직입니다. 나갈 때는 카테고리를 끈 것이라 지도가 이미
+   * 크게 바뀌는 중이고, 거기에 줄 하나가 더 미끄러지면 눈이 갈 곳을 잃습니다.
+   */
+  animation: attribute-filter-in var(--dur-panel) var(--ease-out);
+}
+
+@keyframes attribute-filter-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+}
+
+/*
+ * 움직임만 끄고 차단은 남깁니다. 아래 --entering이 이 애니메이션이 끝나는
+ * 것으로 풀려서, 여기서 animation을 없애면 줄이 영영 안 눌립니다.
+ * 그건 장식이 아니라 오작동을 막는 장치입니다.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .attribute-filter {
+    animation-name: attribute-filter-in-still;
+  }
+
+  @keyframes attribute-filter-in-still {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/*
+ * 줄이 생기면 카테고리 줄이 위로 올라가고, 방금 카테고리 칩을 눌렀던
+ * 자리에 이 줄이 들어옵니다. 들어오는 동안은 아무것도 안 받습니다.
+ */
+.attribute-filter--entering {
+  pointer-events: none;
+}
+
+.attribute-filter__list {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  /* 그림자가 잘리지 않을 만큼. 위아래를 카테고리 줄보다 좁게 둡니다. */
+  padding: 0 var(--space-4) var(--space-3);
+  list-style: none;
+}
+
+/*
+ * 줄바꿈도 스크롤도 없습니다. 감으면 바 높이가 데이터에 따라 달라져서
+ * 등록 버튼 자리가 흔들리고, 밀면 안 보이는 칩이 생깁니다. 칩 수는
+ * 정의 쪽에서 묶습니다.
+ */
+.attribute-filter__item {
+  flex: 0 0 auto;
+}
+
+.attribute-filter__chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  /*
+   * 카테고리 칩(38px)보다 낮습니다. 아래 ::before가 실제 누를 범위를
+   * 44px로 되돌립니다. 두 줄의 확장 영역이 겹치지 않는 것은 줄 간격이
+   * 12px이기 때문입니다 -- 8px 아래로 줄이면 겹칩니다.
+   */
+  min-height: var(--filter-subchip-h);
+  padding: 0 var(--space-3);
+  border: 0;
+  /*
+   * 알약이 아니라 각진 모서리입니다. 카테고리 줄과 세로로 붙어 있어서,
+   * 생김새가 같으면 두 줄이 한 무리로 읽힙니다.
+   */
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-tight);
+  white-space: nowrap;
+  /* 안 고른 칩에도 안쪽 링 자리를 비워둡니다. 이유는 CategoryFilterBar.css에. */
+  box-shadow:
+    inset 0 0 0 1.5px transparent,
+    var(--shadow-chip-low);
+  cursor: pointer;
+  transition:
+    background var(--dur-tap) var(--ease-out),
+    color var(--dur-tap) var(--ease-out),
+    box-shadow var(--dur-tap) var(--ease-out),
+    transform var(--dur-tap) var(--ease-out);
+}
+
+.attribute-filter__chip:active {
+  transition-duration: 0s;
+  transform: scale(var(--press-scale));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attribute-filter__chip:active {
+    transform: none;
+  }
+}
+
+/* 세로로만 넓힙니다. 32 + 6*2 = 44px. */
+.attribute-filter__chip::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+
+/*
+ * 체크 자리는 세 상태 모두 잡아둡니다. 고를 때만 자리가 생기면 폭이 18px
+ * 늘어서 옆 칩이 밀리고, 하나 고르고 그 옆을 누르려던 손가락이 빗나갑니다.
+ */
+.attribute-filter__check {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transition: opacity var(--dur-tap) var(--ease-out);
+}
+
+/*
+ * 회색 두 단계로만 가르면 「고름」과 「0건」이 헷갈립니다. 목업에서 실제로
+ * 그랬습니다 -- 밝기 차가 12%뿐이라 실내에서도 구별이 안 됐습니다.
+ * 색 말고 표시를 하나 더 겁니다.
+ */
+.attribute-filter__chip[aria-pressed='true'] {
+  background: var(--surface-trough);
+  font-weight: var(--weight-semi);
+  box-shadow:
+    inset 0 0 0 1.5px var(--text-primary),
+    var(--shadow-chip-low);
+}
+
+.attribute-filter__chip[aria-pressed='true'] .attribute-filter__check {
+  opacity: 1;
+}
+
+/*
+ * 걸릴 곳이 없는 칩.
+ *
+ * 흐리게 하지 않습니다. 알아보게 하려면 대비를 낮춰야 하는데 런던 햇빛
+ * 아래서는 그대로 사라지고(index.css 1절), 안 낮추면 비활성으로 안 읽힙니다.
+ * 대신 **떠 있지 않게** 합니다 -- 그림자를 걷고 윤곽선을 둘러서, 색이 아니라
+ * 형태가 「눌러서 뜨는 물건이 아니다」라고 말합니다.
+ */
+.attribute-filter__chip[aria-disabled='true'] {
+  background: var(--surface-inset);
+  color: var(--text-secondary);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  cursor: default;
+}
+
+.attribute-filter__chip[aria-disabled='true']:active {
+  transform: none;
+}
+
+.attribute-filter__count {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semi);
+  color: var(--text-secondary);
+  /* 숫자 폭이 고정이라야 12에서 8로 줄 때 칩이 안 흔들립니다. */
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * 포커스 링을 세 번 씁니다. 위의 두 규칙이 box-shadow를 통째로 덮어서,
+ * 한 번만 쓰면 고른 칩과 0건 칩에는 포커스 표시가 안 남습니다.
+ * CategoryFilterBar.css가 같은 사고를 이미 겪었습니다.
+ */
+.attribute-filter__chip:focus-visible {
+  box-shadow: var(--focus-ring), var(--shadow-chip-low);
+}
+
+.attribute-filter__chip[aria-pressed='true']:focus-visible {
+  box-shadow:
+    inset 0 0 0 1.5px var(--text-primary),
+    var(--focus-ring),
+    var(--shadow-chip-low);
+}
+
+.attribute-filter__chip[aria-disabled='true']:focus-visible {
+  box-shadow:
+    inset 0 0 0 1px var(--border-strong),
+    var(--focus-ring);
+}
