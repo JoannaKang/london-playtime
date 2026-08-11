@@ -9,8 +9,7 @@ const spies = () => ({
 });
 
 /** 주소를 그 자리에 놓습니다. 표시가 붙은 기록인지도 함께 정합니다. */
-const start = (path: string, state: unknown = null) =>
-  window.history.replaceState(state, '', path);
+const start = (path: string, state: unknown = null) => window.history.replaceState(state, '', path);
 
 beforeEach(() => {
   vi.restoreAllMocks();

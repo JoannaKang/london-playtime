@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { CategoryFilterBar } from './filters/CategoryFilterBar';
 import { createGoogleMapsLoader, type GoogleMapsLoader } from './maps/googleMapsLoader';
 import { MapFocus } from './maps/MapFocus';
@@ -140,13 +140,19 @@ export default function App({
    * 시트가 이미 알고 있습니다. 그래서 불리언 하나면 충분합니다.
    */
   const [writingReview, setWritingReview] = useState(false);
-  const [reviewDone, setReviewDone] = useState(false);
   // 정정도 같은 이유로 불리언 하나입니다. 어느 장소인지는 시트가 압니다.
   const [editing, setEditing] = useState(false);
-  const [editDone, setEditDone] = useState(false);
   // 폐업 신고도 같은 서버 경로를 쓰지만 화면은 따로입니다. 무게가 다릅니다.
   const [reportingClosed, setReportingClosed] = useState(false);
-  const [closureDone, setClosureDone] = useState(false);
+
+  /*
+   * 방금 한 일의 결과를 알리는 한 줄.
+   *
+   * 불리언 셋(후기·정정·폐업)이었는데 문자열 하나로 합쳤습니다. 셋 다 같은
+   * 자리에 같은 모양으로 뜨고 동시에 뜰 일이 없어서, 나뉘어 있던 것은
+   * 문구뿐이었습니다. 무엇보다 리전을 하나만 두려면 자리도 하나여야 합니다.
+   */
+  const [toast, setToast] = useState<string | null>(null);
 
   const visiblePlaces = useMemo(
     () =>
@@ -297,7 +303,12 @@ export default function App({
           onCancel={() => setWritingReview(false)}
           onDone={() => {
             setWritingReview(false);
-            setReviewDone(true);
+            /*
+             * 승인 전에는 지도에 안 보입니다. 그 말을 안 하면 다음에 열었을 때
+             * 자기 글이 없는 걸 보고 「무시당했다」가 됩니다. 한 번 그렇게
+             * 판정되면 두 번째 후기는 없습니다.
+             */
+            setToast('고마워요. 확인하고 올릴게요. 그때까지는 지도에 안 보여요.');
           }}
         />
       )}
@@ -311,7 +322,12 @@ export default function App({
           onCancel={() => setEditing(false)}
           onDone={() => {
             setEditing(false);
-            setEditDone(true);
+            /*
+             * 후기와 달리 「지도에 안 보인다」가 아니라 「지금 값 그대로」가
+             * 맞는 말입니다 -- 장소는 이미 지도에 있으니까요. 보낸 뒤 지도가
+             * 그대로인 것을 보고 실패한 줄 알면 같은 제안을 몇 번씩 보냅니다.
+             */
+            setToast('고마워요. 확인하고 반영할게요. 그때까지는 지금 내용 그대로예요.');
           }}
           /*
            * 등록 폼과 같은 방식으로 지도를 넘깁니다. 지도를 만드는 자리를
@@ -336,48 +352,116 @@ export default function App({
           onCancel={() => setReportingClosed(false)}
           onDone={() => {
             setReportingClosed(false);
-            setClosureDone(true);
+            /*
+             * 「반영할게요」가 아니라 「내릴게요」입니다. 보낸 사람이 무엇을
+             * 신고했는지 되짚어주지 않으면 정정과 폐업 중 어느 쪽을 보냈는지
+             * 헷갈립니다.
+             */
+            setToast('고마워요. 확인하고 내릴게요. 그때까지는 지도에 그대로예요.');
           }}
         />
       )}
 
       {/*
-        보낸 뒤 한 줄.
-        
-        승인 전에는 지도에 안 보입니다. 그 말을 안 하면 다음에 열었을 때
-        자기 글이 없는 걸 보고 "무시당했다"가 됩니다. 한 번 그렇게 판정되면
-        두 번째 후기는 없습니다.
-      */}
-      {reviewDone && (
-        <p className="app__toast" role="status" onAnimationEnd={() => setReviewDone(false)}>
-          고마워요. 확인하고 올릴게요. 그때까지는 지도에 안 보여요.
-        </p>
-      )}
+        방금 한 일의 결과를 알리는 한 줄.
 
-      {/*
-        정정도 같은 이유로 한 줄이 필요합니다.
-        
-        보낸 뒤 지도가 그대로인 것을 보고 실패한 줄 알면 같은 제안을 몇 번씩
-        보냅니다. 후기와 달리 "지도에 안 보인다"가 아니라 "지금 값 그대로"가
-        맞는 말입니다 -- 장소는 이미 지도에 있으니까요.
-      */}
-      {editDone && (
-        <p className="app__toast" role="status" onAnimationEnd={() => setEditDone(false)}>
-          고마워요. 확인하고 반영할게요. 그때까지는 지금 내용 그대로예요.
-        </p>
-      )}
+        **리전이 먼저 있고 안쪽만 바뀝니다.** 예전에는 `role="status"`가 문구와
+        같은 순간에 붙었는데, 그러면 낭독기가 지켜보기 시작하기 전에 이미 다
+        끝나 있어서 대부분 아무 말도 하지 않습니다. 빈 결과 안내는 같은 이유로
+        이미 고쳐져 있었고 토스트만 그 수정을 못 받았습니다.
 
-      {/*
-        폐업 신고는 문구가 다릅니다.
+        key를 문구로 둡니다. 다른 문구가 이어서 뜰 때 요소가 새로 만들어져야
+        4초짜리 애니메이션이 처음부터 다시 돕니다. 안 그러면 두 번째 문구가
+        첫 번째의 남은 시간만 보이고 사라집니다.
 
-        "반영할게요"가 아니라 "내릴게요"입니다. 보낸 사람이 무엇을 신고했는지
-        되짚어주지 않으면, 정정과 폐업 중 어느 쪽을 보냈는지 헷갈립니다.
+        시트가 열려 있으면 시트 바로 위에 답니다. 누른 자리가 화면 아래인데
+        답이 맨 위에 뜨면 500px 떨어진 곳을 봐야 합니다 -- 후기·정정·폐업
+        셋 다 폼만 닫히고 시트는 열린 채라 지금까지 계속 그랬습니다.
       */}
-      {closureDone && (
-        <p className="app__toast" role="status" onAnimationEnd={() => setClosureDone(false)}>
-          고마워요. 확인하고 내릴게요. 그때까지는 지도에 그대로예요.
-        </p>
-      )}
+      <div role="status">
+        {/*
+          지금 화면이 말하려는 것이 한 자리에 모입니다.
+
+          리전이 둘이면 「방금 한 일의 결과」와 「지금 화면이 왜 이런지」가
+          서로 다른 자리에서 알려집니다. 둘이 동시에 뜰 일은 없으므로 나눌
+          이유가 없고, 하나로 두면 어디를 지켜봐야 하는지가 분명해집니다.
+
+          빈 div가 흐름에 남지만 안쪽이 전부 absolute라 높이가 0입니다.
+        */}
+        {toast && (
+          <p
+            key={toast}
+            className={`app__toast${sheetPlace ? ' app__toast--over-sheet' : ''}`}
+            style={{ '--sheet-h': `${sheetHeight}px` } as CSSProperties}
+            onAnimationEnd={() => setToast(null)}
+          >
+            {toast}
+          </p>
+        )}
+
+        {/*
+          지도 위 안내들. 시트나 폼이 떠 있으면 그리지 않습니다 -- 지도가
+          왜 이렇게 보이는지를 설명하는 말인데, 그 지도가 가려져 있으면
+          설명할 것이 없습니다.
+        */}
+        {!sheetPlace && !submitting && (
+          <>
+            {loadFailed && (
+              <div className="app__empty">
+                <p className="app__empty-text">장소를 못 불러왔어요.</p>
+                {/*
+                다시 부를 길을 함께 둡니다.
+
+                usePlaces가 retry를 돌려주는데 지금까지 제출 직후에만
+                썼습니다. 대부분은 연결이 잠깐 끊긴 것이라, 새로고침을
+                떠올리지 못한 사람에게는 이 버튼이 유일한 길입니다.
+              */}
+                <button type="button" className="app__retry" onClick={reloadPlaces}>
+                  다시 시도
+                </button>
+              </div>
+            )}
+            {/*
+            링크를 받고 왔는데 그 장소가 없을 때.
+
+            이유를 지어내지 않습니다. 승인이 취소된 것인지, 폐업으로
+            내려간 것인지, 주소가 잘린 것인지를 화면은 구별할 수 없습니다 --
+            브라우저는 승인된 장소만 읽으므로 어느 쪽이든 결과가 똑같이
+            「목록에 없음」입니다. 「문을 닫았어요」라고 단정하면 오타로 온
+            사람에게 거짓말이고, 멀쩡히 영업 중인 가게를 폐업으로 알리는
+            셈이 됩니다. 「~수 있어요」까지가 우리가 아는 전부입니다.
+
+            토스트가 아닙니다. 4초는 지도 타일이 아직 오고 있을 시간이라,
+            놓치면 남는 것이 아무 설명 없는 지도입니다. 사용자가 다음
+            행동을 할 때까지 남아 있습니다.
+          */}
+            {linkMissing && (
+              <div className="app__empty app__empty--notice">
+                <p className="app__empty-text">
+                  링크에 적힌 곳을 못 찾았어요.
+                  <br />
+                  내려갔거나 링크가 잘못됐을 수 있어요.
+                </p>
+              </div>
+            )}
+            {emptyFilter && (
+              <div className="app__empty">
+                <p className="app__empty-text">
+                  고른 분류에는 아직 등록된 곳이 없어요.
+                  <br />
+                  알고 계신 곳이 있으면 알려주세요.
+                </p>
+                {/*
+                분류가 비어 있다는 것을 방금 본 사람입니다. "이 분류가
+                아니라 저런 분류였으면"이라는 말이 나오는 유일한 순간이라
+                여기 놓습니다. 폼 주소가 설정돼 있을 때만 그려집니다.
+              */}
+                <FeedbackLink label="이런 분류가 있으면 좋겠어요" />
+              </div>
+            )}
+          </>
+        )}
+      </div>
 
       {sheetPlace ? (
         <PlaceSheet
@@ -398,72 +482,6 @@ export default function App({
         // 것끼리 엄지가 닿는 자리를 두고 경쟁하면 잘못 누르게 됩니다.
         !submitting && (
           <>
-            {/*
-              리전이 먼저 있고 안쪽만 바뀌어야 낭독기가 읽습니다.
-
-              라이브 리전은 "이 자리를 지켜보라"는 표시라, 내용과 같은
-              순간에 함께 붙으면 지켜보기 시작하기 전에 이미 다 끝나
-              있습니다. 대부분의 낭독기가 아무 말도 하지 않습니다.
-              못 보는 사람에게는 칩을 눌렀는데 핀만 사라지고 설명이 없는
-              화면이 됩니다.
-
-              빈 div가 흐름에 남지만 안쪽 문단이 absolute라 높이가 0입니다.
-            */}
-            <div role="status">
-              {loadFailed && (
-                <div className="app__empty">
-                  <p className="app__empty-text">장소를 못 불러왔어요.</p>
-                  {/*
-                    다시 부를 길을 함께 둡니다.
-
-                    usePlaces가 retry를 돌려주는데 지금까지 제출 직후에만
-                    썼습니다. 대부분은 연결이 잠깐 끊긴 것이라, 새로고침을
-                    떠올리지 못한 사람에게는 이 버튼이 유일한 길입니다.
-                  */}
-                  <button type="button" className="app__retry" onClick={reloadPlaces}>
-                    다시 시도
-                  </button>
-                </div>
-              )}
-              {/*
-                링크를 받고 왔는데 그 장소가 없을 때.
-
-                이유를 지어내지 않습니다. 승인이 취소된 것인지, 폐업으로
-                내려간 것인지, 주소가 잘린 것인지를 화면은 구별할 수 없습니다 --
-                브라우저는 승인된 장소만 읽으므로 어느 쪽이든 결과가 똑같이
-                「목록에 없음」입니다. 「문을 닫았어요」라고 단정하면 오타로 온
-                사람에게 거짓말이고, 멀쩡히 영업 중인 가게를 폐업으로 알리는
-                셈이 됩니다. 「~수 있어요」까지가 우리가 아는 전부입니다.
-
-                토스트가 아닙니다. 4초는 지도 타일이 아직 오고 있을 시간이라,
-                놓치면 남는 것이 아무 설명 없는 지도입니다. 사용자가 다음
-                행동을 할 때까지 남아 있습니다.
-              */}
-              {linkMissing && (
-                <div className="app__empty app__empty--notice">
-                  <p className="app__empty-text">
-                    링크에 적힌 곳을 못 찾았어요.
-                    <br />
-                    내려갔거나 링크가 잘못됐을 수 있어요.
-                  </p>
-                </div>
-              )}
-              {emptyFilter && (
-                <div className="app__empty">
-                  <p className="app__empty-text">
-                    고른 분류에는 아직 등록된 곳이 없어요.
-                    <br />
-                    알고 계신 곳이 있으면 알려주세요.
-                  </p>
-                  {/*
-                    분류가 비어 있다는 것을 방금 본 사람입니다. "이 분류가
-                    아니라 저런 분류였으면"이라는 말이 나오는 유일한 순간이라
-                    여기 놓습니다. 폼 주소가 설정돼 있을 때만 그려집니다.
-                  */}
-                  <FeedbackLink label="이런 분류가 있으면 좋겠어요" />
-                </div>
-              )}
-            </div>
             <SubmitButton onClick={() => setSubmitting(true)} />
             <CategoryFilterBar
               categories={categories}

@@ -412,13 +412,19 @@ body {
   left: var(--space-4);
   right: var(--space-4);
   /*
-   * 필터 바 아래. 지도 위 요소끼리 겹치지 않게 같은 기준을 씁니다.
+   * 위 여백을 좌우와 같게 둡니다.
+   *
+   * 여기 --filter-bar-h(62px)가 더해져 있었습니다. 그런데 필터 바는 화면
+   * 아래에 있습니다(CategoryFilterBar.css의 bottom). 아무것도 없는 자리
+   * 62px을 비우면서 지도를 그만큼 덮고 있었던 것입니다. 빈 결과 안내는
+   * 같은 실수를 발견해 이미 고쳐놓고 주석까지 남겼는데, 토스트만 그 수정을
+   * 못 받았습니다.
    *
    * 홈 화면에 저장해서 열면 화면이 상태 표시줄 아래까지 뻗습니다. 그때
    * 이 줄은 시계와 겹치는 자리에서 시작하므로 안전 영역만큼 더 내립니다.
-   * 브라우저에서는 env가 0이라 지금과 같습니다.
+   * 브라우저에서는 env가 0이라 좌우 여백과 같아집니다.
    */
-  top: calc(env(safe-area-inset-top, 0px) + var(--filter-bar-h) + var(--space-2));
+  top: calc(env(safe-area-inset-top, 0px) + var(--space-4));
   z-index: 4;
   margin: 0;
   padding: var(--space-3) var(--space-4);
@@ -431,6 +437,21 @@ body {
   word-break: keep-all;
   box-shadow: var(--shadow-chip);
   animation: app-toast 4s ease-in-out forwards;
+}
+
+/*
+ * 시트가 열려 있으면 시트 바로 위.
+ *
+ * 이 한 줄이 뜨는 경우는 셋(후기·정정·폐업) 다 폼만 닫히고 시트는 열린
+ * 채입니다. 그런데 답이 화면 맨 위에 떴습니다 -- 누른 자리에서 500px
+ * 떨어진 곳입니다. 손가락은 아래에 있는데 눈은 위를 찾아야 했습니다.
+ *
+ * 시트 높이는 App이 이미 --sheet-h로 넘겨줍니다. 시트를 그린 뒤에야 알 수
+ * 있는 값이라 상태로 들고 있던 것을, 여기서 한 번 더 씁니다.
+ */
+.app__toast--over-sheet {
+  top: auto;
+  bottom: calc(var(--sheet-h, 0px) + var(--space-2));
 }
 
 /*

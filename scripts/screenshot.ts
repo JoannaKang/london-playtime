@@ -536,7 +536,33 @@ async function capture() {
 
   await page.getByRole('textbox').fill('유모차 끌고 들어가는 문이 좁아요. 접어서 들고 가면 돼요.');
   await shoot(page, '11-review-form-filled');
-  await page.getByRole('button', { name: '그만두기' }).click();
+
+  /*
+   * 보낸 뒤 뜨는 한 줄. 지금까지 그림이 한 장도 없었습니다.
+   *
+   * 이 줄은 **시트가 열린 채로** 뜹니다 -- 폼만 닫히고 시트는 남습니다.
+   * 그런데 오랫동안 화면 맨 위에 떴습니다(필터 바 높이를 위쪽에 더하고
+   * 있었는데 필터 바는 아래에 있습니다). 누른 자리에서 500px 떨어진
+   * 곳이었고, 그림이 없어서 아무도 못 봤습니다.
+   *
+   * 애니메이션을 꺼야 찍힙니다. shoot이 animations: 'disabled'로 찍는데
+   * 이 줄의 애니메이션은 끝이 opacity 0이라, 그대로 두면 빈 화면이 남습니다.
+   * 4초 뒤 사라지는 것이 이 요소의 정상 동작이라 그렇습니다.
+   */
+  await page.route('**/api/reviews', (route) =>
+    route.fulfill({ status: 201, contentType: 'application/json', body: '{"ok":true}' }),
+  );
+  const freeze = await page.addStyleTag({ content: '.app__toast { animation: none !important }' });
+  await page.getByRole('button', { name: '보내기' }).click();
+  await page.waitForSelector('.app__toast');
+  await shoot(page, '11b-review-sent');
+
+  /*
+   * 되돌려 놓고 사라질 때까지 기다립니다. 안 그러면 이 한 줄이 다음
+   * 그림들에 계속 얹혀 있습니다.
+   */
+  await freeze.evaluate((tag: Element) => tag.remove());
+  await page.waitForSelector('.app__toast', { state: 'detached', timeout: 8000 });
 
   await captureEditForm(page);
   await capturePins(page);

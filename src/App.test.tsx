@@ -407,6 +407,11 @@ describe('App', () => {
     expect(said).toHaveTextContent(/지도에 안 보여요/);
     // 시트는 열린 채로 둡니다. 완료 화면으로 튕기면 방금 있던 자리를 다시 찾아야 합니다.
     expect(screen.getByRole('complementary')).toBeInTheDocument();
+    /*
+     * 그래서 시트 바로 위에 답니다. 오랫동안 화면 맨 위에 떴는데, 누른
+     * 자리가 화면 아래라 답이 500px 떨어진 곳에 있었습니다.
+     */
+    expect(document.querySelector('.app__toast')).toHaveClass('app__toast--over-sheet');
   });
 
   it('후기 쓰기를 그만두면 보던 자리로 돌아온다', async () => {
