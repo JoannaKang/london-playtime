@@ -220,7 +220,6 @@
    * ::before가 44px로 되돌립니다.
    */
   --filter-subchip-h: 32px;
-  --filter-bar-h: calc(var(--filter-chip-h) + var(--space-3) * 2);
 
   --radius-md: 12px;
   --radius-lg: 20px;
@@ -349,6 +348,24 @@ body {
   min-height: 0;
   /* 필터 칩과 상세 시트가 지도 위에 겹쳐 놓이는 기준입니다. */
   position: relative;
+
+  /*
+   * 지도 아래 띠가 얼마나 두꺼운지. 등록 버튼이 이 값만큼 올라앉습니다.
+   *
+   * ---- :root에 두면 안 됩니다 ----
+   *
+   * 커스텀 속성의 var()는 **쓰는 자리가 아니라 선언된 자리**에서 풀립니다.
+   * 이 둘을 :root에 뒀더니 --attr-row-h가 0px인 채로 --filter-bar-h가 이미
+   * 문자열로 굳어서, 자식이 --attr-row-h를 바꿔도 바 높이는 62px 그대로였고
+   * 등록 버튼이 속성 줄을 32px 파고들었습니다. 둘이 같은 규칙에 있어야
+   * 이어집니다.
+   *
+   * 목업을 실제로 렌더해서 잡은 것입니다. jsdom에는 레이아웃이 없어서
+   * 단위 테스트로는 절대 안 걸리고, 아래 filterBarHeight.test.ts는 값이
+   * 맞는지가 아니라 **선언 자리가 맞는지**를 봅니다.
+   */
+  --attr-row-h: 0px;
+  --filter-bar-h: calc(var(--filter-chip-h) + var(--space-3) * 2 + var(--attr-row-h));
   /*
    * 들고 나는 시트는 화면 아래로 미끄러집니다. 그러면 이 상자 밖으로
    * 삐져나오는데, 잘라주지 않으면 그만큼 문서가 길어져서 시트가 닫힐 때마다
@@ -383,6 +400,19 @@ body {
  * 아래쪽에는 안 겁니다. 구글 로고와 저작권 표시가 거기 있고, 흐리면
  * 가리는 것이 됩니다 -- 그건 이용약관 위반입니다.
  */
+/*
+ * 속성 줄이 떠 있으면 그만큼 띠가 두꺼워집니다.
+ *
+ * 화면 코드가 알려주는 대신 CSS가 DOM에 물어봅니다. 그 줄을 그릴지는
+ * AttributeFilterBar가 혼자 정하는데(칩이 없거나 전부 0건이면 안 그립니다),
+ * 같은 판단을 App이 한 번 더 하게 두면 언젠가 둘이 어긋납니다. 어긋나는
+ * 날의 증상은 등록 버튼이 칩 위에 겹치는 것이고, 그건 화면을 봐야만
+ * 보입니다.
+ */
+.app:has(.attribute-filter) {
+  --attr-row-h: calc(var(--filter-subchip-h) + var(--space-3));
+}
+
 .app::before {
   content: '';
   position: absolute;
