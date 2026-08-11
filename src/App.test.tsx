@@ -943,32 +943,20 @@ describe('속성 필터', () => {
     expect(chip(/에어컨/)).toHaveAccessibleName('에어컨, 1곳');
   });
 
-  it('칩을 켜면 무엇을 보고 있는지 말한다', async () => {
+  it('칩을 켤 때는 아무 말도 하지 않는다', async () => {
     show(cafes);
     await userEvent.click(await screen.findByRole('button', { name: '카페' }));
 
     await userEvent.click(chip(/에어컨/));
 
     /*
-     * 「런던에 에어컨 있는 곳이 하나」가 아니라 「하나만 확인됐다」입니다.
-     * 이 말이 없으면 「없음」과 「모름」을 나눠 담은 것이 필터 한 번에
-     * 화면에서 사라집니다.
+     * 「확인된 곳만 보여요」를 띄워봤다가 걷었습니다. 맞는 말이지만 그
+     * 순간 아무도 안 물어본 것에 답합니다 -- 칩을 누른 사람은 에어컨 있는
+     * 곳을 보여달라고 한 것이지 데이터가 얼마나 찼는지를 물은 것이
+     * 아닙니다. 그 말이 정말 필요한 순간은 지도가 텅 빌 때뿐이고, 그건
+     * 아래 테스트의 카드가 맡습니다.
      */
-    expect(screen.getByRole('status')).toHaveTextContent('확인된 곳만 보여요');
-  });
-
-  it('그 말이 지도를 계속 덮고 있지는 않다', async () => {
-    show(cafes);
-    await userEvent.click(await screen.findByRole('button', { name: '카페' }));
-
-    await userEvent.click(chip(/에어컨/));
-
-    /*
-     * 처음에는 켜져 있는 동안 흰 카드를 계속 띄웠습니다. 폰에서 실제로
-     * 보니 지도를 덮고만 있었습니다 -- 계속 떠 있는 안내는 읽히는 대신
-     * 치워야 할 것이 됩니다. 스스로 사라지는 줄로 바꿉니다.
-     */
-    expect(document.querySelector('.app__empty--notice')).toBeNull();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('분류를 바꾸면 그 분류에 없는 칩은 걸러내지 않는다', async () => {

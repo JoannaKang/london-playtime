@@ -365,18 +365,12 @@ async function capture() {
    * 갈랐더니 실내에서도 구별이 안 됐습니다. 체크 표시가 실제로 그 일을
    * 하는지는 여기서만 보입니다.
    *
-   * 「확인된 곳만 보여요」가 켜는 순간 한 번 뜹니다. 애니메이션을 잠깐
-   * 멈추는 것은 이 줄의 끝 상태가 opacity 0이라 그대로 찍으면 빈 화면이
-   * 남기 때문입니다 -- 02d와 같은 사정입니다.
+   * 켤 때 아무 말도 안 뜨는 것도 함께 봅니다. 지도 위가 조용한 것이
+   * 지금의 정한 모양입니다.
    */
-  const noticeHeld = await page.addStyleTag({
-    content: '.app__toast { animation: none !important }',
-  });
   await page.getByRole('button', { name: /단체모임/ }).click();
-  await page.waitForSelector('.app__toast');
+  await page.waitForSelector('.attribute-filter__chip[aria-pressed="true"]');
   await shoot(page, '01g-map-attr-on');
-  await noticeHeld.evaluate((tag: Element) => tag.remove());
-  await page.waitForSelector('.app__toast', { state: 'detached', timeout: 8000 });
 
   /*
    * 제일 좁은 폰에서.
