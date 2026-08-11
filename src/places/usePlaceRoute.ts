@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { placeIdFromPath, placePath } from '../shared/placeUrl';
+import { placeCodeFromPath, placePath } from '../shared/placeUrl';
 
 /**
  * 열려 있는 시트를 주소에 비칩니다.
@@ -26,8 +26,13 @@ interface SheetEntry {
 }
 
 export interface PlaceRoute {
-  /** 지금 열려 있어야 할 장소. 없으면 null. */
-  placeId: string | null;
+  /**
+   * 지금 열려 있어야 할 장소의 **코드**. 없으면 null.
+   *
+   * id가 아닙니다. 주소에는 uuid의 앞 마디만 실리므로, 이 값으로 목록을
+   * 찾을 때는 matchesPlaceCode를 지나야 합니다.
+   */
+  placeCode: string | null;
   /** 핀을 눌렀을 때. */
   open: (id: string) => void;
   /** 닫기 버튼·지도 탭·아래로 끌기·Escape가 모두 여기로 옵니다. */
@@ -35,14 +40,14 @@ export interface PlaceRoute {
 }
 
 export function usePlaceRoute(): PlaceRoute {
-  const [placeId, setPlaceId] = useState(() => placeIdFromPath(window.location.pathname));
+  const [placeCode, setPlaceCode] = useState(() => placeCodeFromPath(window.location.pathname));
 
   useEffect(() => {
     /*
      * 여기서는 주소를 읽기만 합니다. 기록을 건드리면 사용자가 누른
      * 뒤로가기에 우리가 한 번 더 뒤로가기를 얹는 꼴이 됩니다.
      */
-    const onPop = () => setPlaceId(placeIdFromPath(window.location.pathname));
+    const onPop = () => setPlaceCode(placeCodeFromPath(window.location.pathname));
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -50,7 +55,7 @@ export function usePlaceRoute(): PlaceRoute {
   const open = useCallback((id: string) => {
     const path = placePath(id);
 
-    if (placeIdFromPath(window.location.pathname)) {
+    if (placeCodeFromPath(window.location.pathname)) {
       /*
        * 시트가 열린 채로 다른 핀으로 옮기는 중입니다. 기록을 쌓지 않습니다 --
        * 쌓으면 여러 곳을 구경한 사람이 나가려고 뒤로가기를 여덟 번 눌러야
@@ -63,7 +68,7 @@ export function usePlaceRoute(): PlaceRoute {
       window.history.pushState({ placeSheet: true } satisfies SheetEntry, '', path);
     }
 
-    setPlaceId(id);
+    setPlaceCode(placeCodeFromPath(path));
   }, []);
 
   const close = useCallback(() => {
@@ -88,8 +93,8 @@ export function usePlaceRoute(): PlaceRoute {
 
     // back은 곧 popstate를 부르고 그쪽도 같은 값을 넣습니다. 여기서 먼저
     // 넣는 것은 손가락이 답을 기다리지 않게 하려는 것입니다.
-    setPlaceId(null);
+    setPlaceCode(null);
   }, []);
 
-  return { placeId, open, close };
+  return { placeCode, open, close };
 }

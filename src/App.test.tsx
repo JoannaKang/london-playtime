@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { IMPORTED_PLACES } from './data/places.generated';
 import type { PlaceEditDraft } from './shared/placeEdit';
 import { shareText } from './places/sharePlace';
+import { placeShareUrl } from './shared/placeUrl';
 import App from './App';
 
 const neverResolves = () => new Promise<void>(() => {});
@@ -740,15 +741,29 @@ describe('링크의 장소를 못 찾았을 때', () => {
      * 목록이 오기 전에는 어떤 id도 못 찾습니다. 여기서 단정하면 모든 공유
      * 링크가 열자마자 「못 찾았어요」를 한 번 깜빡입니다.
      */
-    openLink('dishoom-covent-garden');
+    openLink('dishoom');
     render(<App loadScript={() => Promise.resolve()} fetchPlaces={() => new Promise(() => {})} />);
     await act(async () => {});
 
     expect(screen.queryByText(MISSING)).not.toBeInTheDocument();
   });
 
-  it('있는 장소면 시트를 열고 아무 말도 안 한다', async () => {
+  it('짧게 줄이기 전에 나간 전체 주소도 그대로 연다', async () => {
+    /*
+     * 주소를 줄인 것은 나중 일입니다. 그 전에 나간 링크가 이미 단톡방에
+     * 돌아다니고 있고, 그걸 죽이면 우리가 못 고치는 자리에서 깨집니다.
+     */
     openLink('dishoom-covent-garden');
+    renderWithMap();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Dishoom Covent Garden' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(MISSING)).not.toBeInTheDocument();
+  });
+
+  it('있는 장소면 시트를 열고 아무 말도 안 한다', async () => {
+    openLink('dishoom');
     renderWithMap();
 
     expect(await screen.findByRole('heading', { name: 'Dishoom Covent Garden' })).toBeInTheDocument();
@@ -761,7 +776,7 @@ describe('링크의 장소를 못 찾았을 때', () => {
      * 그 상태가 만들어지지 않습니다. 시트 위에 필터를 두게 되면 이 테스트가
      * 먼저 깨지고, 그때 App의 정리 효과로 돌아가야 합니다.
      */
-    openLink('dishoom-covent-garden');
+    openLink('dishoom');
     renderWithMap();
     await screen.findByRole('heading', { name: 'Dishoom Covent Garden' });
 
@@ -814,7 +829,7 @@ describe('공유', () => {
     await waitFor(() =>
       expect(share).toHaveBeenCalledWith({
         title: first.name,
-        text: shareText(first.name, `${window.location.origin}/place/${first.id}`),
+        text: shareText(first.name, placeShareUrl(first.id, window.location.origin)),
       }),
     );
   });
@@ -835,7 +850,7 @@ describe('공유', () => {
     await waitFor(() =>
       expect(share).toHaveBeenCalledWith(
         expect.objectContaining({
-          text: expect.stringContaining(`${window.location.origin}/place/${first.id}`),
+          text: expect.stringContaining(placeShareUrl(first.id, window.location.origin)),
         }),
       ),
     );
@@ -852,7 +867,7 @@ describe('공유', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('링크를 복사했어요');
     expect(writeText).toHaveBeenCalledWith(
-      shareText(first.name, `${window.location.origin}/place/${first.id}`),
+      shareText(first.name, placeShareUrl(first.id, window.location.origin)),
     );
   });
 

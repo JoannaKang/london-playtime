@@ -23,7 +23,8 @@ import { SubmitButton } from './submit/SubmitButton';
 import { SubmitFlow } from './submit/SubmitFlow';
 import { postDirectSubmission, postSubmission, type PlaceSubmitter } from './submit/submitPlace';
 import { FeedbackLink } from './shared/FeedbackLink';
-import { placeShareUrl } from './shared/placeUrl';
+import type { Place } from './shared/place';
+import { matchesPlaceCode, placeShareUrl } from './shared/placeUrl';
 import { readAuthConfig, resumeSession } from './admin/adminSession';
 import { useTaxonomy } from './taxonomy/useTaxonomy';
 
@@ -74,6 +75,19 @@ export interface AppProps {
    * 정합니다 -- 승인을 건너뛸지는 서버가 그 토큰을 확인하고 정합니다.
    */
   resumeAdmin?: () => Promise<string | null>;
+}
+
+/**
+ * 코드가 가리키는 장소. 없거나 둘 이상이면 null.
+ *
+ * 둘 이상일 때 아무거나 고르지 않습니다. 링크를 받은 사람이 엉뚱한 장소를
+ * 보고 「여기 가봤는데 아니던데」가 되는 것보다, 못 찾았다고 말하는 편이 낫습니다.
+ */
+function findByCode(places: Place[], code: string | null): Place | null {
+  if (!code) return null;
+
+  const found = places.filter((place) => matchesPlaceCode(place.id, code));
+  return found.length === 1 ? found[0] : null;
 }
 
 export default function App({
@@ -132,7 +146,7 @@ export default function App({
    * 하나로 모입니다 -- 닫는 길이 넷(닫기 버튼·지도 탭·아래로 끌기·Escape)이라
    * 판단이 흩어지면 그중 하나만 주소를 안 고치는 날이 옵니다.
    */
-  const { placeId: selectedPlaceId, open: openPlace, close: closePlace } = usePlaceRoute();
+  const { placeCode: selectedCode, open: openPlace, close: closePlace } = usePlaceRoute();
   // 시트를 그린 뒤에야 높이를 알 수 있어서 상태로 들고 있습니다.
   const [sheetHeight, setSheetHeight] = useState(0);
   /*
@@ -189,7 +203,7 @@ export default function App({
    */
   const loadFailed = placesStatus === 'error';
 
-  const selectedPlace = visiblePlaces.find((place) => place.id === selectedPlaceId) ?? null;
+  const selectedPlace = findByCode(visiblePlaces, selectedCode);
 
   /*
    * 받은 링크의 장소를 못 찾았을 때.
@@ -212,12 +226,12 @@ export default function App({
    * 않습니다. 나중에 시트 위에 필터를 두게 되면 그때 이 자리로 돌아오세요.
    */
   useEffect(() => {
-    if (placesStatus !== 'ready' || !selectedPlaceId) return;
-    if (places.some((place) => place.id === selectedPlaceId)) return;
+    if (placesStatus !== 'ready' || !selectedCode) return;
+    if (findByCode(places, selectedCode)) return;
 
     setLinkMissing(true);
     closePlace();
-  }, [placesStatus, selectedPlaceId, places, closePlace]);
+  }, [placesStatus, selectedCode, places, closePlace]);
 
   /*
    * 지도를 눌렀을 때 무엇을 치울지.
@@ -272,7 +286,7 @@ export default function App({
         <PlaceMarkers
           places={visiblePlaces}
           categories={categories}
-          selectedPlaceId={selectedPlaceId}
+          selectedPlaceId={selectedPlace?.id ?? null}
           onSelect={(place) => {
             // 다음 행동을 했으니 죽은 링크 안내는 걷습니다.
             dismissMissing();

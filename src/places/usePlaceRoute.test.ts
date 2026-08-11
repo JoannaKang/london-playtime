@@ -22,13 +22,13 @@ describe('처음 들어올 때', () => {
 
     const { result } = renderHook(() => usePlaceRoute());
 
-    expect(result.current.placeId).toBe('scenery');
+    expect(result.current.placeCode).toBe('scenery');
   });
 
   it('지도 주소로 들어오면 아무것도 안 열려 있다', () => {
     const { result } = renderHook(() => usePlaceRoute());
 
-    expect(result.current.placeId).toBeNull();
+    expect(result.current.placeCode).toBeNull();
   });
 });
 
@@ -41,7 +41,7 @@ describe('시트를 열 때', () => {
     act(() => result.current.open('scenery'));
 
     expect(spy.push).toHaveBeenCalledWith({ placeSheet: true }, '', '/place/scenery');
-    expect(result.current.placeId).toBe('scenery');
+    expect(result.current.placeCode).toBe('scenery');
   });
 
   it('열린 채로 다른 곳을 고르면 갈아끼운다', () => {
@@ -57,7 +57,8 @@ describe('시트를 열 때', () => {
 
     expect(spy.push).not.toHaveBeenCalled();
     // 표시를 그대로 물려줍니다. 이 자리에 어떻게 왔는지는 안 바뀌었습니다.
-    expect(spy.replace).toHaveBeenCalledWith({ placeSheet: true }, '', '/place/london-fields');
+    // 주소에는 id의 앞 마디만 실립니다. uuid면 여덟 자리입니다.
+    expect(spy.replace).toHaveBeenCalledWith({ placeSheet: true }, '', '/place/london');
   });
 });
 
@@ -71,7 +72,7 @@ describe('시트를 닫을 때', () => {
     act(() => result.current.close());
 
     expect(spy.back).toHaveBeenCalledTimes(1);
-    expect(result.current.placeId).toBeNull();
+    expect(result.current.placeCode).toBeNull();
   });
 
   it('링크로 바로 들어왔으면 뒤로 가지 않는다', () => {
@@ -87,7 +88,7 @@ describe('시트를 닫을 때', () => {
 
     expect(spy.back).not.toHaveBeenCalled();
     expect(spy.replace).toHaveBeenCalledWith(null, '', '/');
-    expect(result.current.placeId).toBeNull();
+    expect(result.current.placeCode).toBeNull();
   });
 });
 
@@ -101,7 +102,7 @@ describe('뒤로가기가 왔을 때', () => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
 
-    expect(result.current.placeId).toBeNull();
+    expect(result.current.placeCode).toBeNull();
   });
 
   it('앞으로가기로 돌아오면 그 시트를 다시 연다', () => {
@@ -112,7 +113,7 @@ describe('뒤로가기가 왔을 때', () => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
 
-    expect(result.current.placeId).toBe('scenery');
+    expect(result.current.placeCode).toBe('scenery');
 
     // 표시가 기록에 붙어 있으므로 여기서 닫아도 back이 맞습니다.
     const spy = spies();
