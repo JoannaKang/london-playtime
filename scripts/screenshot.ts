@@ -344,6 +344,62 @@ async function capture() {
   });
 
   /*
+   * ---- 속성 필터 ----
+   *
+   * 분류를 고르면 그 아래 칩 줄이 하나 더 생깁니다. 여기서 보는 것은
+   * 칩 모양이 아니라 **띠가 두꺼워지면서 아무것도 안 어긋나는가**입니다.
+   * 등록 버튼이 --filter-bar-h를 따라 올라가야 하는데, 그 값이 어디에
+   * 선언됐느냐에 따라 안 따라오는 일이 실제로 있었습니다(:root에 두면
+   * --attr-row-h가 0px인 채로 굳습니다). 계산으로는 안 보입니다.
+   */
+  await page.getByRole('button', { name: '카페' }).click();
+  await page.waitForSelector('.attribute-filter__chip');
+  await shoot(page, '01f-map-attr-chips');
+
+  /*
+   * 칩을 켠 뒤. 세 상태가 한 화면에 있습니다.
+   *
+   * 카페 장소에 groupTable은 있고 airConditioning은 없어서, 「단체모임
+   * 가능」은 켤 수 있고 「에어컨」은 0건입니다. **고른 칩과 0건 칩이
+   * 나란히 서는 것이 요점입니다** -- 목업에서 이 둘을 회색 두 단계로만
+   * 갈랐더니 실내에서도 구별이 안 됐습니다. 체크 표시가 실제로 그 일을
+   * 하는지는 여기서만 보입니다.
+   *
+   * 「확인된 곳만 보여요」도 함께 뜹니다. 이 말이 지도를 얼마나 가리는지가
+   * 켜져 있는 동안 늘 띄우기로 한 판단의 값입니다.
+   */
+  await page.getByRole('button', { name: /단체모임/ }).click();
+  await page.waitForSelector('.app__empty--notice');
+  await shoot(page, '01g-map-attr-on');
+
+  /*
+   * 제일 좁은 폰에서.
+   *
+   * 이 줄은 가로 스크롤을 안 하기로 했습니다. 넘치면 미는 것이 아니라
+   * 그냥 잘립니다 -- 배울 수 없는 줄에서 반쯤 잘린 칩은 목록이 아니라
+   * 고장으로 읽힙니다. 단위 테스트의 폭 예산은 글자 수로 어림한 것이라,
+   * 실제로 들어가는지는 375px에서 눈으로 봐야 압니다.
+   */
+  await page.setViewportSize(VIEWPORT_NARROW);
+  await shoot(page, '01h-map-attr-375');
+  await page.setViewportSize(VIEWPORT);
+  await page.getByRole('button', { name: /단체모임/ }).click();
+  await page.getByRole('button', { name: '카페' }).click();
+
+  /*
+   * 걸릴 곳이 하나도 없으면 줄을 아예 안 그립니다.
+   *
+   * 실내놀이터에서 물어보는 칩은 에어컨 하나인데 그 장소는 「없음」입니다.
+   * 전부 못 누르는 칩만 있는 띠는 지도만 가리므로 통째로 걷습니다.
+   * **줄이 없는 것이 정상인 상태**라 그림이 필요합니다 -- 없으면 나중에
+   * 누가 「칩이 안 뜨는 버그」로 읽고 되돌립니다.
+   */
+  await page.getByRole('button', { name: '실내놀이터' }).click();
+  await page.waitForSelector('.attribute-filter', { state: 'detached' });
+  await shoot(page, '01i-map-attr-none');
+  await page.getByRole('button', { name: '실내놀이터' }).click();
+
+  /*
    * 걸러낸 결과가 없을 때.
    *
    * 여기 장소는 카페와 공원 둘뿐이라 도서관을 누르면 지도가 텅 빕니다.
