@@ -17,13 +17,16 @@ import './PrivacyPage.css';
  *   사진 처리      reviews/shrinkPhoto.ts (EXIF 제거가 여기서 일어납니다)
  *   현재 위치      maps/useGeolocation.ts (서버로 안 보냅니다)
  *   기기 저장소    submit/draftStorage.ts · admin/adminSession.ts
+ *   방문 집계      main.tsx의 <Analytics />. 이 줄을 걷어내면 아래 「쿠키에
+ *                  대해」도 함께 되돌려야 합니다 -- 어긋나면 안 하는 일을
+ *                  한다고 적어둔 채로 남습니다
  *   보관 기간      shared/retention.ts. 아래 목록이 그 값을 읽어 그리므로
  *                  숫자를 여기서 고치지 마세요 -- 고쳐야 할 곳은 그 파일이고,
  *                  거기를 고치면 실제로 지우는 크론도 함께 바뀝니다.
  */
 
 /** 이 문서가 마지막으로 바뀐 날. 내용을 고치면 반드시 함께 올리세요. */
-const UPDATED = '2026년 8월 8일';
+const UPDATED = '2026년 8월 12일';
 
 /** 삭제 요청과 문의가 도착하는 곳. 방침에 적힌 유일한 연락처입니다. */
 const CONTACT = 'londonnadeuri@gmail.com';
@@ -88,6 +91,13 @@ export function PrivacyPage() {
           저희가 따로 열어보지는 않지만 남는 것은 사실이라 적어둡니다.
         </dd>
 
+        <dt>방문 집계</dt>
+        <dd>
+          하루에 몇 분이 다녀가셨는지만 셉니다. <strong>쿠키를 쓰지 않아서 같은 분이 다시
+          오신 것인지 알지 못하고,</strong> 지도에서 무엇을 누르셨는지도 보지 않습니다.
+          어떤 화면이 열렸는지, 어느 나라에서 오셨는지, 폰인지 컴퓨터인지까지입니다.
+        </dd>
+
         <dt>의견 보내기(구글 폼)</dt>
         <dd>
           적어 보내주신 내용을 받습니다. 이메일은 <strong>선택</strong>이고, 되물어볼 것이
@@ -113,6 +123,11 @@ export function PrivacyPage() {
           <tr>
             <td>접속 기록</td>
             <td>장애 대응과 악용 차단</td>
+            <td>정당한 이익</td>
+          </tr>
+          <tr>
+            <td>방문 집계</td>
+            <td>무엇을 더 만들면 좋을지 정하려고</td>
             <td>정당한 이익</td>
           </tr>
           <tr>
@@ -148,7 +163,8 @@ export function PrivacyPage() {
           <strong>Supabase</strong> — 장소·후기·사진 저장 (런던)
         </li>
         <li>
-          <strong>Vercel</strong> — 웹사이트 운영 (제출 처리는 런던, 접속 기록은 전 세계)
+          <strong>Vercel</strong> — 웹사이트 운영과 방문 집계 (제출 처리는 런던, 접속
+          기록은 전 세계)
         </li>
         <li>
           <strong>Google Maps</strong> — 지도 표시. 지도를 그릴 때 브라우저가 구글에 직접
@@ -167,7 +183,7 @@ export function PrivacyPage() {
         <li>승인되어 지도에 올라간 장소와 후기 — 지도에 있는 동안</li>
         <li>승인되지 않은 제출 — {RETENTION_DAYS}일 뒤 삭제</li>
         <li>올렸지만 쓰이지 않은 사진 — {UNUSED_PHOTO_DAYS}일 뒤 삭제</li>
-        <li>접속 기록 — 서비스 제공자의 보관 기간에 따름</li>
+        <li>접속 기록과 방문 집계 — 서비스 제공자의 보관 기간에 따름</li>
       </ul>
 
       <h2>여러분의 권리</h2>
@@ -190,9 +206,13 @@ export function PrivacyPage() {
 
       <h2>쿠키에 대해</h2>
       <p>
-        동의창이 안 뜨는 이유입니다. <strong>이 사이트는 광고 쿠키도 분석 도구도 쓰지
-        않습니다.</strong> 기기에 저장하는 것은 쓰다 만 등록 내용과 관리자 로그인 정보뿐이고,
-        둘 다 서비스가 동작하는 데 꼭 필요한 것들입니다.
+        동의창이 안 뜨는 이유입니다. <strong>이 사이트는 광고 쿠키를 쓰지 않고, 방문을
+        세는 데도 쿠키를 쓰지 않습니다.</strong> 기기에 저장하는 것은 쓰다 만 등록 내용과
+        관리자 로그인 정보뿐이고, 둘 다 서비스가 동작하는 데 꼭 필요한 것들입니다.
+      </p>
+      <p>
+        방문 집계를 붙이면서도 쿠키를 안 쓰는 도구를 골랐습니다. 그래서 여러분을 알아보지
+        못하는 대신, 동의를 여쭙지 않아도 됩니다.
       </p>
 
       <h2>이 문서가 바뀌면</h2>

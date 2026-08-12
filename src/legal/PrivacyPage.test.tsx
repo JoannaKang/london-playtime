@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { render, screen } from '@testing-library/react';
 import { PrivacyPage } from './PrivacyPage';
 import { RETENTION_DAYS, UNUSED_PHOTO_DAYS } from '../shared/retention';
@@ -20,6 +21,29 @@ describe('개인정보처리방침', () => {
     expect(
       screen.getByText(`올렸지만 쓰이지 않은 사진 — ${UNUSED_PHOTO_DAYS}일 뒤 삭제`),
     ).toBeInTheDocument();
+  });
+
+  it('방문을 세는지 여부를 코드와 같게 적는다', () => {
+    /*
+     * 보관 기간과 같은 종류의 어긋남입니다. 다만 방향이 반대라 더 나쁩니다 --
+     * 숫자가 틀리면 약속을 못 지킨 것이지만, 여기가 틀리면 **안 한다고
+     * 적어두고 하는 것**이 됩니다.
+     *
+     * 그래서 문구를 손으로 맞추는 대신 코드를 읽어 대조합니다. 집계를
+     * 걷어내는 날에도 이 테스트가 걸립니다.
+     */
+    const main = readFileSync('src/main.tsx', 'utf8');
+    const counting = main.includes('@vercel/analytics');
+
+    render(<PrivacyPage />);
+
+    if (counting) {
+      expect(screen.queryAllByText('방문 집계').length).toBeGreaterThan(0);
+      // 예전 문장이 한 조각이라도 남으면 나머지를 다 고쳐도 소용없습니다.
+      expect(document.body.textContent).not.toContain('분석 도구도 쓰지 않습니다');
+    } else {
+      expect(screen.queryAllByText('방문 집계')).toHaveLength(0);
+    }
   });
 
   it('연락처가 한 곳으로 모인다', () => {
