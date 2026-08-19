@@ -16,20 +16,48 @@ export function installMapStub(): void {
     [];
 
   class StubMap {
+    readonly listeners: Record<string, Array<() => void>> = {};
+    /**
+     * 타일을 다 그렸다고 이미 알렸는지.
+     *
+     * 이 대역에는 타일이 없어서 만들자마자 끝난 것으로 답합니다. 그런데
+     * 화면 코드는 지도를 만든 **뒤에** 듣기 시작하므로, 기록해두지 않으면
+     * 이미 지나간 신호를 영영 못 받고 가림막이 안 걷힙니다.
+     */
+    tilesDone = false;
+
     constructor(
       readonly div: HTMLElement,
       readonly options: unknown,
-    ) {}
+    ) {
+      // 같은 자리에서 부르면 아직 아무도 안 듣고 있습니다. 한 틱 뒤에 알립니다.
+      setTimeout(() => {
+        this.tilesDone = true;
+        this.emit('tilesloaded');
+      }, 0);
+    }
     panTo() {}
     panBy() {}
     getDiv() {
       return this.div;
     }
 
-    // 위치를 고르는 핀이 이 둘을 씁니다. 없으면 그 화면이 통째로 예외로 죽어서
-    // 정작 보려던 핀 그림을 못 봅니다.
-    addListener() {
-      return { remove() {} };
+    // 위치를 고르는 핀과 가림막이 이걸 씁니다. 핸들러를 버리면 그 화면이
+    // 통째로 예외로 죽거나(핀) 영영 안 걷힙니다(가림막).
+    addListener(event: string, handler: () => void) {
+      (this.listeners[event] ??= []).push(handler);
+      // 늦게 붙은 쪽에도 지나간 신호를 한 번 줍니다.
+      if (event === 'tilesloaded' && this.tilesDone) setTimeout(handler, 0);
+
+      return {
+        remove: () => {
+          this.listeners[event] = (this.listeners[event] ?? []).filter((one) => one !== handler);
+        },
+      };
+    }
+
+    emit(event: string) {
+      for (const handler of this.listeners[event] ?? []) handler();
     }
 
     getCenter() {
