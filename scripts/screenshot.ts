@@ -649,6 +649,7 @@ async function capture() {
   await captureEditForm(page);
   await capturePins(page);
   await captureSubmitFlow(context, page);
+  await captureBootVeil(context);
   await capturePrivacy(context);
   await captureAdminQueue(context);
 
@@ -892,6 +893,43 @@ function json(route: { fulfill: (options: Record<string, unknown>) => void }, bo
  * 새 탭에서 엽니다. 앞 촬영들이 지도 화면에 상태를 잔뜩 쌓아둔 채 끝나는데,
  * 여기서 주소를 옮기면 그게 전부 날아가서 순서에 묶이게 됩니다.
  */
+/**
+ * 첫 화면 가림막.
+ *
+ * 장소 요청을 붙잡아 둡니다. 가림막은 지도와 장소가 **둘 다** 됐을 때만
+ * 걷히므로, 하나를 안 주면 그 구간에 화면이 멈춰 섭니다. 느린 회선에서
+ * 실제로 오래 보이는 그림입니다.
+ *
+ * ---- 애니메이션을 손으로 세우는 이유 ----
+ *
+ * shoot이 `animations: 'disabled'`로 찍는데, 그건 끝이 있는 애니메이션만
+ * 끝으로 보내고 **무한 반복은 처음 상태로 되돌립니다.** 핀 머리 넷은
+ * 처음 상태가 전부 opacity 0이라, 그대로 찍으면 알약에 그림이 하나도
+ * 없는 그림이 남습니다. 그래서 첫 머리만 켜서 고정합니다.
+ *
+ * 어느 머리를 켜든 그림은 같은 값입니다. 넷이 서로 자리를 바꿀 뿐이라
+ * 한 장이면 이 화면을 다 말합니다.
+ */
+async function captureBootVeil(context: BrowserContext) {
+  const page = await context.newPage();
+  // 아무것도 하지 않는 처리기입니다. 요청이 응답 없이 매달립니다.
+  await page.route('**/rest/v1/places*', () => {});
+  await page.addInitScript({ content: stubSource() });
+
+  await page.goto(BASE_URL);
+  await page.waitForSelector('.veil__pill');
+  await page.addStyleTag({
+    content: `
+      .veil__pill { animation: none !important; opacity: 1 !important; }
+      .veil__glyph { animation: none !important; opacity: 0 !important; }
+      .veil__glyph:nth-child(1) { opacity: 1 !important; transform: none !important; }
+    `,
+  });
+
+  await shoot(page, '01j-map-booting');
+  await page.close();
+}
+
 async function capturePrivacy(context: BrowserContext) {
   const page = await context.newPage();
   await page.goto(`${BASE_URL}/privacy`);
