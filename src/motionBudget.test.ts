@@ -35,11 +35,26 @@ interface Rule {
   body: string;
 }
 
+/**
+ * 파일에서 CSS만 뽑습니다.
+ *
+ * `index.html`은 통째로 CSS가 아니라 `<style>` 안쪽만 CSS입니다. 첫 화면
+ * 가림막이 거기 사는데 -- 리액트가 아직 없는 구간을 덮어야 해서 -- 그
+ * 파일을 안 보면 **예산에 구멍이 하나 생깁니다.** 화면에서 제일 처음
+ * 보이는 움직임이 아무 자에도 안 걸리게 됩니다.
+ */
+function cssOf(file: string): string {
+  const raw = readFileSync(file, 'utf8');
+  const css = file.endsWith('.html')
+    ? [...raw.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((match) => match[1]).join('\n')
+    : raw;
+
+  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+}
+
 /** 아주 거친 파서입니다. 중첩 없는 평평한 CSS라 이걸로 충분합니다. */
 function rulesOf(file: string): Rule[] {
-  const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-
-  return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({
+  return [...cssOf(file).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({
     file,
     selector: match[1].trim(),
     body: match[2],
@@ -66,14 +81,23 @@ function animationsOf(rule: Rule): string[] {
 const NOT_MOTION: Record<string, string> = {
   'app-toast': '4초는 움직이는 시간이 아니라 사람이 한 줄을 읽는 시간입니다',
   'map-view-appear': '0.4초 지연은 "대개 그 전에 지도가 뜬다"는 관찰에서 나왔습니다',
+  'veil-glyph':
+    '3.2초는 움직이는 시간이 아니라 핀 머리 넷이 한 바퀴 도는 시간입니다. ' +
+    '한 바퀴를 봐야 순환이라는 것이 읽힙니다',
 };
 
 describe('움직임 예산', () => {
-  const files = globSync('src/**/*.css');
+  // index.html의 <style>도 함께 봅니다. 첫 화면 가림막이 거기 있습니다.
+  const files = [...globSync('src/**/*.css'), 'index.html'];
 
   it('CSS 파일을 실제로 찾아본다', () => {
     // 글롭이 빗나가면 아래 테스트가 0개를 훑고 조용히 통과합니다.
     expect(files.length).toBeGreaterThan(5);
+  });
+
+  it('index.html의 움직임도 예산에 든다', () => {
+    // 글롭에는 있는데 <style>을 못 뽑으면 그 파일만 조용히 빈 채로 지납니다.
+    expect(rulesOf('index.html').flatMap(animationsOf).length).toBeGreaterThan(0);
   });
 
   it('transition 시간은 전부 토큰에서 온다', () => {
