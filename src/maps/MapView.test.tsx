@@ -169,3 +169,65 @@ describe('MapView', () => {
     expect(loadScript).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('보여줄 것이 준비됐다고 알리기', () => {
+  let listeners: Record<string, () => void> = {};
+
+  beforeEach(() => {
+    listeners = {};
+    mapConstructor.mockImplementation(() => ({
+      addListener: (event: string, handler: () => void) => {
+        listeners[event] = handler;
+        return {
+          remove: () => {
+            delete listeners[event];
+          },
+        };
+      },
+    }));
+  });
+
+  // 기본 구현으로 되돌립니다. 안 그러면 다음 파일의 테스트까지 이 대역을 씁니다.
+  afterEach(() => mapConstructor.mockReset());
+
+  it('지도 객체가 생긴 것만으로는 안 알린다', async () => {
+    const settled = vi.fn();
+    render(<MapView loadScript={succeeds} onSettled={settled} />);
+
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalled());
+
+    /*
+     * new google.maps.Map()은 바로 돌아오고 타일은 그 뒤에 채워집니다.
+     * 여기서 알리면 회색판이 그대로 드러납니다.
+     */
+    expect(settled).not.toHaveBeenCalled();
+  });
+
+  it('타일이 그려지면 알린다', async () => {
+    const settled = vi.fn();
+    render(<MapView loadScript={succeeds} onSettled={settled} />);
+    await waitFor(() => expect(listeners.tilesloaded).toBeTypeOf('function'));
+
+    act(() => listeners.tilesloaded());
+
+    expect(settled).toHaveBeenCalled();
+  });
+
+  it('지도를 못 불러왔을 때도 알린다', async () => {
+    const settled = vi.fn();
+
+    render(<MapView loadScript={failsWith('load-failed')} onSettled={settled} />);
+
+    // 오류 화면도 보여줘야 하는 화면입니다. 안 알리면 실패한 사람은
+    // 가림막만 보다 8초를 채웁니다.
+    await waitFor(() => expect(settled).toHaveBeenCalled());
+  });
+
+  it('안 넘겨도 지도는 그대로 뜬다', async () => {
+    // 등록 폼과 정정 폼의 지도가 이 경우입니다.
+    render(<MapView loadScript={succeeds} />);
+
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalled());
+    expect(listeners.tilesloaded).toBeUndefined();
+  });
+});

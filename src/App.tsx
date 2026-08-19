@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useBootVeil } from './bootVeil';
 import { AttributeFilterBar } from './filters/AttributeFilterBar';
 import { CategoryFilterBar } from './filters/CategoryFilterBar';
 import { chipCount, filterByChips } from './filters/chipMatch';
@@ -104,6 +105,21 @@ export default function App({
   resumeAdmin = defaultResumeAdmin,
 }: AppProps) {
   const { places, status: placesStatus, retry: reloadPlaces } = usePlaces(fetchPlaces);
+
+  /*
+   * 첫 화면 가림막을 언제 걷을지.
+   *
+   * **둘을 한 사건으로 묶습니다.** 지도가 뜨는 것과 핀이 찍히는 것은
+   * 우리에게나 다른 일이지 사용자에게는 「앱이 준비됐다」 하나입니다.
+   * 핀 없는 지도는 로딩 중인 화면이 아니라 「여긴 아무것도 없네」라고
+   * 읽히는 **틀린 답**이라, 따로 걷으면 그 오독을 우리가 만들게 됩니다.
+   *
+   * loading이 아니기만 하면 됩니다. 장소를 못 받았으면 그 안내를 보여줘야
+   * 하니까요. 가림막을 걷는 조건은 성공이 아니라 「보여줄 것이 생겼나」입니다.
+   */
+  const [mapSettled, setMapSettled] = useState(false);
+  const settleMap = useCallback(() => setMapSettled(true), []);
+  useBootVeil(mapSettled && placesStatus !== 'loading');
   /*
    * 관리자면 접근 토큰, 아니면 null.
    *
@@ -325,7 +341,7 @@ export default function App({
         스크린 리더와 검색엔진에는 그대로 남습니다.
       */}
       <h1 className="visually-hidden">런던 나들이</h1>
-      <MapView loadScript={loadScript}>
+      <MapView loadScript={loadScript} onSettled={settleMap}>
         <PlaceMarkers
           places={visiblePlaces}
           categories={categories}

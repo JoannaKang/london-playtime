@@ -56,6 +56,20 @@ export interface MapViewProps {
   zoom?: number;
   /** 지도가 준비된 뒤에만 그려집니다. 핀이나 오버레이를 넣으세요. */
   children?: ReactNode;
+  /**
+   * 보여줄 것이 준비됐을 때 부릅니다. 첫 화면 가림막이 이걸 보고 걷힙니다.
+   *
+   * **「성공했다」가 아니라 「덮어둘 이유가 없어졌다」입니다.** 오류 화면도
+   * 보여줘야 하는 화면이라 그때도 부릅니다. 성공만 알리면 지도가 실패한
+   * 사람은 가림막만 보다 8초를 채웁니다.
+   *
+   * 한 번만 오지 않습니다 -- 타일은 밀고 당길 때마다 다시 그려집니다.
+   * 받는 쪽이 여러 번 와도 되게 만들어야 합니다.
+   *
+   * 넘기지 않아도 됩니다. 등록 폼과 정정 폼의 지도는 안 넘깁니다 --
+   * 그 화면들은 가림막이 걷힌 뒤에야 열립니다.
+   */
+  onSettled?: () => void;
 }
 
 export function MapView({
@@ -63,6 +77,7 @@ export function MapView({
   center = LONDON_CENTER,
   zoom = DEFAULT_ZOOM,
   children,
+  onSettled,
 }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<google.maps.Map | null>(null);
@@ -102,6 +117,25 @@ export function MapView({
     );
     // center를 객체째로 의존성에 넣으면 렌더마다 지도를 다시 만듭니다.
   }, [status, map, lat, lng, zoom]);
+
+  /*
+   * 타일이 그려진 뒤라야 「지도가 보인다」입니다.
+   *
+   * 지도 객체가 만들어진 시점과 다릅니다. new google.maps.Map()은 바로
+   * 돌아오고 타일은 그 뒤에 채워집니다. 객체 생성 시점에 걷으면 회색판이
+   * 그대로 드러나는데, 그건 지금 화면이 겪고 있는 그 문제입니다.
+   */
+  useEffect(() => {
+    if (!map || !onSettled) return;
+
+    const handle = map.addListener('tilesloaded', onSettled);
+    return () => handle.remove();
+  }, [map, onSettled]);
+
+  // 오류 화면도 보여줘야 하는 화면입니다.
+  useEffect(() => {
+    if (status === 'error') onSettled?.();
+  }, [status, onSettled]);
 
   if (status === 'error') {
     return (

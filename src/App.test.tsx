@@ -24,6 +24,9 @@ const renderWithMap = () => renderApp(() => Promise.resolve());
 /** 핀 클릭 처리기를 붙잡아 두었다가 테스트에서 눌러봅니다. */
 let markerClicks: Array<() => void> = [];
 
+/** 「타일 다 그렸다」를 듣고 있는 쪽. 가림막이 이걸 보고 걷힙니다. */
+let tilesLoaded: Array<() => void> = [];
+
 /** 만들어진 핀들. 어느 것이 지도에서 떨어졌는지 보려고 들고 있습니다. */
 let madeMarkers: Array<{ options: { title?: string }; setMap: ReturnType<typeof vi.fn> }> = [];
 
@@ -61,6 +64,7 @@ class FakeSize {
 beforeEach(() => {
   markerClicks = [];
   madeMarkers = [];
+  tilesLoaded = [];
   markerConstructor.mockClear();
   /*
    * 주소를 지도로 되돌립니다.
@@ -77,7 +81,10 @@ beforeEach(() => {
         panBy: vi.fn(),
         getDiv: () => ({ offsetHeight: 800 }),
         // 위치를 고르는 핀이 이 둘을 씁니다. 없으면 등록 화면이 통째로 죽습니다.
-        addListener: () => ({ remove: () => {} }),
+        addListener: (event: string, handler: () => void) => {
+          if (event === 'tilesloaded') tilesLoaded.push(handler);
+          return { remove: () => {} };
+        },
         getCenter: () => ({ lat: () => 51.5074, lng: () => -0.1278 }),
         setZoom: () => {},
       })),
@@ -999,5 +1006,49 @@ describe('속성 필터', () => {
     const status = screen.getByRole('status');
     expect(status).toHaveTextContent('고른 조건을 확인한 곳이 아직 없어요');
     expect(status).not.toHaveTextContent('고른 분류에는');
+  });
+});
+
+describe('첫 화면 가림막', () => {
+  const putVeil = () => {
+    const veil = document.createElement('div');
+    veil.id = 'veil';
+    document.body.append(veil);
+  };
+
+  afterEach(() => document.getElementById('veil')?.remove());
+
+  it('타일이 그려지기 전에는 안 걷는다', async () => {
+    putVeil();
+    renderWithMap();
+
+    // 장소는 곧바로 도착하지만 지도는 아직 회색입니다.
+    await waitFor(() => expect(tilesLoaded.length).toBeGreaterThan(0));
+
+    expect(document.getElementById('veil')).not.toBeNull();
+  });
+
+  it('지도와 장소가 둘 다 되면 걷는다', async () => {
+    putVeil();
+    renderWithMap();
+    await waitFor(() => expect(tilesLoaded.length).toBeGreaterThan(0));
+
+    act(() => tilesLoaded.forEach((fire) => fire()));
+
+    /*
+     * 둘을 한 사건으로 묶은 것이 이 화면의 요점입니다. 지도만 보고 걷으면
+     * 핀 없는 지도가 잠깐 보이는데, 그건 로딩 중이 아니라 「여긴 아무것도
+     * 없네」로 읽힙니다.
+     */
+    await waitFor(() => expect(document.getElementById('veil')).toBeNull());
+  });
+
+  it('지도를 못 불러와도 걷는다', async () => {
+    putVeil();
+    // 오류 화면도 보여줘야 하는 화면입니다. 안 걷으면 실패한 사람은
+    // 가림막만 보다 8초를 채웁니다.
+    renderApp(() => Promise.reject(new Error('안 됨')));
+
+    await waitFor(() => expect(document.getElementById('veil')).toBeNull());
   });
 });
