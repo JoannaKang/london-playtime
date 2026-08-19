@@ -93,9 +93,205 @@
     <!-- 엑스는 og:image:alt를 안 읽습니다. 이 줄이 없으면 대체 텍스트가 빕니다. -->
     <meta name="twitter:image:alt" content="런던 지도 위에 카테고리별 장소 핀이 흩어져 찍혀 있는 그림" />
     <title>런던 나들이</title>
+    <!--
+      지도 스크립트를 조금이라도 일찍 받아옵니다.
+
+      지금은 번들을 다 받고 리액트가 마운트된 **뒤에야** 구글에 처음
+      연결합니다. 손잡이를 미리 잡아두면 그 왕복이 앞당겨집니다.
+      꾸미기 전에 짧게 만드는 쪽이 먼저입니다.
+    -->
+    <link rel="preconnect" href="https://maps.googleapis.com" />
+    <link rel="preconnect" href="https://maps.gstatic.com" crossorigin />
+    <!--
+      ==== 첫 화면 가림막 ====
+
+      왜 리액트가 아니라 여기 있나. 첫 방문에서 제일 긴 구간은 **번들을
+      받는 동안**인데, 그때는 리액트가 아직 없어서 리액트로 만든 어떤
+      표시도 못 뜹니다. 화면 안에 두면 정작 덮어야 할 구간을 못 덮습니다.
+
+      바탕색은 body가 이미 --surface-map이라 여기서 다시 칠하지 않습니다.
+      이 가림막이 더하는 것은 **문구와 그림**, 그리고 **걷히는 시점**입니다.
+
+      색 값에 폴백을 답니다. 프로덕션은 Vite가 CSS를 <link>로 뽑아줘서
+      토큰이 이미 있지만, 개발에서는 번들이 주입할 때까지 값이 없습니다.
+
+      치우는 것은 src/bootVeil.ts입니다. 여기 있는 8초 타이머는 그 코드가
+      아예 안 돌았을 때를 위한 것입니다.
+    -->
+    <style>
+      .veil {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        /* 지도를 미는 손가락을 먹지 않습니다. */
+        pointer-events: none;
+      }
+
+      /*
+        0.4초 뒤에 나타납니다. 캐시가 따뜻한 재방문에서는 그 전에 끝나서
+        아무것도 안 깜빡입니다. 지도 문구가 쓰던 판단을 그대로 옮겼습니다.
+      */
+      .veil__pill {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        padding: 8px 16px;
+        border-radius: var(--radius-pill, 999px);
+        background: var(--surface, #fff);
+        color: var(--text-secondary, #5f5566);
+        font-size: 0.875rem;
+        font-weight: 500;
+        /* 흰 알약은 땅색 위에서 1.06:1입니다. 형태를 만드는 건 그림자입니다. */
+        box-shadow:
+          0 0 0 0.5px rgb(34 27 38 / 12%),
+          0 1px 2px rgb(34 27 38 / 10%),
+          0 4px 10px rgb(34 27 38 / 8%);
+        animation: veil-in var(--dur-panel, 280ms) var(--ease-out, cubic-bezier(0.4, 0, 0.2, 1))
+          0.4s both;
+      }
+
+      @keyframes veil-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      /* 폭이 고정이라 그림이 갈려도 글자가 안 밀립니다. */
+      .veil__slot {
+        position: relative;
+        flex: 0 0 auto;
+        width: 24px;
+        height: 24px;
+      }
+
+      /*
+        핀 머리 넷이 0.8초마다 꽂혔다 빠집니다. 한 바퀴 3.2초.
+        움직이는 것은 opacity와 transform뿐입니다 -- 이 애니메이션이 도는
+        동안 메인 스레드는 번들을 파싱하고 있어서, 레이아웃을 건드리는
+        속성을 쓰면 바로 여기서 버벅입니다.
+      */
+      .veil__glyph {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        will-change: opacity, transform;
+        animation: veil-glyph 3.2s var(--ease-out, cubic-bezier(0.4, 0, 0.2, 1)) infinite backwards;
+      }
+      .veil__glyph:nth-child(2) {
+        animation-delay: 0.8s;
+      }
+      .veil__glyph:nth-child(3) {
+        animation-delay: 1.6s;
+      }
+      .veil__glyph:nth-child(4) {
+        animation-delay: 2.4s;
+      }
+
+      /* 겹침이 있어서 슬롯이 비는 프레임이 없습니다. 어느 순간에 찍혀도 그림이 있습니다. */
+      @keyframes veil-glyph {
+        0%,
+        2% {
+          opacity: 0;
+          transform: translateY(-3px) scale(0.9);
+        }
+        7%,
+        25% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+        30%,
+        100% {
+          opacity: 0;
+          transform: translateY(2px) scale(0.94);
+        }
+      }
+
+      /*
+        움직임만 걷고 순환은 남깁니다. 앞서 회전하는 표시를 쓸 때는 멈추면
+        「고장」으로 읽혀 통째로 지웠지만, 페이드는 그 자체로 살아 있다고
+        말합니다. 시간은 그대로 둡니다 -- 넷이 한 바퀴 도는 3.2초가 이
+        표시의 정체입니다.
+      */
+      @keyframes veil-glyph-still {
+        0%,
+        2% {
+          opacity: 0;
+        }
+        7%,
+        25% {
+          opacity: 1;
+        }
+        30%,
+        100% {
+          opacity: 0;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .veil__glyph {
+          animation-name: veil-glyph-still;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <!--
+      그림은 지도 위 핀과 같습니다. path는 src/places/categoryGlyphs.ts에서
+      그대로 옮겼고, 머리 모양은 src/places/pinShapes.ts의 비율입니다.
+      두 자리가 어긋나면 src/bootVeilGlyphs.test.ts가 잡습니다.
+
+      넷만 씁니다. 여덟을 다 돌리면 6.4초라 아무도 한 바퀴를 못 봅니다.
+      쇼핑백과 책은 뺐습니다 -- 이 크기에서 나무와 구별이 안 됩니다.
+
+      사파리는 SVG 표현 속성 안의 var()를 안 읽어서 style로 넣습니다.
+    -->
+    <div id="veil" class="veil">
+      <p class="veil__pill">
+        <span class="veil__slot">
+          <svg class="veil__glyph" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x=".7" y=".7" width="22.6" height="22.6" rx="7" stroke-width="1.4" style="fill: var(--category-restaurant-tint, #ffddd2); stroke: var(--category-restaurant-ink, #8e2b12)" />
+            <g transform="translate(4 4) scale(.6667)" style="fill: var(--category-restaurant-ink, #8e2b12)"><path d="M5.4 3h1.9v5.6H5.4z M9.2 3h1.9v5.6H9.2z M13 3h1.9v5.6H13z M4.9 8.6h10.5v1.6a3.2 3.2 0 0 1 -3.2 3.2h-4.1a3.2 3.2 0 0 1 -3.2 -3.2z M8.85 12.6h2.6v8.8h-2.6z M18.2 3c1.5 0 2.7 1.7 2.7 3.8s-1.2 3.8 -2.7 3.8 -2.7 -1.7 -2.7 -3.8 1.2 -3.8 2.7 -3.8z M16.9 10h2.6v11.4h-2.6z" /></g>
+          </svg>
+          <svg class="veil__glyph" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x=".7" y=".7" width="22.6" height="22.6" rx="7" stroke-width="1.4" style="fill: var(--category-museum-tint, #ddd5fb); stroke: var(--category-museum-ink, #422c97)" />
+            <g transform="translate(4 4) scale(.6667)" style="fill: var(--category-museum-ink, #422c97)"><path d="M12 3.4L20.4 9.2H3.6z M5.6 10.6h2.6v8H5.6z M10.7 10.6h2.6v8h-2.6z M15.8 10.6h2.6v8h-2.6z M3.1 19.3h17.8v2.6H3.1z" /></g>
+          </svg>
+          <svg class="veil__glyph" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x=".7" y=".7" width="22.6" height="22.6" rx="7" stroke-width="1.4" style="fill: var(--category-park-tint, #d8efc9); stroke: var(--category-park-ink, #2b5c15)" />
+            <g transform="translate(4 4) scale(.6667)" style="fill: var(--category-park-ink, #2b5c15)"><path d="M12 2c3.6 0 6.5 2.7 6.5 6a5.6 5.6 0 0 1 -.6 2.5A5.3 5.3 0 0 1 20.5 15c0 2.8 -2.4 5 -5.4 5H8.9c-3 0 -5.4 -2.2 -5.4 -5a5.3 5.3 0 0 1 2.6 -4.5A5.6 5.6 0 0 1 5.5 8c0 -3.3 2.9 -6 6.5 -6z M11 18h2v4h-2z" /></g>
+          </svg>
+          <svg class="veil__glyph" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x=".7" y=".7" width="22.6" height="22.6" rx="7" stroke-width="1.4" style="fill: var(--category-cafe-tint, #fff0c7); stroke: var(--category-cafe-ink, #7a4708)" />
+            <g transform="translate(4 4) scale(.6667)" style="fill: var(--category-cafe-ink, #7a4708)"><path d="M5 6h11v6a5.5 5.5 0 0 1 -11 0z M17 7h1.5a3 3 0 0 1 0 6H17v-2h1.5a1 1 0 0 0 0 -2H17z M4 19.4h14v2.6H4z" /></g>
+          </svg>
+        </span>
+        지도를 준비하는 중
+      </p>
+    </div>
+    <script>
+      /*
+        마지막 방어선입니다. 리액트가 예외로 죽거나 번들이 아예 안 오면
+        가림막이 영원히 남아 화면이 통째로 막힙니다. 그때는 지도가 안 뜬
+        것보다 아무것도 못 하는 쪽이 나쁩니다.
+
+        평소에는 이 타이머가 도는 일이 없습니다 -- src/bootVeil.ts가 먼저
+        치웁니다.
+      */
+      setTimeout(function () {
+        var veil = document.getElementById('veil');
+        if (veil) veil.remove();
+      }, 8000);
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
